@@ -1,0 +1,33 @@
+// client/src/api/exercises.js
+// ─────────────────────────────────────────────────────────────
+// Thin fetch wrappers around the Express REST API.
+// All components import from here — keeps API calls in one place.
+// ─────────────────────────────────────────────────────────────
+
+const BASE_URL = '/api'; // Vite proxies /api → http://localhost:3001
+
+/**
+ * Fetch exercises for a specific muscle group.
+ * @param {string} muscle - e.g. 'chest', 'biceps'
+ * @returns {Promise<Array>} Array of exercise objects
+ */
+export async function fetchExercisesByMuscle(muscle) {
+  const response = await fetch(`${BASE_URL}/exercises/${encodeURIComponent(muscle)}`);
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.message || `Failed to fetch exercises for "${muscle}"`);
+  }
+  const json = await response.json();
+  return json.data;
+}
+
+/**
+ * Fetch all exercises (used for a full exercise library view).
+ * @returns {Promise<Array>}
+ */
+export async function fetchAllExercises() {
+  const response = await fetch(`${BASE_URL}/exercises`);
+  if (!response.ok) throw new Error('Failed to fetch exercises');
+  const json = await response.json();
+  return json.data;
+}

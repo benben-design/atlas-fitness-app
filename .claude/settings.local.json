@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/Ben Bar-Shai/Downloads/**)",
+      "Bash(python3 -c \":*)",
+      "Bash(powershell -Command \"& { Add-Type -Assembly System.IO.Compression.FileSystem; $zip = [System.IO.Compression.ZipFile]::OpenRead\\(''C:\\\\Users\\\\Ben Bar-Shai\\\\Downloads\\\\Ecorche-by-AlexLashko.zip''\\); foreach \\($entry in $zip.Entries\\) { Write-Output \\($entry.FullName + '' \\('' + $entry.Length + '' bytes\\)''\\) }; $zip.Dispose\\(\\) }\")",
+      "Bash(powershell -File:*)",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Program Files \\(x86\\)/**)",
+      "Bash(npx --yes obj2gltf -i \"Ecorche_by_AlexLashko.obj\" -o \"ecorche.glb\")",
+      "Bash(cp \"/c/Users/Ben Bar-Shai/Downloads/ecorche_extracted/Ecorche_by_AlexLashko/OBJ/ecorche.glb\" \"/c/Users/Ben Bar-Shai/Desktop/Ben''s Learning/My Projects/fitness-app/client/public/models/ecorche.glb\")",
+      "Read(//c/Users/Ben Bar-Shai/Desktop/Ben''''s Learning/My Projects/fitness-app/client/public/**)",
+      "Bash(psql -U postgres -d fitness_app -c \"\\\\dt\")",
+      "Bash(psql -U postgres -c \"\\\\l\")",
+      "Bash(echo \"exit: $?\")",
+      "Bash(PGPASSWORD=BB0607nn psql -U postgres -d fitness_app -f \"/c/Users/Ben Bar-Shai/Desktop/Ben''s Learning/My Projects/fitness-app/database/migration_subgroups.sql\")",
+      "Bash(PGPASSWORD=BB0607nn psql -U postgres -d fitness_app -c \"SELECT muscle_group, muscle_subgroup, exercise_name FROM exercises WHERE muscle_group=''chest'' ORDER BY muscle_subgroup, exercise_name;\")",
+      "Read(//c/Users/Ben Bar-Shai/Desktop/Ben''''''''s Learning/My Projects/fitness-app/**)",
+      "Bash(npx vite:*)"
+    ]
+  }
+}
