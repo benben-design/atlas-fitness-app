@@ -1,6 +1,7 @@
 // client/src/components/ExercisePanel.jsx
 import { useState, useEffect } from 'react';
 import styles from './ExercisePanel.module.css';
+import MusclePreview from './MusclePreview';
 
 const DIFFICULTY_BADGE = {
   beginner:     { label: 'Beginner',     color: '#2ecc71' },
@@ -99,6 +100,9 @@ export default function ExercisePanel({ muscle, exercises, loading, error, onClo
           ✕
         </button>
       </div>
+
+      {/* ── Muscle preview ──────────────────────────────────── */}
+      <MusclePreview muscle={muscle} selectedSubgroup={selectedSubgroup} />
 
       {/* ── Subgroup tabs ────────────────────────────────────── */}
       {!loading && !error && hasSubgroups && (

@@ -199,7 +199,7 @@
   color: var(--color-accent);
 }
 
-.subgroupActive {
+.subgroupBtn.subgroupActive {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: #000;

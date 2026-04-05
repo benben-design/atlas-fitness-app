@@ -19,7 +19,7 @@
 //  └─────────────────────────────────────────────────────────┘
 
 import { Suspense, useRef, useState, useCallback, useEffect } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import {
   useGLTF,
   CameraControls,
@@ -36,7 +36,7 @@ import styles from './MuscleModel.module.css';
 //   Example: if your file is client/public/models/body.glb
 //            set MODEL_PATH = '/models/body.glb'
 // ──────────────────────────────────────────────────────────────
-const MODEL_PATH = '/models/ecorche.glb';
+export const MODEL_PATH = '/models/ecorche.glb';
 
 // ──────────────────────────────────────────────────────────────
 // ▶ STEP 2 — Map 3D mesh names → database muscle_group values.
@@ -53,7 +53,7 @@ const MODEL_PATH = '/models/ecorche.glb';
 //   Example (replace with YOUR model's actual mesh names):
 // ──────────────────────────────────────────────────────────────
 // Ecorche by Alex Lashko — actual mesh names from the model
-const MESH_TO_MUSCLE = {
+export const MESH_TO_MUSCLE = {
   // ── Chest ──────────────────────────────────────────────────
   'Pectoralis_Major_Clavicular_Sternocostal_Abdominal': 'chest',
   'Pectoralis_Minor':          'chest',
@@ -162,7 +162,7 @@ const COLOR_SELECTED = new THREE.Color('#f5c518');   // gold selected
 const COLOR_BONE     = new THREE.Color('#e8dcc8');   // ivory bone color
 
 // Skeletal mesh names — rendered in bone color, not interactive
-const BONE_MESHES = new Set([
+export const BONE_MESHES = new Set([
   'Skull','Mandible','Hyoid','Teeth_Upper','Teeth_lower',
   'C1','C2','C3','C4','C5','C6','C7',
   'T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12',
@@ -193,9 +193,40 @@ const BONE_MESHES = new Set([
 // ──────────────────────────────────────────────────────────────
 // Inner scene — loads and renders the GLTF model
 // ──────────────────────────────────────────────────────────────
-function MuscleScene({ onMuscleClick, hoveredMesh, setHoveredMesh, selectedMesh, cameraControlsRef }) {
+function MuscleScene({ onMuscleClick, hoveredMesh, setHoveredMesh, selectedMesh, cameraControlsRef, isDragging, isResetting }) {
   const { scene } = useGLTF(MODEL_PATH);
   const groupRef = useRef();
+  const hoveredRef = useRef(null);
+
+  // Raycast every frame so hover works even when the cursor is still.
+  // We manually call setFromCamera so the ray stays correct as the
+  // camera moves during auto-rotate (stale ray = nothing detected).
+  useFrame(({ raycaster, camera, mouse }) => {
+    // Clear highlight while dragging or camera is resetting
+    if (isDragging.current || isResetting.current || !groupRef.current) {
+      if (hoveredRef.current !== null) {
+        hoveredRef.current = null;
+        setHoveredMesh(null);
+        document.body.style.cursor = 'default';
+      }
+      return;
+    }
+    // Recalculate ray from current camera + last known mouse position.
+    // This keeps hover correct even when the camera auto-rotates and
+    // the cursor is stationary.
+    raycaster.setFromCamera(mouse, camera);
+    const clickable = [];
+    groupRef.current.traverse((child) => {
+      if (child.isMesh && MESH_TO_MUSCLE[child.name]) clickable.push(child);
+    });
+    const hits = raycaster.intersectObjects(clickable, false);
+    const hit  = hits.length > 0 ? hits[0].object.name : null;
+    if (hit !== hoveredRef.current) {
+      hoveredRef.current = hit;
+      setHoveredMesh(hit);
+      document.body.style.cursor = hit ? 'pointer' : 'default';
+    }
+  });
 
   // Zoom camera to fit all meshes belonging to the clicked muscle group
   const zoomToMuscle = useCallback((muscleKey) => {
@@ -234,26 +265,17 @@ function MuscleScene({ onMuscleClick, hoveredMesh, setHoveredMesh, selectedMesh,
       elements.push(
         <mesh
           key={meshName}
+          name={meshName}
           geometry={child.geometry}
           position={child.position}
           rotation={child.rotation}
           scale={child.scale}
           castShadow
           receiveShadow
-          // ── Hover ───────────────────────────────────────
-          onPointerEnter={(e) => {
-            if (!isClickable) return;
-            e.stopPropagation();
-            setHoveredMesh(meshName);
-            document.body.style.cursor = 'pointer';
-          }}
-          onPointerLeave={() => {
-            setHoveredMesh(null);
-            document.body.style.cursor = 'default';
-          }}
           // ── Click → zoom in, then fire the callback ──
+          // Guard: skip if the user was dragging to rotate
           onClick={(e) => {
-            if (!isClickable) return;
+            if (!isClickable || isDragging.current) return;
             e.stopPropagation();
             zoomToMuscle(muscleKey);
             onMuscleClick(muscleKey, meshName);
@@ -279,7 +301,7 @@ function MuscleScene({ onMuscleClick, hoveredMesh, setHoveredMesh, selectedMesh,
     });
 
     return elements;
-  }, [scene, hoveredMesh, selectedMesh, onMuscleClick, setHoveredMesh, zoomToMuscle]);
+  }, [scene, hoveredMesh, selectedMesh, onMuscleClick, zoomToMuscle, isDragging]);
 
   return (
     <group ref={groupRef}>
@@ -370,6 +392,9 @@ export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
   const [hoveredMesh, setHoveredMesh]   = useState(null);
   const [selectedMesh, setSelectedMesh] = useState(null);
   const cameraControlsRef = useRef();
+  const isDragging        = useRef(false);
+  const pointerDownPos    = useRef({ x: 0, y: 0 });
+  const isResetting       = useRef(false);
 
   const handleMuscleClick = useCallback((muscleGroup, meshName) => {
     setSelectedMesh(meshName);
@@ -380,7 +405,10 @@ export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
   useEffect(() => {
     if (selectedMuscle === null) {
       setSelectedMesh(null);
+      setHoveredMesh(null);
+      isResetting.current = true;
       cameraControlsRef.current?.reset(true);
+      // isResetting is cleared in onPointerMove once the user moves the mouse
     }
   }, [selectedMuscle]);
 
@@ -393,7 +421,24 @@ export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
   const [modelAvailable] = useState(true);
 
   return (
-    <div className={styles.canvasWrapper}>
+    <div
+      className={styles.canvasWrapper}
+      onPointerDown={(e) => {
+        isDragging.current = false;
+        pointerDownPos.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerMove={(e) => {
+        // Re-enable hover once the user moves the mouse after closing a panel
+        if (isResetting.current) {
+          isResetting.current = false;
+          return;
+        }
+        if (isDragging.current) return;
+        const dx = e.clientX - pointerDownPos.current.x;
+        const dy = e.clientY - pointerDownPos.current.y;
+        if (dx * dx + dy * dy > 16) isDragging.current = true; // 4px threshold
+      }}
+    >
       <Canvas
         camera={{ position: [0, 0.5, 3.5], fov: 45 }}
         shadows
@@ -436,6 +481,8 @@ export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
                 setHoveredMesh={setHoveredMesh}
                 selectedMesh={selectedMesh}
                 cameraControlsRef={cameraControlsRef}
+                isDragging={isDragging}
+                isResetting={isResetting}
               />
             ) : (
               <PlaceholderBody
