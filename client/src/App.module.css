@@ -1,0 +1,10 @@
+/* client/src/App.module.css */
+
+.pageWrapper {
+  animation: fadeIn 200ms ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}

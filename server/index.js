@@ -6,6 +6,8 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import exercisesRouter from './routes/exercises.js';
+import workoutsRouter  from './routes/workouts.js';
+import authRouter      from './routes/auth.js';
 
 dotenv.config();
 
@@ -15,12 +17,14 @@ const PORT = process.env.PORT || 3001;
 // ── Middleware ───────────────────────────────────────────────
 app.use(cors({
   origin: 'http://localhost:5173', // Vite dev server default port
-  methods: ['GET'],
+  methods: ['GET', 'POST', 'PATCH'],
 }));
 app.use(express.json());
 
 // ── Routes ───────────────────────────────────────────────────
+app.use('/api/auth',      authRouter);
 app.use('/api/exercises', exercisesRouter);
+app.use('/api/workouts',  workoutsRouter);
 
 // Health-check — useful for docker / CI
 app.get('/api/health', (_req, res) => {

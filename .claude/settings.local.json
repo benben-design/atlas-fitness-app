@@ -16,7 +16,8 @@
       "Bash(PGPASSWORD=BB0607nn psql -U postgres -d fitness_app -f \"/c/Users/Ben Bar-Shai/Desktop/Ben''s Learning/My Projects/fitness-app/database/migration_subgroups.sql\")",
       "Bash(PGPASSWORD=BB0607nn psql -U postgres -d fitness_app -c \"SELECT muscle_group, muscle_subgroup, exercise_name FROM exercises WHERE muscle_group=''chest'' ORDER BY muscle_subgroup, exercise_name;\")",
       "Read(//c/Users/Ben Bar-Shai/Desktop/Ben''''''''s Learning/My Projects/fitness-app/**)",
-      "Bash(npx vite:*)"
+      "Bash(npx vite:*)",
+      "Bash(npm install:*)"
     ]
   }
 }

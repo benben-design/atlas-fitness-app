@@ -19,6 +19,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
 }
 
 .logoMark {
@@ -57,4 +61,59 @@
 
 .navLink:hover {
   color: var(--color-accent);
+}
+
+/* ── User slot (right side) ─────────────────────────────────── */
+.userSlot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+  padding-left: var(--space-xl);
+}
+
+.userEmail {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-text-muted);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.historyBtn {
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 8px 12px;
+  transition: color var(--transition-fast);
+}
+
+.historyBtn:hover {
+  color: var(--color-text);
+}
+
+.signOutBtn {
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 8px 12px;
+  transition: color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.signOutBtn:hover {
+  color: var(--color-accent);
+}
+
+.signOutBtn:active {
+  opacity: 0.7;
 }

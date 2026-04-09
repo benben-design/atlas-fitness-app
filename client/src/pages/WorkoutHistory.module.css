@@ -1,0 +1,229 @@
+/* client/src/pages/WorkoutHistory.module.css */
+
+/* ── Page wrapper ───────────────────────────────────────────── */
+.page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 100px var(--space-lg) var(--space-2xl);
+}
+
+/* ── Page header ────────────────────────────────────────────── */
+.pageHeader {
+  margin-bottom: 24px;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  color: var(--color-text);
+  line-height: 1;
+}
+
+.subtitle {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-text-muted);
+  margin-top: 4px;
+}
+
+/* ── Stat cards ─────────────────────────────────────────────── */
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin-bottom: 32px;
+}
+
+.statCard {
+  background: var(--color-surface);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.statLabel {
+  font-family: var(--font-body);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  margin-bottom: 6px;
+}
+
+.statValue {
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: var(--color-accent);
+  line-height: 1;
+}
+
+/* ── Session card ───────────────────────────────────────────── */
+.sessionCard {
+  background: var(--color-surface);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+
+.sessionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sessionDate {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.sessionDuration {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.inProgress {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-accent);
+}
+
+/* ── Muscle pills ───────────────────────────────────────────── */
+.pillRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.pill {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-text-muted);
+  background: var(--color-surface-2);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+/* ── Show/hide sets ─────────────────────────────────────────── */
+.expandRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.expandBtn {
+  background: none;
+  border: none;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 0;
+  transition: color var(--transition-fast);
+}
+
+.expandBtn:hover {
+  color: var(--color-text);
+}
+
+/* ── Sets table (expandable) ────────────────────────────────── */
+.setsWrap {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 250ms ease;
+}
+
+.setsWrapOpen {
+  max-height: 600px;
+}
+
+.setsTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+.setsTable th {
+  text-align: left;
+  color: var(--color-text-muted);
+  font-weight: 500;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.setsTable td {
+  color: var(--color-text);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.setsTable tr:last-child td {
+  border-bottom: none;
+}
+
+/* ── Empty state ────────────────────────────────────────────── */
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 64px 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.emptyState p {
+  font-family: var(--font-body);
+  font-size: 16px;
+  margin: 0;
+}
+
+.emptyState span {
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+/* ── Skeleton loading ───────────────────────────────────────── */
+.skeletonCard {
+  background: var(--color-surface);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skeletonLine {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--color-surface-2);
+  animation: shimmer 1.4s ease infinite;
+}
+
+.skeletonLineShort {
+  height: 12px;
+  width: 60%;
+  border-radius: 4px;
+  background: var(--color-surface-2);
+  animation: shimmer 1.4s ease infinite;
+  animation-delay: 0.2s;
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.4; }
+  50%       { opacity: 0.8; }
+}
+
+/* ── Error ──────────────────────────────────────────────────── */
+.errorMsg {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-danger);
+  text-align: center;
+  padding: 40px 0;
+}
