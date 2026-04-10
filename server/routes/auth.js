@@ -13,14 +13,14 @@ const SALT_ROUNDS = 10;
 
 function signToken(user) {
   return jwt.sign(
-    { id: user.id, email: user.email },
+    { id: user.id, email: user.email, username: user.username },
     process.env.JWT_SECRET,
     { expiresIn: '7d' },
   );
 }
 
 function safeUser(row) {
-  return { id: row.id, email: row.email };
+  return { id: row.id, email: row.email, username: row.username };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -28,23 +28,28 @@ function safeUser(row) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 router.post('/register', async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password, username } = req.body;
 
-  if (!email || !password) {
-    return res.status(400).json({ error: 'Email and password are required.' });
+  if (!email || !password || !username) {
+    return res.status(400).json({ error: 'Email, username, and password are required.' });
+  }
+
+  if (username.trim().length < 2) {
+    return res.status(400).json({ error: 'Username must be at least 2 characters.' });
   }
 
   try {
     const hash = await bcrypt.hash(password, SALT_ROUNDS);
     const { rows } = await pool.query(
-      'INSERT INTO users (email, password) VALUES ($1, $2) RETURNING id, email',
-      [email.toLowerCase().trim(), hash],
+      'INSERT INTO users (email, password, username) VALUES ($1, $2, $3) RETURNING id, email, username',
+      [email.toLowerCase().trim(), hash, username.trim()],
     );
     const user = rows[0];
     res.status(201).json({ token: signToken(user), user: safeUser(user) });
   } catch (err) {
     if (err.code === '23505') {
-      return res.status(409).json({ error: 'An account with that email already exists.' });
+      const field = err.detail?.includes('username') ? 'username' : 'email';
+      return res.status(409).json({ error: `An account with that ${field} already exists.` });
     }
     console.error('register error:', err);
     res.status(500).json({ error: 'Registration failed.' });
@@ -64,7 +69,7 @@ router.post('/login', async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      'SELECT id, email, password FROM users WHERE email = $1',
+      'SELECT id, email, password, username FROM users WHERE email = $1',
       [email.toLowerCase().trim()],
     );
 
@@ -97,7 +102,7 @@ router.get('/me', (req, res) => {
 
   try {
     const payload = jwt.verify(auth.slice(7), process.env.JWT_SECRET);
-    res.json({ user: { id: payload.id, email: payload.email } });
+    res.json({ user: { id: payload.id, email: payload.email, username: payload.username } });
   } catch {
     res.status(401).json({ error: 'Invalid or expired token.' });
   }

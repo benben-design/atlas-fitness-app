@@ -17,7 +17,7 @@
   overflow: hidden;
 }
 
-/* Ambient background glow */
+/* Ambient background — dual glow for depth */
 .heroBg {
   position: absolute;
   inset: 0;
@@ -27,17 +27,34 @@
 
 .glow {
   position: absolute;
-  top: 20%;
-  left: 35%;
-  width: 600px;
-  height: 600px;
+  top: 15%;
+  left: 40%;
+  width: 720px;
+  height: 720px;
   background: radial-gradient(
     ellipse at center,
-    rgba(232, 255, 71, 0.06) 0%,
-    transparent 70%
+    rgba(232, 255, 71, 0.11) 0%,
+    rgba(232, 255, 71, 0.04) 35%,
+    transparent 68%
   );
   border-radius: 50%;
   transform: translateX(-50%);
+}
+
+/* Second offset glow for a more three-dimensional feel */
+.glow::after {
+  content: '';
+  position: absolute;
+  top: 60%;
+  left: 10%;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(232, 255, 71, 0.05) 0%,
+    transparent 65%
+  );
+  border-radius: 50%;
 }
 
 /* ── Text column ────────────────────────────────────────── */
@@ -50,29 +67,50 @@
 }
 
 .eyebrow {
-  font-size: 0.75rem;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.18em;
   color: var(--color-accent);
+  animation: fadeUp 0.7s var(--transition-slow) both;
+  animation-delay: 60ms;
+}
+
+/* Accent line before eyebrow text */
+.eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  height: 2px;
+  background: var(--color-accent);
+  flex-shrink: 0;
 }
 
 .headline {
   font-family: var(--font-display);
-  font-size: clamp(3.5rem, 6vw, 6rem);
-  line-height: 0.95;
+  font-size: clamp(3.8rem, 6.5vw, 6.5rem);
+  line-height: 0.92;
+  letter-spacing: 0.02em;
   color: var(--color-text);
+  animation: fadeUp 0.7s var(--transition-slow) both;
+  animation-delay: 160ms;
 }
 
 .accent {
   color: var(--color-accent);
+  text-shadow: 0 0 60px rgba(232, 255, 71, 0.25);
 }
 
 .subtext {
-  font-size: 1rem;
+  font-size: 0.97rem;
   color: var(--color-text-muted);
-  line-height: 1.7;
-  max-width: 420px;
+  line-height: 1.75;
+  max-width: 400px;
+  animation: fadeUp 0.7s var(--transition-slow) both;
+  animation-delay: 290ms;
 }
 
 /* Stats row */
@@ -80,33 +118,40 @@
   display: flex;
   align-items: center;
   gap: var(--space-lg);
-  margin-top: var(--space-md);
+  margin-top: var(--space-sm);
+  animation: fadeUp 0.7s var(--transition-slow) both;
+  animation-delay: 420ms;
 }
 
 .stat {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .statNum {
   font-family: var(--font-display);
-  font-size: 2rem;
-  color: var(--color-text);
+  font-size: 2.4rem;
   line-height: 1;
+  /* Gradient text — lime to white */
+  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-text) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .statLabel {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   color: var(--color-text-muted);
 }
 
 .statDivider {
   width: 1px;
-  height: 40px;
+  height: 36px;
   background: var(--color-border);
+  opacity: 0.6;
 }
 
 /* ── Model wrapper ──────────────────────────────────────── */
@@ -118,21 +163,44 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background: linear-gradient(
-    135deg,
+    145deg,
     var(--color-surface) 0%,
-    var(--color-surface-2) 100%
+    var(--color-surface-2) 60%,
+    rgba(28, 28, 40, 0.6) 100%
   );
   box-shadow: var(--shadow-card);
   overflow: hidden;
+  transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+  animation: fadeUp 0.8s var(--transition-slow) both;
+  animation-delay: 200ms;
+}
+
+.modelWrapper:hover {
+  border-color: rgba(232, 255, 71, 0.22);
+  box-shadow: var(--shadow-card), 0 0 64px rgba(232, 255, 71, 0.09);
+}
+
+/* Subtle scan-grid overlay on the 3D canvas */
+.modelWrapper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(232, 255, 71, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232, 255, 71, 0.025) 1px, transparent 1px);
+  background-size: 52px 52px;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: var(--radius-lg);
 }
 
 /* ── Dimming overlay when panel is open ─────────────────── */
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.5);
   z-index: 90;
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(3px);
   animation: fadeIn 200ms ease;
 }
 
@@ -154,6 +222,6 @@
   }
 
   .headline {
-    font-size: 3rem;
+    font-size: 3.2rem;
   }
 }

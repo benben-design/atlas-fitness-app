@@ -60,7 +60,7 @@ export default function HomePage() {
         </div>
 
         {/* 3D Model column */}
-        <div className={styles.modelWrapper}>
+        <div className={styles.modelWrapper} id="muscle-model">
           <MuscleModel onMuscleClick={handleMuscleClick} selectedMuscle={selectedMuscle} />
         </div>
       </section>

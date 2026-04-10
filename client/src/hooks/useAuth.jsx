@@ -50,11 +50,11 @@ export function AuthProvider({ children }) {
     return { error: null };
   };
 
-  const signUp = async (email, password) => {
+  const signUp = async (email, password, username) => {
     const res = await fetch(`${API}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, username }),
     });
     const data = await res.json();
     if (!res.ok) return { error: { message: data.error ?? 'Sign-up failed.' } };

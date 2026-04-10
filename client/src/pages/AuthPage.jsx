@@ -1,5 +1,6 @@
 // client/src/pages/AuthPage.jsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.jsx';
 import styles from './AuthPage.module.css';
 
@@ -7,10 +8,22 @@ import styles from './AuthPage.module.css';
 // AuthPage
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function AuthPage() {
+export default function AuthPage({ initialMode = 'signin' }) {
   const { signIn, signUp } = useAuth();
+  const navigate = useNavigate();
 
-  const [mode, setMode] = useState('signin');
+  const [mode, setMode] = useState(initialMode);
+
+  // Sync mode when navigating between /signin and /signup
+  useEffect(() => {
+    setMode(initialMode);
+    setUsername('');
+    setEmail('');
+    setPassword('');
+    setConfirm('');
+    setErrors({});
+  }, [initialMode]);
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -24,11 +37,7 @@ export default function AuthPage() {
   // ─────────────────────────────────────────────────────────────────────────
 
   function handleToggle() {
-    setMode(isSignUp ? 'signin' : 'signup');
-    setEmail('');
-    setPassword('');
-    setConfirm('');
-    setErrors({});
+    navigate(isSignUp ? '/signin' : '/signup');
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -37,6 +46,10 @@ export default function AuthPage() {
 
   function validate() {
     const next = {};
+
+    if (isSignUp && (!username || username.trim().length < 2)) {
+      next.username = 'Username must be at least 2 characters.';
+    }
 
     if (!email || !email.includes('@')) {
       next.email = 'Enter a valid email address.';
@@ -70,7 +83,7 @@ export default function AuthPage() {
     setLoading(true);
 
     const { error } = isSignUp
-      ? await signUp(email, password)
+      ? await signUp(email, password, username)
       : await signIn(email, password);
 
     setLoading(false);
@@ -95,6 +108,24 @@ export default function AuthPage() {
 
         {/* Form */}
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
+
+          {/* Username — sign up only */}
+          <div className={`${styles.confirmWrap} ${isSignUp ? styles.confirmWrapVisible : ''}`}>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="auth-username">Username</label>
+              <input
+                id="auth-username"
+                className={`${styles.input} ${errors.username ? styles.inputError : ''}`}
+                type="text"
+                placeholder="How should we call you?"
+                value={username}
+                onChange={e => setUsername(e.target.value)}
+                autoComplete="username"
+                tabIndex={isSignUp ? 0 : -1}
+              />
+              {errors.username && <span className={styles.errorMsg}>{errors.username}</span>}
+            </div>
+          </div>
 
           {/* Email */}
           <div className={styles.field}>

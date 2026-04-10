@@ -14,6 +14,7 @@
     "fitness-app": "file:..",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-router-dom": "^7.14.0",
     "three": "^0.165.0"
   },
   "devDependencies": {

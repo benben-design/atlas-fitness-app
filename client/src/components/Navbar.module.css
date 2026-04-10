@@ -5,16 +5,19 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 50;
+  z-index: 100; /* must sit above the full-screen drawer (z-index 99) */
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: var(--space-md) var(--space-xl);
-  background: rgba(10, 10, 15, 0.8);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--color-border);
+  background: rgba(10, 10, 15, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(232, 255, 71, 0.08);
+  box-shadow: 0 1px 0 rgba(232, 255, 71, 0.05), 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
+/* ── Logo ───────────────────────────────────────────────── */
 .logo {
   display: flex;
   align-items: center;
@@ -25,95 +28,296 @@
   padding: 0;
 }
 
+/* Athletic slanted badge */
 .logoMark {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 2.4rem;
+  height: 2.1rem;
   background: var(--color-accent);
   color: #000;
   font-family: var(--font-display);
   font-size: 1rem;
-  border-radius: var(--radius-sm);
   letter-spacing: 0.05em;
+  clip-path: polygon(14% 0%, 100% 0%, 86% 100%, 0% 100%);
+  border-radius: 0;
+  transition: filter var(--transition-fast);
+}
+
+.logo:hover .logoMark {
+  filter: brightness(1.1);
 }
 
 .logoText {
   font-family: var(--font-display);
   font-size: 1.4rem;
-  letter-spacing: 0.08em;
-  color: var(--color-text);
-}
-
-.nav {
-  display: flex;
-  gap: var(--space-xl);
-}
-
-.navLink {
-  font-size: 0.85rem;
-  font-weight: 500;
-  text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--color-text-muted);
+  color: var(--color-text);
   transition: color var(--transition-fast);
 }
 
-.navLink:hover {
+.logo:hover .logoText {
   color: var(--color-accent);
+}
+
+/* ── Desktop nav ────────────────────────────────────────────── */
+.nav {
+  display: flex;
+  gap: var(--space-xl);
+  margin-left: var(--space-xl);
+}
+
+/* Shared style for navLink AND historyBtn */
+.navLink,
+.historyBtn {
+  position: relative;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-text-muted);
+  transition: color var(--transition-fast);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font-family: var(--font-body);
+}
+
+/* Shared underline slide-in on hover */
+.navLink::after,
+.historyBtn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 0;
+  height: 1px;
+  background: var(--color-accent);
+  transition: width var(--transition-normal);
+}
+
+.navLink:hover,
+.historyBtn:hover {
+  color: var(--color-accent);
+}
+
+.navLink:hover::after,
+.historyBtn:hover::after {
+  width: 100%;
 }
 
 /* ── User slot (right side) ─────────────────────────────────── */
 .userSlot {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-md);
   margin-left: auto;
   padding-left: var(--space-xl);
 }
 
+/* Vertical separator before user slot */
+.userSlot::before {
+  content: '';
+  width: 1px;
+  height: 18px;
+  background: var(--color-border);
+  flex-shrink: 0;
+}
+
 .userEmail {
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 0.72rem;
   color: var(--color-text-muted);
-  max-width: 160px;
+  max-width: 10rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.historyBtn {
-  background: none;
-  border: none;
-  box-shadow: none;
-  font-family: var(--font-body);
-  font-size: 13px;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: 8px 12px;
-  transition: color var(--transition-fast);
-}
-
-.historyBtn:hover {
-  color: var(--color-text);
+  letter-spacing: 0.02em;
 }
 
 .signOutBtn {
   background: none;
-  border: none;
+  border: 1px solid var(--color-border);
   box-shadow: none;
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--color-text-muted);
   cursor: pointer;
-  padding: 8px 12px;
-  transition: color var(--transition-fast), opacity var(--transition-fast);
+  padding: 5px 12px;
+  border-radius: 100px;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .signOutBtn:hover {
+  border-color: var(--color-accent);
   color: var(--color-accent);
 }
 
 .signOutBtn:active {
   opacity: 0.7;
+}
+
+/* ── Hamburger button ───────────────────────────────────────── */
+.hamburger {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: var(--space-xs);
+  margin-left: auto;
+  z-index: 101; /* always on top, even over the full-screen drawer */
+  position: relative;
+}
+
+.hamburger span {
+  display: block;
+  width: 1.5rem;
+  height: 1.5px;
+  background: var(--color-text);
+  border-radius: 2px;
+  transition: transform var(--transition-normal), opacity var(--transition-fast), width var(--transition-fast);
+}
+
+/* Middle bar shorter for asymmetric look */
+.hamburger span:nth-child(2) {
+  width: 1rem;
+  margin-left: auto;
+}
+
+/* X shape when open — bars turn lime */
+.hamburgerOpen span {
+  background: var(--color-accent);
+}
+
+.hamburgerOpen span:nth-child(1) {
+  width: 1.5rem;
+  transform: translateY(6.5px) rotate(45deg);
+}
+.hamburgerOpen span:nth-child(2) {
+  opacity: 0;
+}
+.hamburgerOpen span:nth-child(3) {
+  transform: translateY(-6.5px) rotate(-45deg);
+}
+
+/* ── Mobile dropdown menu ───────────────────────────────────── */
+
+/* Dim backdrop below the dropdown */
+.drawerBackdrop {
+  position: fixed;
+  top: 65px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 98;
+  backdrop-filter: blur(2px);
+}
+
+/* Dropdown panel — slides down directly below the navbar */
+.drawer {
+  position: fixed;
+  top: 65px;
+  left: 0;
+  right: 0;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  z-index: 99;
+  animation: dropDown 200ms ease both;
+  overflow: hidden;
+}
+
+/* Bottom lime accent line */
+.drawer::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(232, 255, 71, 0.3), transparent);
+}
+
+@keyframes dropDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Each nav item — full-width row */
+.drawerBtn {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  text-align: left;
+  text-decoration: none;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 16px var(--space-xl);
+  transition: color var(--transition-fast), background var(--transition-fast), padding-left var(--transition-fast);
+}
+
+.drawerBtn:first-child {
+  border-top: none;
+}
+
+.drawerBtn:hover {
+  color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.04);
+  padding-left: calc(var(--space-xl) + 6px);
+}
+
+/* Username — small footer row inside the dropdown */
+.drawerEmail {
+  border-top: 1px solid var(--color-border);
+  padding: 10px var(--space-xl);
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  opacity: 0.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Responsive — hamburger kicks in at 705px ───────────────── */
+@media (max-width: 705px) {
+  /*
+   * CRITICAL: backdrop-filter on the navbar makes it the containing block
+   * for any position:fixed descendants (CSS spec). Without removing it here,
+   * the full-screen drawer is constrained to the navbar's own bounding box
+   * (~65px) instead of covering the full viewport.
+   */
+  .navbar {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(10, 10, 15, 0.98); /* slightly more opaque to compensate */
+  }
+
+  .nav,
+  .userSlot {
+    display: none;
+  }
+
+  .hamburger {
+    display: flex;
+  }
 }

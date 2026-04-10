@@ -6,8 +6,8 @@
   top: 0;
   right: 0;
   height: 100vh;
-  width: 380px;
-  max-width: 90vw;
+  width: 390px;
+  max-width: 92vw;
   background: var(--color-surface);
   border-left: 1px solid var(--color-border);
   display: flex;
@@ -15,11 +15,33 @@
   transform: translateX(100%);
   transition: transform var(--transition-normal);
   z-index: 100;
-  box-shadow: -8px 0 40px rgba(0, 0, 0, 0.5);
+  box-shadow: -16px 0 64px rgba(0, 0, 0, 0.65), -2px 0 16px rgba(232, 255, 71, 0.04);
 }
 
 .panelOpen {
   transform: translateX(0);
+}
+
+/* Accent line along the left edge of the panel */
+.panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 2px;
+  height: 100%;
+  background: linear-gradient(
+    to bottom,
+    var(--color-accent) 0%,
+    rgba(232, 255, 71, 0.3) 30%,
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity var(--transition-normal);
+}
+
+.panelOpen::before {
+  opacity: 1;
 }
 
 /* ── Header ─────────────────────────────────────────────── */
@@ -33,37 +55,44 @@
 }
 
 .subheading {
-  font-size: 0.75rem;
+  font-size: 0.68rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
   color: var(--color-text-muted);
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
 .muscleTitle {
   font-family: var(--font-display);
-  font-size: 2.2rem;
+  font-size: 2.6rem;
   color: var(--color-accent);
-  line-height: 1;
+  line-height: 0.95;
+  text-shadow: 0 0 48px rgba(232, 255, 71, 0.25);
+  letter-spacing: 0.04em;
 }
 
+/* Circular close button */
 .closeBtn {
   background: none;
   border: 1px solid var(--color-border);
   color: var(--color-text-muted);
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   flex-shrink: 0;
   margin-top: 4px;
-  transition: border-color var(--transition-fast), color var(--transition-fast);
+  display: grid;
+  place-items: center;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
 }
 
 .closeBtn:hover {
   border-color: var(--color-accent);
   color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.06);
 }
 
 /* ── Scrollable content ─────────────────────────────────── */
@@ -105,12 +134,12 @@
 
 /* Loading spinner */
 .spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid var(--color-border);
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--color-border);
   border-top-color: var(--color-accent);
   border-radius: 50%;
-  animation: spin 0.7s linear infinite;
+  animation: spin 0.65s linear infinite;
 }
 
 @keyframes spin {
@@ -120,18 +149,28 @@
 /* ── Exercise card ──────────────────────────────────────── */
 .card {
   background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
+  /* Split border so left can be independently accented */
+  border-top: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  border-left: 3px solid transparent;
   border-radius: var(--radius-md);
   padding: var(--space-md);
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  transition: border-color var(--transition-fast), transform var(--transition-fast);
+  transition:
+    border-left-color var(--transition-fast),
+    border-top-color var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .card:hover {
-  border-color: var(--color-accent);
+  border-left-color: var(--color-accent);
+  border-top-color: rgba(232, 255, 71, 0.15);
   transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
 .cardHeader {
@@ -143,15 +182,16 @@
 
 .exerciseName {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   color: var(--color-text);
-  line-height: 1.2;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
 }
 
 .description {
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   color: var(--color-text-muted);
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .meta {
@@ -161,11 +201,13 @@
 }
 
 .equipment {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   color: var(--color-text-muted);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: 100px;
 }
 
@@ -180,10 +222,10 @@
 }
 
 .subgroupBtn {
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.68rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   padding: 5px 12px;
   border-radius: 100px;
   border: 1px solid var(--color-border);
@@ -207,10 +249,10 @@
 
 /* Difficulty badge */
 .badge {
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: 0.66rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   padding: 3px 9px;
   border-radius: 100px;
   color: #000;
@@ -224,9 +266,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--color-text-muted);
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .liveDot {
@@ -239,53 +284,62 @@
 }
 
 @keyframes ripple {
-  0%   { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.4); }
+  0%   { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.5); }
   70%  { box-shadow: 0 0 0 6px rgba(46, 204, 113, 0); }
   100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
 }
 
-/* ── Log Set toggle button ──────────────────────────────── */
+/* ── Log Set toggle button — pill style ─────────────────── */
 .logToggleBtn {
   align-self: flex-start;
   background: none;
-  border: none;
-  padding: 4px 0;
+  border: 1px solid var(--color-border);
+  padding: 4px 12px;
+  border-radius: 100px;
   font-family: var(--font-body);
-  font-size: 12px;
-  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
   cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.logToggleBtn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }
 
 /* ── Inline log form ────────────────────────────────────── */
 .logForm {
   overflow: hidden;
   max-height: 0;
-  transition: max-height 250ms ease;
+  transition: max-height 260ms ease;
 }
 
 .logFormOpen {
-  max-height: 130px;
+  max-height: 140px;
 }
 
 .logInputRow {
   display: flex;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .logInput {
   flex: 1;
   height: 40px;
-  background: var(--color-surface-2);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 6px;
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: 14px;
   text-align: center;
   outline: none;
   transition: border-color var(--transition-fast);
-  /* Hide number spin arrows */
   -moz-appearance: textfield;
 }
 
@@ -297,6 +351,8 @@
 
 .logInput::placeholder {
   color: var(--color-text-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
 }
 
 .logInput:focus {
@@ -309,18 +365,26 @@
 
 .logBtn {
   width: 100%;
-  height: 44px;
+  height: 42px;
   margin-top: 10px;
   background: var(--color-accent);
   color: #0a0a0f;
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 13px;
-  border-radius: 8px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  border-radius: 6px;
   border: none;
   text-transform: uppercase;
   cursor: pointer;
-  transition: opacity var(--transition-fast), background var(--transition-fast);
+  transition: filter var(--transition-fast), transform var(--transition-fast);
+}
+
+.logBtn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.logBtn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .logBtn:disabled {
@@ -334,7 +398,7 @@
 
 .checkMark {
   color: #2ecc71;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 /* ── Finish Workout button ──────────────────────────────── */
@@ -344,15 +408,22 @@
   margin-top: 24px;
   margin-bottom: 16px;
   background: transparent;
-  border: 1px solid var(--color-accent);
+  border: 1px solid rgba(232, 255, 71, 0.4);
   color: var(--color-accent);
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 14px;
-  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  border-radius: 8px;
   text-transform: uppercase;
   cursor: pointer;
-  transition: opacity var(--transition-fast);
+  position: relative;
+  overflow: hidden;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.finishBtn:hover:not(:disabled) {
+  background: rgba(232, 255, 71, 0.06);
+  border-color: var(--color-accent);
 }
 
 .finishBtn:disabled {
