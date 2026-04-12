@@ -29,6 +29,9 @@ export default function Navbar() {
       {user && (
         <div className={styles.userSlot}>
           <span className={styles.userEmail}>{user.username ?? user.email}</span>
+          <button className={styles.historyBtn} onClick={() => navigate('/workouts')}>
+            My Workouts
+          </button>
           <button className={styles.historyBtn} onClick={() => navigate('/history')}>
             History
           </button>
@@ -56,6 +59,9 @@ export default function Navbar() {
             <a href="#about" className={styles.drawerBtn} onClick={closeMenu}>About</a>
             {user && (
               <>
+                <button className={styles.drawerBtn} onClick={() => { navigate('/workouts'); closeMenu(); }}>
+                  My Workouts
+                </button>
                 <button className={styles.drawerBtn} onClick={() => { navigate('/history'); closeMenu(); }}>
                   History
                 </button>

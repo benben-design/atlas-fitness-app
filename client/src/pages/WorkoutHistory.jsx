@@ -155,7 +155,7 @@ export default function WorkoutHistory() {
   const [error, setError]       = useState(null);
 
   useEffect(() => {
-    authFetch(`/api/workouts/history/${user.id}`)
+    authFetch('/api/workouts/history')
       .then(r => r.json())
       .then(data => {
         if (data.success) setSessions(data.data);

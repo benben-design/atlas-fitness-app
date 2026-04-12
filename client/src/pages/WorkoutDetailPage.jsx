@@ -1,0 +1,409 @@
+// client/src/pages/WorkoutDetailPage.jsx
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, useNavigate }           from 'react-router-dom';
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { fetchRoutine, updateRoutine, updateItem, deleteItem, reorderItems } from '../api/routines.js';
+import ExercisePicker from '../components/ExercisePicker.jsx';
+import styles         from './WorkoutDetailPage.module.css';
+
+// ─────────────────────────────────────────────────────────────
+// Skeleton
+// ─────────────────────────────────────────────────────────────
+
+function Skeleton() {
+  return (
+    <>
+      <div className={styles.skeletonTitle} />
+      {[0, 1, 2].map(i => (
+        <div key={i} className={styles.skeletonCard}>
+          <div className={styles.skeletonLine} />
+          <div className={styles.skeletonLineShort} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// RenameInput — inline title edit
+// ─────────────────────────────────────────────────────────────
+
+function RenameInput({ name, workoutId, onSave }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue]     = useState(name);
+
+  async function commit() {
+    const trimmed = value.trim();
+    if (!trimmed || trimmed === name) { setValue(name); setEditing(false); return; }
+    const res  = await updateRoutine(workoutId, { name: trimmed });
+    const json = await res.json();
+    if (json.success) { onSave(trimmed); }
+    else { setValue(name); }
+    setEditing(false);
+  }
+
+  if (editing) {
+    return (
+      <input
+        className={styles.renameInput}
+        value={value}
+        onChange={e => setValue(e.target.value)}
+        onBlur={commit}
+        onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { setValue(name); setEditing(false); } }}
+        autoFocus
+        maxLength={150}
+      />
+    );
+  }
+
+  return (
+    <h1
+      className={styles.workoutTitle}
+      onClick={() => setEditing(true)}
+      title="Click to rename"
+    >
+      {name}
+      <span className={styles.editHint}>✎</span>
+    </h1>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// SortableItemRow — drag-to-reorder exercise row
+// ─────────────────────────────────────────────────────────────
+
+function SortableItemRow({ item, onUpdate, onDelete }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: item.id });
+
+  const style = {
+    transform:  CSS.Transform.toString(transform),
+    transition,
+    opacity:    isDragging ? 0.4 : 1,
+    zIndex:     isDragging ? 1 : 'auto',
+  };
+
+  const [expanded, setExpanded] = useState(false);
+  const [sets,     setSets]     = useState(String(item.sets));
+  const [reps,     setReps]     = useState(String(item.reps));
+  const [weight,   setWeight]   = useState(item.weight_kg != null ? String(item.weight_kg) : '');
+  const [rest,     setRest]     = useState(String(item.rest_secs));
+  const [notes,    setNotes]    = useState(item.notes ?? '');
+  const [saving,   setSaving]   = useState(false);
+  const [saved,    setSaved]    = useState(false);
+
+  async function handleSave() {
+    setSaving(true);
+    await onUpdate(item.id, {
+      sets:      Number(sets)  || 3,
+      reps:      Number(reps)  || 10,
+      weight_kg: weight ? Number(weight) : null,
+      rest_secs: Number(rest)  || 60,
+      notes:     notes.trim() || null,
+    });
+    setSaving(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 800);
+  }
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`${styles.itemRow} ${expanded ? styles.itemRowOpen : ''} ${isDragging ? styles.itemRowDragging : ''}`}
+      {...attributes}
+      {...listeners}
+    >
+      {/* ── Collapsed header ─────────────────────────────── */}
+      <div className={styles.itemHeader}>
+        {/* Exercise info — tapping expands the editor */}
+        <div className={styles.itemInfo} onClick={() => setExpanded(e => !e)}>
+          <span className={styles.itemName}>{item.exercise_name}</span>
+          <span className={styles.itemMeta}>
+            {item.sets}×{item.reps}
+            {item.weight_kg != null && ` · ${item.weight_kg} kg`}
+            {' · '}{item.rest_secs}s rest
+          </span>
+        </div>
+
+        <button
+          className={styles.deleteBtn}
+          onClick={e => { e.stopPropagation(); onDelete(item.id); }}
+          aria-label="Remove exercise"
+        >✕</button>
+      </div>
+
+      {/* ── Expanded editor ──────────────────────────────── */}
+      {expanded && (
+        <div className={styles.itemEditor}>
+          <div className={styles.editorGrid}>
+            <label className={styles.editorLabel}>
+              Sets
+              <input
+                className={styles.editorInput}
+                type="number"
+                min={1}
+                max={20}
+                value={sets}
+                onChange={e => setSets(e.target.value)}
+              />
+            </label>
+            <label className={styles.editorLabel}>
+              Reps
+              <input
+                className={styles.editorInput}
+                type="number"
+                min={1}
+                max={100}
+                value={reps}
+                onChange={e => setReps(e.target.value)}
+              />
+            </label>
+            <label className={styles.editorLabel}>
+              Weight (kg)
+              <input
+                className={styles.editorInput}
+                type="number"
+                min={0}
+                step={0.5}
+                placeholder="—"
+                value={weight}
+                onChange={e => setWeight(e.target.value)}
+              />
+            </label>
+            <label className={styles.editorLabel}>
+              Rest (s)
+              <input
+                className={styles.editorInput}
+                type="number"
+                min={0}
+                step={15}
+                value={rest}
+                onChange={e => setRest(e.target.value)}
+              />
+            </label>
+          </div>
+          <label className={styles.editorLabel} style={{ marginTop: 8 }}>
+            Notes
+            <input
+              className={`${styles.editorInput} ${styles.editorInputFull}`}
+              type="text"
+              placeholder='e.g. "pause at bottom"'
+              maxLength={200}
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+            />
+          </label>
+          <button
+            className={`${styles.saveBtn} ${saved ? styles.saveBtnDone : ''}`}
+            onClick={handleSave}
+            disabled={saving}
+          >
+            {saved ? '✓ Saved' : saving ? 'Saving…' : 'Save'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// WorkoutDetailPage
+// ─────────────────────────────────────────────────────────────
+
+export default function WorkoutDetailPage() {
+  const { id }   = useParams();
+  const navigate = useNavigate();
+
+  const [workout,       setWorkout]       = useState(null);
+  const [items,         setItems]         = useState([]);
+  const [loading,       setLoading]       = useState(true);
+  const [error,         setError]         = useState(null);
+  const [showPicker,    setShowPicker]    = useState(false);
+  const [toast,         setToast]         = useState('');
+
+  // dnd-kit sensors — delay so taps don't accidentally drag on mobile
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor,   { activationConstraint: { delay: 200, tolerance: 5 } }),
+  );
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res  = await fetchRoutine(id);
+      const json = await res.json();
+      if (json.success) {
+        setWorkout(json.data);
+        setItems(json.data.items);
+      } else {
+        setError('Workout not found');
+      }
+    } catch {
+      setError('Could not load workout');
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  function showToast(msg) {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2200);
+  }
+
+  // ── Rename ────────────────────────────────────────────────
+
+  function handleRename(newName) {
+    setWorkout(w => ({ ...w, name: newName }));
+  }
+
+  // ── Drag end — optimistic reorder then persist ────────────
+
+  async function handleDragEnd({ active, over }) {
+    if (!over || active.id === over.id) return;
+    const oldIndex = items.findIndex(i => i.id === active.id);
+    const newIndex = items.findIndex(i => i.id === over.id);
+    const next = arrayMove(items, oldIndex, newIndex);
+    setItems(next); // optimistic
+    await reorderItems(id, next.map(i => i.id));
+  }
+
+  // ── Update item ───────────────────────────────────────────
+
+  async function handleUpdate(itemId, fields) {
+    const res  = await updateItem(id, itemId, fields);
+    const json = await res.json();
+    if (json.success) {
+      setItems(prev => prev.map(i =>
+        i.id === itemId ? { ...i, ...fields } : i,
+      ));
+    }
+  }
+
+  // ── Delete item ───────────────────────────────────────────
+
+  async function handleDelete(itemId) {
+    const res  = await deleteItem(id, itemId);
+    const json = await res.json();
+    if (json.success) {
+      setItems(prev => prev.filter(i => i.id !== itemId));
+    }
+  }
+
+  // ── Exercise added from picker ────────────────────────────
+
+  function handleExerciseAdded(newItem) {
+    setItems(prev => [...prev, newItem]);
+    showToast(`${newItem.exercise_name} added`);
+  }
+
+  // ── Render ────────────────────────────────────────────────
+
+  return (
+    <div className={styles.page}>
+
+      {/* ── Back button ─────────────────────────────────────── */}
+      <button className={styles.backBtn} onClick={() => navigate('/workouts')}>
+        ← My Workouts
+      </button>
+
+      {loading && <Skeleton />}
+
+      {error && !loading && (
+        <p className={styles.errorMsg}>{error}</p>
+      )}
+
+      {!loading && !error && workout && (
+        <>
+          {/* ── Title ─────────────────────────────────────── */}
+          <div className={styles.header}>
+            <RenameInput
+              name={workout.name}
+              workoutId={id}
+              onSave={handleRename}
+            />
+            <p className={styles.itemCount}>
+              {items.length} {items.length === 1 ? 'exercise' : 'exercises'}
+            </p>
+          </div>
+
+          {/* ── Items list ────────────────────────────────── */}
+          {items.length === 0 ? (
+            <div className={styles.emptyState}>
+              <p className={styles.emptyTitle}>No exercises yet</p>
+              <span className={styles.emptyHint}>
+                Tap "Add Exercise" to build your routine
+              </span>
+            </div>
+          ) : (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext
+                items={items.map(i => i.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className={styles.itemList}>
+                  {items.map(item => (
+                    <SortableItemRow
+                      key={item.id}
+                      item={item}
+                      onUpdate={handleUpdate}
+                      onDelete={handleDelete}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+          )}
+
+          {/* ── Add Exercise button ───────────────────────── */}
+          <button
+            className={styles.addExerciseBtn}
+            onClick={() => setShowPicker(true)}
+          >
+            + Add Exercise
+          </button>
+        </>
+      )}
+
+      {/* ── Exercise Picker ──────────────────────────────────── */}
+      {showPicker && (
+        <ExercisePicker
+          workoutId={id}
+          onAdd={handleExerciseAdded}
+          onClose={() => setShowPicker(false)}
+        />
+      )}
+
+      {/* ── Toast ────────────────────────────────────────────── */}
+      {toast && <div className={styles.toast}>{toast}</div>}
+
+    </div>
+  );
+}

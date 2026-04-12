@@ -1,0 +1,568 @@
+// server/routes/routines.js
+// ─────────────────────────────────────────────────────────────
+// My Workouts — saved workout routines (playlist-style).
+//
+//  GET    /api/routines                        → list user's workouts
+//  POST   /api/routines                        → create new workout
+//  GET    /api/routines/templates              → starter templates
+//  POST   /api/routines/from-template/:tplId   → create workout from template
+//  GET    /api/routines/:id                    → workout detail + items
+//  PUT    /api/routines/:id                    → rename / update description
+//  DELETE /api/routines/:id                    → delete workout (cascades items)
+//  POST   /api/routines/:id/duplicate          → copy workout + items
+//  POST   /api/routines/:id/items              → add exercise to workout
+//  PUT    /api/routines/:id/items/:itemId      → update item defaults
+//  DELETE /api/routines/:id/items/:itemId      → remove item from workout
+//  PATCH  /api/routines/:id/items/reorder      → bulk-update positions
+//
+// All routes are protected by requireAuth.
+// ─────────────────────────────────────────────────────────────
+import { Router }      from 'express';
+import pool            from '../db/pool.js';
+import { requireAuth } from '../middleware/auth.js';
+
+const router = Router();
+router.use(requireAuth);
+
+// ─────────────────────────────────────────────────────────────
+// Static starter templates
+// Each entry lists muscle groups; the server picks the first
+// `perGroup` exercises from each group so template items always
+// resolve to real DB rows regardless of seeding order.
+// ─────────────────────────────────────────────────────────────
+const TEMPLATES = [
+  {
+    id:          'push',
+    name:        'Push Day',
+    description: 'Chest, shoulders, triceps — pressing movements',
+    slots:       [
+      { muscle: 'chest',     limit: 2 },
+      { muscle: 'shoulders', limit: 2 },
+      { muscle: 'triceps',   limit: 2 },
+    ],
+  },
+  {
+    id:          'pull',
+    name:        'Pull Day',
+    description: 'Back and biceps — pulling movements',
+    slots:       [
+      { muscle: 'back',    limit: 3 },
+      { muscle: 'biceps',  limit: 2 },
+    ],
+  },
+  {
+    id:          'legs',
+    name:        'Leg Day',
+    description: 'Quads, hamstrings, glutes, calves',
+    slots:       [
+      { muscle: 'quads',      limit: 2 },
+      { muscle: 'hamstrings', limit: 2 },
+      { muscle: 'glutes',     limit: 1 },
+      { muscle: 'calves',     limit: 1 },
+    ],
+  },
+  {
+    id:          'full-body',
+    name:        'Full Body',
+    description: 'Hit every major muscle group in one session',
+    slots:       [
+      { muscle: 'chest',      limit: 1 },
+      { muscle: 'back',       limit: 1 },
+      { muscle: 'shoulders',  limit: 1 },
+      { muscle: 'quads',      limit: 1 },
+      { muscle: 'hamstrings', limit: 1 },
+      { muscle: 'biceps',     limit: 1 },
+    ],
+  },
+];
+
+// ─────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────
+
+// Resolve template slots into { id, exercise_name } rows
+async function resolveTemplateItems(slots) {
+  const items = [];
+  for (const { muscle, limit } of slots) {
+    const { rows } = await pool.query(
+      `SELECT id, exercise_name
+         FROM exercises
+        WHERE muscle_group = $1
+        ORDER BY id
+        LIMIT $2`,
+      [muscle, limit],
+    );
+    items.push(...rows);
+  }
+  return items;
+}
+
+// ─────────────────────────────────────────────────────────────
+// GET /api/routines
+// ─────────────────────────────────────────────────────────────
+
+router.get('/', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT
+         w.id,
+         w.name,
+         w.description,
+         w.created_at,
+         w.updated_at,
+         COUNT(i.id)::int AS item_count
+       FROM user_workouts w
+       LEFT JOIN user_workout_items i ON i.workout_id = w.id
+       WHERE w.user_id = $1
+       GROUP BY w.id
+       ORDER BY w.updated_at DESC`,
+      [req.user.id],
+    );
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error('GET /api/routines error:', err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// POST /api/routines
+// ─────────────────────────────────────────────────────────────
+
+router.post('/', async (req, res) => {
+  const { name, description = null } = req.body;
+
+  if (!name?.trim()) {
+    return res.status(400).json({ success: false, error: 'name is required' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO user_workouts (user_id, name, description)
+       VALUES ($1, $2, $3)
+       RETURNING id, name, description, created_at, updated_at`,
+      [req.user.id, name.trim(), description],
+    );
+    res.status(201).json({ success: true, data: { ...rows[0], item_count: 0 } });
+  } catch (err) {
+    console.error('POST /api/routines error:', err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// GET /api/routines/templates
+// Must be declared BEFORE /:id to avoid being matched as an ID.
+// ─────────────────────────────────────────────────────────────
+
+router.get('/templates', (_req, res) => {
+  res.json({
+    success: true,
+    data:    TEMPLATES.map(({ id, name, description }) => ({ id, name, description })),
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+// POST /api/routines/from-template/:tplId
+// ─────────────────────────────────────────────────────────────
+
+router.post('/from-template/:tplId', async (req, res) => {
+  const template = TEMPLATES.find(t => t.id === req.params.tplId);
+  if (!template) {
+    return res.status(404).json({ success: false, error: 'Template not found' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { rows: [workout] } = await client.query(
+      `INSERT INTO user_workouts (user_id, name, description)
+       VALUES ($1, $2, $3)
+       RETURNING id, name, description, created_at, updated_at`,
+      [req.user.id, template.name, template.description],
+    );
+
+    const exercises = await resolveTemplateItems(template.slots);
+    for (let i = 0; i < exercises.length; i++) {
+      await client.query(
+        `INSERT INTO user_workout_items (workout_id, exercise_id, position)
+         VALUES ($1, $2, $3)`,
+        [workout.id, exercises[i].id, i],
+      );
+    }
+
+    await client.query('COMMIT');
+    res.status(201).json({
+      success: true,
+      data:    { ...workout, item_count: exercises.length },
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('POST /api/routines/from-template error:', err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  } finally {
+    client.release();
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// GET /api/routines/:id
+// ─────────────────────────────────────────────────────────────
+
+router.get('/:id', async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const { rows: [workout] } = await pool.query(
+      `SELECT id, name, description, created_at, updated_at
+         FROM user_workouts
+        WHERE id = $1 AND user_id = $2`,
+      [id, req.user.id],
+    );
+
+    if (!workout) {
+      return res.status(404).json({ success: false, error: 'Workout not found' });
+    }
+
+    const { rows: items } = await pool.query(
+      `SELECT
+         i.id,
+         i.exercise_id,
+         e.exercise_name,
+         e.muscle_group,
+         e.equipment,
+         i.position,
+         i.sets,
+         i.reps,
+         i.weight_kg,
+         i.rest_secs,
+         i.notes
+       FROM user_workout_items i
+       JOIN exercises e ON e.id = i.exercise_id
+       WHERE i.workout_id = $1
+       ORDER BY i.position ASC`,
+      [id],
+    );
+
+    res.json({ success: true, data: { ...workout, items } });
+  } catch (err) {
+    console.error(`GET /api/routines/${id} error:`, err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// PUT /api/routines/:id
+// ─────────────────────────────────────────────────────────────
+
+router.put('/:id', async (req, res) => {
+  const { id } = req.params;
+  const { name, description } = req.body;
+
+  if (name !== undefined && !name?.trim()) {
+    return res.status(400).json({ success: false, error: 'name cannot be empty' });
+  }
+
+  try {
+    const { rows: [workout] } = await pool.query(
+      `UPDATE user_workouts
+          SET name        = COALESCE($3, name),
+              description = COALESCE($4, description),
+              updated_at  = NOW()
+        WHERE id = $1 AND user_id = $2
+        RETURNING id, name, description, created_at, updated_at`,
+      [id, req.user.id, name?.trim() ?? null, description ?? null],
+    );
+
+    if (!workout) {
+      return res.status(404).json({ success: false, error: 'Workout not found' });
+    }
+
+    res.json({ success: true, data: workout });
+  } catch (err) {
+    console.error(`PUT /api/routines/${id} error:`, err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// DELETE /api/routines/:id
+// ─────────────────────────────────────────────────────────────
+
+router.delete('/:id', async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const { rowCount } = await pool.query(
+      `DELETE FROM user_workouts WHERE id = $1 AND user_id = $2`,
+      [id, req.user.id],
+    );
+
+    if (rowCount === 0) {
+      return res.status(404).json({ success: false, error: 'Workout not found' });
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(`DELETE /api/routines/${id} error:`, err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// POST /api/routines/:id/duplicate
+// ─────────────────────────────────────────────────────────────
+
+router.post('/:id/duplicate', async (req, res) => {
+  const { id } = req.params;
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { rows: [original] } = await client.query(
+      `SELECT id, name, description FROM user_workouts WHERE id = $1 AND user_id = $2`,
+      [id, req.user.id],
+    );
+    if (!original) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Workout not found' });
+    }
+
+    const { rows: [copy] } = await client.query(
+      `INSERT INTO user_workouts (user_id, name, description)
+       VALUES ($1, $2, $3)
+       RETURNING id, name, description, created_at, updated_at`,
+      [req.user.id, `${original.name} (copy)`, original.description],
+    );
+
+    const { rows: items } = await client.query(
+      `SELECT exercise_id, position, sets, reps, weight_kg, rest_secs, notes
+         FROM user_workout_items
+        WHERE workout_id = $1
+        ORDER BY position`,
+      [id],
+    );
+
+    for (const item of items) {
+      await client.query(
+        `INSERT INTO user_workout_items
+           (workout_id, exercise_id, position, sets, reps, weight_kg, rest_secs, notes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [copy.id, item.exercise_id, item.position, item.sets, item.reps,
+         item.weight_kg, item.rest_secs, item.notes],
+      );
+    }
+
+    await client.query('COMMIT');
+    res.status(201).json({ success: true, data: { ...copy, item_count: items.length } });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error(`POST /api/routines/${id}/duplicate error:`, err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  } finally {
+    client.release();
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// POST /api/routines/:id/items
+// ─────────────────────────────────────────────────────────────
+
+router.post('/:id/items', async (req, res) => {
+  const { id } = req.params;
+  const {
+    exercise_id,
+    sets      = 3,
+    reps      = 10,
+    weight_kg = null,
+    rest_secs = 60,
+    notes     = null,
+  } = req.body;
+
+  if (!exercise_id) {
+    return res.status(400).json({ success: false, error: 'exercise_id is required' });
+  }
+
+  try {
+    // Verify workout belongs to user
+    const { rowCount } = await pool.query(
+      `SELECT 1 FROM user_workouts WHERE id = $1 AND user_id = $2`,
+      [id, req.user.id],
+    );
+    if (rowCount === 0) {
+      return res.status(404).json({ success: false, error: 'Workout not found' });
+    }
+
+    const { rows: [item] } = await pool.query(
+      `INSERT INTO user_workout_items
+         (workout_id, exercise_id, position, sets, reps, weight_kg, rest_secs, notes)
+       VALUES (
+         $1, $2,
+         (SELECT COALESCE(MAX(position), -1) + 1 FROM user_workout_items WHERE workout_id = $1),
+         $3, $4, $5, $6, $7
+       )
+       RETURNING id, exercise_id, position, sets, reps, weight_kg, rest_secs, notes`,
+      [id, exercise_id, sets, reps, weight_kg, rest_secs, notes],
+    );
+
+    // Touch updated_at on the parent workout
+    await pool.query(
+      `UPDATE user_workouts SET updated_at = NOW() WHERE id = $1`,
+      [id],
+    );
+
+    // Return item enriched with exercise info
+    const { rows: [enriched] } = await pool.query(
+      `SELECT
+         i.id, i.exercise_id, e.exercise_name, e.muscle_group, e.equipment,
+         i.position, i.sets, i.reps, i.weight_kg, i.rest_secs, i.notes
+       FROM user_workout_items i
+       JOIN exercises e ON e.id = i.exercise_id
+       WHERE i.id = $1`,
+      [item.id],
+    );
+
+    res.status(201).json({ success: true, data: enriched });
+  } catch (err) {
+    console.error(`POST /api/routines/${id}/items error:`, err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// PUT /api/routines/:id/items/:itemId
+// ─────────────────────────────────────────────────────────────
+
+router.put('/:id/items/:itemId', async (req, res) => {
+  const { id, itemId } = req.params;
+  const { sets, reps, weight_kg, rest_secs, notes } = req.body;
+
+  try {
+    // Verify ownership via join
+    const { rows: [item] } = await pool.query(
+      `UPDATE user_workout_items AS i
+          SET sets      = COALESCE($3, i.sets),
+              reps      = COALESCE($4, i.reps),
+              weight_kg = $5,
+              rest_secs = COALESCE($6, i.rest_secs),
+              notes     = $7
+         FROM user_workouts w
+        WHERE i.id = $1
+          AND i.workout_id = w.id
+          AND w.id = $2
+          AND w.user_id = $8
+        RETURNING i.id, i.exercise_id, i.position, i.sets, i.reps,
+                  i.weight_kg, i.rest_secs, i.notes`,
+      [itemId, id, sets ?? null, reps ?? null, weight_kg ?? null,
+       rest_secs ?? null, notes ?? null, req.user.id],
+    );
+
+    if (!item) {
+      return res.status(404).json({ success: false, error: 'Item not found' });
+    }
+
+    await pool.query(
+      `UPDATE user_workouts SET updated_at = NOW() WHERE id = $1`,
+      [id],
+    );
+
+    res.json({ success: true, data: item });
+  } catch (err) {
+    console.error(`PUT /api/routines/${id}/items/${itemId} error:`, err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// DELETE /api/routines/:id/items/:itemId
+// ─────────────────────────────────────────────────────────────
+
+router.delete('/:id/items/:itemId', async (req, res) => {
+  const { id, itemId } = req.params;
+
+  try {
+    const { rowCount } = await pool.query(
+      `DELETE FROM user_workout_items i
+         USING user_workouts w
+         WHERE i.id = $1
+           AND i.workout_id = w.id
+           AND w.id = $2
+           AND w.user_id = $3`,
+      [itemId, id, req.user.id],
+    );
+
+    if (rowCount === 0) {
+      return res.status(404).json({ success: false, error: 'Item not found' });
+    }
+
+    await pool.query(
+      `UPDATE user_workouts SET updated_at = NOW() WHERE id = $1`,
+      [id],
+    );
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(`DELETE /api/routines/${id}/items/${itemId} error:`, err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// PATCH /api/routines/:id/items/reorder
+// Body: { orderedIds: [itemId, itemId, ...] }
+// ─────────────────────────────────────────────────────────────
+
+router.patch('/:id/items/reorder', async (req, res) => {
+  const { id } = req.params;
+  const { orderedIds } = req.body;
+
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+    return res.status(400).json({ success: false, error: 'orderedIds array is required' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Verify workout belongs to user
+    const { rowCount } = await client.query(
+      `SELECT 1 FROM user_workouts WHERE id = $1 AND user_id = $2`,
+      [id, req.user.id],
+    );
+    if (rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Workout not found' });
+    }
+
+    // Update all positions in a single statement using unnest
+    await client.query(
+      `UPDATE user_workout_items AS t
+          SET position = s.pos
+         FROM (
+           SELECT
+             unnest($1::int[])                                              AS id,
+             generate_series(0, array_length($1::int[], 1) - 1)            AS pos
+         ) AS s
+        WHERE t.id = s.id AND t.workout_id = $2`,
+      [orderedIds, id],
+    );
+
+    await client.query(
+      `UPDATE user_workouts SET updated_at = NOW() WHERE id = $1`,
+      [id],
+    );
+
+    await client.query('COMMIT');
+    res.json({ success: true });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error(`PATCH /api/routines/${id}/items/reorder error:`, err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  } finally {
+    client.release();
+  }
+});
+
+export default router;

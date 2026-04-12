@@ -1,11 +1,13 @@
 // client/src/App.jsx
 import { Routes, Route, Navigate } from 'react-router-dom';
-import Navbar          from './components/Navbar.jsx';
-import HomePage        from './pages/HomePage.jsx';
-import AuthPage        from './pages/AuthPage.jsx';
-import WorkoutHistory  from './pages/WorkoutHistory.jsx';
-import { useAuth }     from './hooks/useAuth.jsx';
-import styles          from './App.module.css';
+import Navbar             from './components/Navbar.jsx';
+import HomePage           from './pages/HomePage.jsx';
+import AuthPage           from './pages/AuthPage.jsx';
+import WorkoutHistory     from './pages/WorkoutHistory.jsx';
+import MyWorkoutsPage     from './pages/MyWorkoutsPage.jsx';
+import WorkoutDetailPage  from './pages/WorkoutDetailPage.jsx';
+import { useAuth }        from './hooks/useAuth.jsx';
+import styles             from './App.module.css';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // LoadingScreen
@@ -106,6 +108,16 @@ export default function App() {
       <Route path="/history" element={
         <ProtectedRoute>
           <AppLayout><WorkoutHistory /></AppLayout>
+        </ProtectedRoute>
+      } />
+      <Route path="/workouts" element={
+        <ProtectedRoute>
+          <AppLayout><MyWorkoutsPage /></AppLayout>
+        </ProtectedRoute>
+      } />
+      <Route path="/workouts/:id" element={
+        <ProtectedRoute>
+          <AppLayout><WorkoutDetailPage /></AppLayout>
         </ProtectedRoute>
       } />
 

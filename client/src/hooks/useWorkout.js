@@ -5,14 +5,11 @@
 // refresh mid-workout doesn't lose it.
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef } from 'react';
-import { useAuth } from './useAuth.jsx';
 import { authFetch } from '../lib/api.js';
 
 const SESSION_KEY = 'fitcore_active_session';
 
 export function useWorkout() {
-  const { user } = useAuth();
-
   const [activeSession, setActiveSession] = useState(null);
   const [loggedSets, setLoggedSets]       = useState([]);
   const [isLogging, setIsLogging]         = useState(false);
@@ -59,7 +56,7 @@ export function useWorkout() {
     try {
       const res  = await authFetch('/api/workouts/sessions', {
         method: 'POST',
-        body:   JSON.stringify({ user_id: user.id }),
+        body:   JSON.stringify({}),
       });
       const json = await res.json();
 
@@ -96,7 +93,6 @@ export function useWorkout() {
         method: 'POST',
         body:   JSON.stringify({
           session_id: activeSessionRef.current.session_id,
-          user_id:    user.id,
           ...setData,
         }),
       });
@@ -127,7 +123,7 @@ export function useWorkout() {
     try {
       const res  = await authFetch(`/api/workouts/sessions/${session.session_id}/finish`, {
         method: 'PATCH',
-        body:   JSON.stringify({ user_id: user.id }),
+        body:   JSON.stringify({}),
       });
       const json = await res.json();
 

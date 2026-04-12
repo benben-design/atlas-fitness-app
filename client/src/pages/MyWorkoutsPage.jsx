@@ -1,0 +1,282 @@
+// client/src/pages/MyWorkoutsPage.jsx
+import { useState, useEffect } from 'react';
+import { useNavigate }         from 'react-router-dom';
+import { useRoutines }         from '../hooks/useRoutines.js';
+import { fetchTemplates }      from '../api/routines.js';
+import styles                  from './MyWorkoutsPage.module.css';
+
+// ─────────────────────────────────────────────────────────────
+// Skeleton
+// ─────────────────────────────────────────────────────────────
+
+function Skeleton() {
+  return (
+    <>
+      {[0, 1, 2].map(i => (
+        <div key={i} className={styles.skeletonCard}>
+          <div className={styles.skeletonLine} />
+          <div className={styles.skeletonLineShort} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// WorkoutCard
+// ─────────────────────────────────────────────────────────────
+
+function WorkoutCard({ routine, onOpen, onDuplicate, onDelete }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (
+    <div className={styles.card} onClick={() => onOpen(routine.id)}>
+      <div className={styles.cardBody}>
+        <h3 className={styles.cardName}>{routine.name}</h3>
+        {routine.description && (
+          <p className={styles.cardDesc}>{routine.description}</p>
+        )}
+        <span className={styles.cardCount}>
+          {routine.item_count} {routine.item_count === 1 ? 'exercise' : 'exercises'}
+        </span>
+      </div>
+
+      {/* ── Context menu ──────────────────────────────────── */}
+      <div
+        className={styles.menuWrap}
+        onClick={e => e.stopPropagation()}
+      >
+        <button
+          className={styles.menuBtn}
+          onClick={() => setMenuOpen(o => !o)}
+          aria-label="More options"
+        >
+          ···
+        </button>
+        {menuOpen && (
+          <>
+            <div
+              className={styles.menuBackdrop}
+              onClick={() => setMenuOpen(false)}
+            />
+            <div className={styles.menu}>
+              <button
+                className={styles.menuItem}
+                onClick={() => { onDuplicate(routine.id); setMenuOpen(false); }}
+              >
+                Duplicate
+              </button>
+              <button
+                className={`${styles.menuItem} ${styles.menuItemDanger}`}
+                onClick={() => { onDelete(routine.id); setMenuOpen(false); }}
+              >
+                Delete
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// TemplateCard
+// ─────────────────────────────────────────────────────────────
+
+function TemplateCard({ template, onUse, loading }) {
+  return (
+    <div className={styles.templateCard}>
+      <div>
+        <h4 className={styles.templateName}>{template.name}</h4>
+        <p className={styles.templateDesc}>{template.description}</p>
+      </div>
+      <button
+        className={styles.templateBtn}
+        onClick={() => onUse(template.id)}
+        disabled={loading}
+      >
+        Use
+      </button>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// CreateModal — simple name-only creation form
+// ─────────────────────────────────────────────────────────────
+
+function CreateModal({ onClose, onCreate }) {
+  const [name, setName]     = useState('');
+  const [busy, setBusy]     = useState(false);
+  const [err, setErr]       = useState('');
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (!name.trim()) { setErr('Give your workout a name'); return; }
+    setBusy(true);
+    const { error } = await onCreate(name.trim());
+    setBusy(false);
+    if (error) { setErr(error); return; }
+    onClose();
+  }
+
+  return (
+    <div className={styles.modalBackdrop} onClick={onClose}>
+      <div className={styles.modal} onClick={e => e.stopPropagation()}>
+        <h2 className={styles.modalTitle}>New Workout</h2>
+        <form onSubmit={handleSubmit}>
+          <input
+            className={`${styles.modalInput} ${err ? styles.modalInputErr : ''}`}
+            type="text"
+            placeholder="e.g. Push Day Heavy"
+            value={name}
+            onChange={e => { setName(e.target.value); setErr(''); }}
+            autoFocus
+            maxLength={150}
+          />
+          {err && <p className={styles.modalErr}>{err}</p>}
+          <div className={styles.modalActions}>
+            <button type="button" className={styles.modalCancel} onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className={styles.modalCreate} disabled={busy}>
+              {busy ? 'Creating…' : 'Create'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// MyWorkoutsPage
+// ─────────────────────────────────────────────────────────────
+
+export default function MyWorkoutsPage() {
+  const navigate = useNavigate();
+  const { routines, loading, error, create, remove, duplicate, fromTemplate } = useRoutines();
+
+  const [showCreate,   setShowCreate]   = useState(false);
+  const [templates,    setTemplates]    = useState([]);
+  const [tplLoading,   setTplLoading]   = useState(false);
+  const [toast,        setToast]        = useState('');
+
+  // Load templates once
+  useEffect(() => {
+    fetchTemplates()
+      .then(r => r.json())
+      .then(json => { if (json.success) setTemplates(json.data); })
+      .catch(() => {});
+  }, []);
+
+  function showToast(msg) {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2500);
+  }
+
+  async function handleCreate(name) {
+    const { data, error } = await create(name);
+    if (data) navigate(`/workouts/${data.id}`);
+    return { error };
+  }
+
+  async function handleDuplicate(id) {
+    const { data, error } = await duplicate(id);
+    if (error) showToast('Could not duplicate');
+    else showToast(`"${data.name}" created`);
+  }
+
+  async function handleDelete(id) {
+    const r = routines.find(r => r.id === id);
+    if (!window.confirm(`Delete "${r?.name}"? This cannot be undone.`)) return;
+    const { error } = await remove(id);
+    if (error) showToast('Could not delete');
+  }
+
+  async function handleTemplate(tplId) {
+    setTplLoading(true);
+    const { data, error } = await fromTemplate(tplId);
+    setTplLoading(false);
+    if (error) { showToast('Could not create from template'); return; }
+    navigate(`/workouts/${data.id}`);
+  }
+
+  // ── Render ───────────────────────────────────────────────
+
+  return (
+    <div className={styles.page}>
+
+      {/* ── Header ──────────────────────────────────────────── */}
+      <div className={styles.pageHeader}>
+        <div>
+          <h1 className={styles.title}>My Workouts</h1>
+          <p className={styles.subtitle}>Your saved routines</p>
+        </div>
+        <button className={styles.newBtn} onClick={() => setShowCreate(true)}>
+          + New
+        </button>
+      </div>
+
+      {/* ── States ──────────────────────────────────────────── */}
+      {loading && <Skeleton />}
+
+      {error && !loading && (
+        <p className={styles.errorMsg}>{error}</p>
+      )}
+
+      {/* ── Workout list ────────────────────────────────────── */}
+      {!loading && !error && routines.map(r => (
+        <WorkoutCard
+          key={r.id}
+          routine={r}
+          onOpen={id => navigate(`/workouts/${id}`)}
+          onDuplicate={handleDuplicate}
+          onDelete={handleDelete}
+        />
+      ))}
+
+      {/* ── Empty state + templates ─────────────────────────── */}
+      {!loading && !error && routines.length === 0 && (
+        <div className={styles.emptyState}>
+          <p className={styles.emptyTitle}>No workouts yet</p>
+          <span className={styles.emptyHint}>
+            Create your first routine or start with a template
+          </span>
+        </div>
+      )}
+
+      {/* ── Starter templates ───────────────────────────────── */}
+      {!loading && templates.length > 0 && (
+        <div className={styles.templatesSection}>
+          <h2 className={styles.sectionTitle}>
+            {routines.length === 0 ? 'Start with a template' : 'Templates'}
+          </h2>
+          <div className={styles.templateGrid}>
+            {templates.map(t => (
+              <TemplateCard
+                key={t.id}
+                template={t}
+                onUse={handleTemplate}
+                loading={tplLoading}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── Create modal ────────────────────────────────────── */}
+      {showCreate && (
+        <CreateModal
+          onClose={() => setShowCreate(false)}
+          onCreate={handleCreate}
+        />
+      )}
+
+      {/* ── Toast ───────────────────────────────────────────── */}
+      {toast && <div className={styles.toast}>{toast}</div>}
+
+    </div>
+  );
+}

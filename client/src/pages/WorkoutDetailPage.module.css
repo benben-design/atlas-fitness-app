@@ -1,0 +1,365 @@
+/* client/src/pages/WorkoutDetailPage.module.css */
+
+/* ── Page wrapper ───────────────────────────────────────────── */
+.page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 80px var(--space-lg) var(--space-2xl);
+}
+
+/* ── Back button ────────────────────────────────────────────── */
+.backBtn {
+  background: none;
+  border: none;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 32px;
+  transition: color var(--transition-fast);
+}
+
+.backBtn:hover { color: var(--color-accent); }
+
+/* ── Header ─────────────────────────────────────────────────── */
+.header {
+  margin-bottom: 28px;
+}
+
+.workoutTitle {
+  font-family: var(--font-display);
+  font-size: 38px;
+  color: var(--color-text);
+  line-height: 0.95;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.workoutTitle::after {
+  content: '';
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--color-accent);
+  margin-top: 10px;
+  border-radius: 2px;
+}
+
+.editHint {
+  font-size: 16px;
+  color: var(--color-text-muted);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.workoutTitle:hover .editHint { opacity: 1; }
+
+.renameInput {
+  font-family: var(--font-display);
+  font-size: 38px;
+  color: var(--color-text);
+  line-height: 0.95;
+  letter-spacing: 0.03em;
+  background: none;
+  border: none;
+  border-bottom: 2px solid var(--color-accent);
+  outline: none;
+  width: 100%;
+  padding-bottom: 4px;
+}
+
+.itemCount {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-top: 14px;
+}
+
+/* ── Item list ──────────────────────────────────────────────── */
+.itemList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+/* ── Item row ───────────────────────────────────────────────── */
+.itemRow {
+  background: var(--color-surface);
+  border-left: 3px solid transparent;
+  border-top: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  transition: border-left-color var(--transition-fast);
+}
+
+.itemRow:active { cursor: grabbing; }
+
+.itemRowOpen {
+  border-left-color: var(--color-accent);
+}
+
+.itemRow:not(.itemRowOpen):hover {
+  border-left-color: rgba(232, 255, 71, 0.3);
+}
+
+.itemHeader {
+  display: flex;
+  align-items: center;
+  padding: 14px 12px 14px 16px;
+  gap: var(--space-sm);
+}
+
+.itemInfo {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.itemName {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--color-text);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.itemMeta {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-top: 3px;
+}
+
+/* ── Dragging state ─────────────────────────────────────────── */
+.itemRowDragging {
+  border-left-color: var(--color-accent) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+}
+
+.deleteBtn {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.deleteBtn:hover {
+  border-color: rgba(255, 71, 71, 0.4);
+  color: var(--color-danger);
+}
+
+/* ── Inline editor ──────────────────────────────────────────── */
+.itemEditor {
+  border-top: 1px solid var(--color-border);
+  padding: 16px;
+  background: var(--color-surface-2);
+  animation: fadeUp 160ms ease;
+}
+
+.editorGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 480px) {
+  .editorGrid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.editorLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.editorInput {
+  height: 38px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  padding: 0 10px;
+  outline: none;
+  transition: border-color var(--transition-fast);
+  -moz-appearance: textfield;
+}
+
+.editorInput::-webkit-inner-spin-button,
+.editorInput::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+.editorInput:focus { border-color: var(--color-accent); }
+
+.editorInputFull { width: 100%; }
+
+.saveBtn {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin-top: 14px;
+  background: var(--color-accent);
+  color: #0a0a0f;
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: filter var(--transition-fast), background var(--transition-fast);
+}
+
+.saveBtn:hover:not(:disabled) { filter: brightness(1.08); }
+.saveBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.saveBtnDone {
+  background: #2ecc71;
+  color: #fff;
+}
+
+/* ── Add Exercise button ────────────────────────────────────── */
+.addExerciseBtn {
+  display: block;
+  width: 100%;
+  height: 52px;
+  background: transparent;
+  border: 1px dashed rgba(232, 255, 71, 0.35);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.addExerciseBtn:hover {
+  background: rgba(232, 255, 71, 0.04);
+  border-color: var(--color-accent);
+}
+
+/* ── Empty state ────────────────────────────────────────────── */
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 48px 0 24px;
+  text-align: center;
+}
+
+.emptyTitle {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--color-text-muted);
+  letter-spacing: 0.04em;
+}
+
+.emptyHint {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+/* ── Skeleton ───────────────────────────────────────────────── */
+.skeletonTitle {
+  height: 40px;
+  width: 55%;
+  background: var(--color-surface-2);
+  border-radius: 4px;
+  animation: shimmer 1.4s ease infinite;
+  margin-bottom: 36px;
+}
+
+.skeletonCard {
+  background: var(--color-surface);
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skeletonLine {
+  height: 11px;
+  border-radius: 3px;
+  background: var(--color-surface-2);
+  animation: shimmer 1.4s ease infinite;
+}
+
+.skeletonLineShort {
+  height: 11px;
+  width: 40%;
+  border-radius: 3px;
+  background: var(--color-surface-2);
+  animation: shimmer 1.4s ease infinite;
+  animation-delay: 0.2s;
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.3; }
+  50%       { opacity: 0.7; }
+}
+
+/* ── Toast ──────────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 20px;
+  border-radius: 999px;
+  z-index: 300;
+  white-space: nowrap;
+  animation: fadeUp 200ms ease;
+  box-shadow: var(--shadow-card);
+}
+
+/* ── Error ──────────────────────────────────────────────────── */
+.errorMsg {
+  font-size: 14px;
+  color: var(--color-danger);
+  text-align: center;
+  padding: 40px 0;
+}
