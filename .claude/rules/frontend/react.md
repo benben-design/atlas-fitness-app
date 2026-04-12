@@ -1,18 +1,62 @@
 # React Architecture
 
+## Routing
+
+React Router v6. All routes are in `App.jsx`:
+
+- `/signin`, `/signup` — `PublicRoute` (redirects to `/` if already signed in)
+- `/` (`HomePage`), `/history` (`WorkoutHistory`) — `ProtectedRoute` (redirects to `/signin` if not signed in)
+
+Authenticated routes render inside `AppLayout` which wraps content with `<Navbar />`.
+
 ## Component Tree
 
-`App.jsx` → `HomePage.jsx` → `Navbar.jsx`, `MuscleModel.jsx`, `ExercisePanel.jsx`
+```
+main.jsx
+└── AuthProvider (useAuth.jsx)
+    └── App.jsx (React Router)
+        ├── AuthPage.jsx          (public routes)
+        └── AppLayout
+            ├── Navbar.jsx
+            └── HomePage.jsx
+                ├── MuscleModel.jsx
+                ├── ExercisePanel.jsx
+                └── MusclePreview.jsx
+            └── WorkoutHistory.jsx
+```
 
 ## State Ownership
 
 | State | Owner |
 |---|---|
+| `user`, `loading` | `AuthContext` (`useAuth.jsx`) |
 | `selectedMuscle` | `HomePage.jsx` |
 | `hoveredMesh` / `selectedMesh` | `MuscleModel.jsx` |
 | `selectedSubgroup` | `ExercisePanel.jsx` |
+| `activeSession`, `loggedSets` | `useWorkout` hook |
 
-## Data Flow
+## Auth System
+
+`useAuth.jsx` is both a context provider and a hook:
+- `AuthProvider` wraps the whole app in `main.jsx`
+- Exposes `{ user, loading, signIn, signUp, signOut }`
+- On mount, restores session from `localStorage` token via `GET /api/auth/me`
+- JWT stored in `localStorage` under key `"token"`
+
+All auth actions return `{ error }` — `null` means success, otherwise an object with a `message`.
+
+## Authenticated API Calls
+
+`src/lib/api.js` exports `authFetch(path, options)` — a thin fetch wrapper that reads the JWT from `localStorage` and attaches it as `Authorization: Bearer <token>`. Use this for all endpoints that require authentication (workouts, etc.). Exercise fetches don't require auth and use `src/api/exercises.js` directly.
+
+## Workout Tracking
+
+`useWorkout` hook (`src/hooks/useWorkout.js`) manages the active workout session:
+- Sessions auto-start on the first `logSet` call if none is active
+- Active session is persisted to `sessionStorage` (key `fitcore_active_session`) to survive page refreshes
+- Exposes: `activeSession`, `loggedSets`, `isLogging`, `startSession`, `finishSession`, `logSet`, `discardSession`
+
+## Exercise Data Flow
 
 1. User clicks a muscle mesh in `MuscleModel.jsx`
 2. The mesh name is looked up in the `MESH_TO_MUSCLE` object (in that file) to get a `muscle_group` string
@@ -22,9 +66,9 @@
 
 ## API Calls
 
-- Fetch wrappers live in `src/api/exercises.js`
-- The custom hook `src/hooks/useExercises.js` wraps these with `loading` / `error` state via `useEffect`
-- In development, Vite proxies `/api/*` → `http://localhost:3001` (`vite.config.js`), so all fetch calls use relative paths
+- Public exercise fetches: `src/api/exercises.js` → `src/hooks/useExercises.js` (loading/error state)
+- Authenticated calls: `src/lib/api.js` `authFetch` — uses absolute `VITE_API_URL`, bypasses Vite proxy
+- In development, Vite proxies `/api/*` → `http://localhost:3001` for unauthenticated calls using relative paths
 
 ## 3D Model Integration
 

@@ -20,8 +20,13 @@ cd client && npm run preview
 
 ## Environment
 
-The server requires a PostgreSQL database. Copy `server/.env.example` to `server/.env` and fill in:
-`PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
+**Server** — copy `server/.env.example` to `server/.env` and fill in:
+`PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`
+
+**Client** — copy `client/.env.example` to `client/.env`:
+`VITE_API_URL=http://localhost:3001`
+
+Note: `VITE_API_URL` is an absolute URL. Auth and workout API calls use it directly (bypassing the Vite proxy) — CORS on the server allows `http://localhost:5173`.
 
 Initialize the database in order:
 1. `database/init.sql` — creates the `exercises` table and seeds 12 base rows
