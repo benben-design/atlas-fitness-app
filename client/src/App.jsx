@@ -1,5 +1,7 @@
 // client/src/App.jsx
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { useRef }                    from 'react';
+import { Routes, Route, Navigate,
+         useNavigate, useLocation }  from 'react-router-dom';
 import Navbar             from './components/Navbar.jsx';
 import HomePage           from './pages/HomePage.jsx';
 import AuthPage           from './pages/AuthPage.jsx';
@@ -77,11 +79,50 @@ function PublicRoute({ children }) {
 // App layout — Navbar + page content (for authenticated pages)
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Tab order matches the bottom bar: My Workouts | Home | History
+const TAB_ROUTES = ['/workouts', '/', '/history'];
+
 function AppLayout({ children }) {
+  const navigate    = useNavigate();
+  const location    = useLocation();
+  const touchStart  = useRef(null);
+
+  const currentIndex = TAB_ROUTES.findIndex(r =>
+    r === '/' ? location.pathname === '/' : location.pathname === r
+  );
+  const isTabPage = currentIndex !== -1;
+
+  function handleTouchStart(e) {
+    if (!isTabPage) return;
+    // Don't intercept touches that start on the 3D canvas
+    if (e.target.closest('canvas')) return;
+    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }
+
+  function handleTouchEnd(e) {
+    if (!isTabPage || !touchStart.current) return;
+    const dx = e.changedTouches[0].clientX - touchStart.current.x;
+    const dy = e.changedTouches[0].clientY - touchStart.current.y;
+    touchStart.current = null;
+
+    // Only fire if swipe is clearly horizontal (60px min, 1.5× more horizontal than vertical)
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+
+    if (dx < 0 && currentIndex < TAB_ROUTES.length - 1) {
+      navigate(TAB_ROUTES[currentIndex + 1]); // swipe left → next page
+    } else if (dx > 0 && currentIndex > 0) {
+      navigate(TAB_ROUTES[currentIndex - 1]); // swipe right → prev page
+    }
+  }
+
   return (
     <>
       <Navbar />
-      <div className={styles.pageWrapper}>
+      <div
+        className={styles.pageWrapper}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         {children}
       </div>
     </>

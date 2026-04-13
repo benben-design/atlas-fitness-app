@@ -5,7 +5,7 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 100; /* must sit above the full-screen drawer (z-index 99) */
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -28,7 +28,6 @@
   padding: 0;
 }
 
-/* Athletic slanted badge */
 .logoMark {
   display: grid;
   place-items: center;
@@ -40,7 +39,6 @@
   font-size: 1rem;
   letter-spacing: 0.05em;
   clip-path: polygon(14% 0%, 100% 0%, 86% 100%, 0% 100%);
-  border-radius: 0;
   transition: filter var(--transition-fast);
 }
 
@@ -67,7 +65,6 @@
   margin-left: var(--space-xl);
 }
 
-/* Shared style for navLink AND historyBtn */
 .navLink,
 .historyBtn {
   position: relative;
@@ -84,7 +81,6 @@
   font-family: var(--font-body);
 }
 
-/* Shared underline slide-in on hover */
 .navLink::after,
 .historyBtn::after {
   content: '';
@@ -116,7 +112,6 @@
   padding-left: var(--space-xl);
 }
 
-/* Vertical separator before user slot */
 .userSlot::before {
   content: '';
   width: 1px;
@@ -157,167 +152,114 @@
   color: var(--color-accent);
 }
 
-.signOutBtn:active {
-  opacity: 0.7;
-}
-
-/* ── Hamburger button ───────────────────────────────────────── */
-.hamburger {
+/* ── Mobile compact sign-out (top-right, hidden on desktop) ─── */
+.mobileSignOut {
   display: none;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
   background: none;
   border: none;
-  cursor: pointer;
-  padding: var(--space-xs);
-  margin-left: auto;
-  z-index: 101; /* always on top, even over the full-screen drawer */
-  position: relative;
-}
-
-.hamburger span {
-  display: block;
-  width: 1.5rem;
-  height: 1.5px;
-  background: var(--color-text);
-  border-radius: 2px;
-  transition: transform var(--transition-normal), opacity var(--transition-fast), width var(--transition-fast);
-}
-
-/* Middle bar shorter for asymmetric look */
-.hamburger span:nth-child(2) {
-  width: 1rem;
-  margin-left: auto;
-}
-
-/* X shape when open — bars turn lime */
-.hamburgerOpen span {
-  background: var(--color-accent);
-}
-
-.hamburgerOpen span:nth-child(1) {
-  width: 1.5rem;
-  transform: translateY(6.5px) rotate(45deg);
-}
-.hamburgerOpen span:nth-child(2) {
-  opacity: 0;
-}
-.hamburgerOpen span:nth-child(3) {
-  transform: translateY(-6.5px) rotate(-45deg);
-}
-
-/* ── Mobile dropdown menu ───────────────────────────────────── */
-
-/* Dim backdrop below the dropdown */
-.drawerBackdrop {
-  position: fixed;
-  top: 65px;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.45);
-  z-index: 98;
-  backdrop-filter: blur(2px);
-}
-
-/* Dropdown panel — slides down directly below the navbar */
-.drawer {
-  position: fixed;
-  top: 65px;
-  left: 0;
-  right: 0;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-  display: flex;
-  flex-direction: column;
-  z-index: 99;
-  animation: dropDown 200ms ease both;
-  overflow: hidden;
-}
-
-/* Bottom lime accent line */
-.drawer::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(232, 255, 71, 0.3), transparent);
-}
-
-@keyframes dropDown {
-  from { opacity: 0; transform: translateY(-6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* Each nav item — full-width row */
-.drawerBtn {
-  display: block;
-  width: 100%;
-  background: none;
-  border: none;
-  border-top: 1px solid var(--color-border);
-  text-align: left;
-  text-decoration: none;
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-text-muted);
   cursor: pointer;
-  padding: 16px var(--space-xl);
-  transition: color var(--transition-fast), background var(--transition-fast), padding-left var(--transition-fast);
+  padding: 6px 2px;
+  margin-left: auto;
+  transition: color var(--transition-fast);
 }
 
-.drawerBtn:first-child {
-  border-top: none;
-}
-
-.drawerBtn:hover {
+.mobileSignOut:hover {
   color: var(--color-accent);
-  background: rgba(232, 255, 71, 0.04);
-  padding-left: calc(var(--space-xl) + 6px);
 }
 
-/* Username — small footer row inside the dropdown */
-.drawerEmail {
-  border-top: 1px solid var(--color-border);
-  padding: 10px var(--space-xl);
-  font-family: var(--font-body);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
+/* ── Bottom tab bar (mobile only) ───────────────────────────── */
+.tabBar {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--tab-bar-height) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: rgba(10, 10, 15, 0.96);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid rgba(232, 255, 71, 0.08);
+  box-shadow: 0 -1px 0 rgba(232, 255, 71, 0.04), 0 -8px 32px rgba(0, 0, 0, 0.5);
+  z-index: 100;
+}
+
+.tabBtn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+  transition: opacity var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabBtn:active {
+  opacity: 0.7;
+}
+
+/* Lime bar at the top edge of the active tab */
+.tabBtnActive::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20%;
+  right: 20%;
+  height: 2px;
+  background: var(--color-accent);
+  border-radius: 0 0 2px 2px;
+  box-shadow: 0 0 8px rgba(232, 255, 71, 0.5);
+}
+
+.tabLabel {
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-text-muted);
-  opacity: 0.45;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1;
+  transition: color var(--transition-fast);
 }
 
-/* ── Responsive — hamburger kicks in at 705px ───────────────── */
+.tabBtnActive .tabLabel {
+  color: var(--color-accent);
+}
+
+/* ── Responsive ─────────────────────────────────────────────── */
 @media (max-width: 705px) {
-  /*
-   * CRITICAL: backdrop-filter on the navbar makes it the containing block
-   * for any position:fixed descendants (CSS spec). Without removing it here,
-   * the full-screen drawer is constrained to the navbar's own bounding box
-   * (~65px) instead of covering the full viewport.
-   */
   .navbar {
+    /* Remove backdrop-filter so fixed children aren't clipped */
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    background: rgba(10, 10, 15, 0.98); /* slightly more opaque to compensate */
+    background: rgba(10, 10, 15, 0.98);
+    padding: var(--space-md) var(--space-md);
   }
 
+  /* Hide desktop nav and user slot */
   .nav,
   .userSlot {
     display: none;
   }
 
-  .hamburger {
+  /* Show mobile sign-out */
+  .mobileSignOut {
+    display: block;
+  }
+
+  /* Show tab bar */
+  .tabBar {
     display: flex;
   }
 }

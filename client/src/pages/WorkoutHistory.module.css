@@ -300,3 +300,62 @@
   text-align: center;
   padding: 40px 0;
 }
+
+/* ── Mobile ─────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .page {
+    padding: 80px var(--space-md) calc(var(--tab-bar-height) + var(--safe-bottom) + var(--space-lg));
+  }
+
+  .title {
+    font-size: 30px;
+  }
+
+  .subtitle {
+    font-size: 11px;
+  }
+
+  /* Stat cards: force 2-column grid regardless of min-width */
+  .statsGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .statValue {
+    font-size: 24px;
+  }
+
+  /* Session card: tighter padding, remove translateX hover (not thumb-friendly) */
+  .sessionCard {
+    padding: 14px 16px;
+  }
+
+  .sessionCard:hover {
+    transform: none;
+  }
+
+  .sessionDate {
+    font-size: 14px;
+  }
+
+  .sessionDuration {
+    font-size: 11px;
+  }
+
+  /* Sets table: allow horizontal scroll on very small screens */
+  .setsWrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .setsTable {
+    min-width: 260px;
+  }
+
+  /* Bigger expand button hit area */
+  .expandBtn {
+    font-size: 12px;
+    padding: 4px 0;
+  }
+}

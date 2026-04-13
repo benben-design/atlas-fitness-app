@@ -210,13 +210,8 @@ export default function MyWorkoutsPage() {
 
       {/* ── Header ──────────────────────────────────────────── */}
       <div className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.title}>My Workouts</h1>
-          <p className={styles.subtitle}>Your saved routines</p>
-        </div>
-        <button className={styles.newBtn} onClick={() => setShowCreate(true)}>
-          + New
-        </button>
+        <h1 className={styles.title}>My Workouts</h1>
+        <p className={styles.subtitle}>Your saved routines</p>
       </div>
 
       {/* ── States ──────────────────────────────────────────── */}
@@ -236,6 +231,13 @@ export default function MyWorkoutsPage() {
           onDelete={handleDelete}
         />
       ))}
+
+      {/* ── New workout button — below the list ─────────────── */}
+      {!loading && !error && (
+        <button className={styles.newBtn} onClick={() => setShowCreate(true)}>
+          + New Workout
+        </button>
+      )}
 
       {/* ── Empty state + templates ─────────────────────────── */}
       {!loading && !error && routines.length === 0 && (

@@ -9,11 +9,7 @@
 
 /* ── Page header ────────────────────────────────────────────── */
 .pageHeader {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
   margin-bottom: 32px;
-  gap: var(--space-md);
 }
 
 .title {
@@ -44,21 +40,25 @@
 }
 
 .newBtn {
-  flex-shrink: 0;
-  background: var(--color-accent);
-  color: #0a0a0f;
+  display: block;
+  width: 100%;
+  background: none;
+  border: 1px dashed rgba(232, 255, 71, 0.35);
+  color: var(--color-accent);
   font-family: var(--font-display);
   font-size: 16px;
   letter-spacing: 0.08em;
-  border: none;
   border-radius: var(--radius-sm);
-  padding: 10px 20px;
+  padding: 14px 20px;
   cursor: pointer;
-  white-space: nowrap;
-  transition: filter var(--transition-fast);
+  margin-top: 8px;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
-.newBtn:hover { filter: brightness(1.08); }
+.newBtn:hover {
+  background: rgba(232, 255, 71, 0.04);
+  border-color: var(--color-accent);
+}
 
 /* ── Workout card ───────────────────────────────────────────── */
 .card {
@@ -433,4 +433,58 @@
   color: var(--color-danger);
   text-align: center;
   padding: 40px 0;
+}
+
+/* ── Mobile ─────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .page {
+    padding: 80px var(--space-md) calc(var(--tab-bar-height) + var(--safe-bottom) + var(--space-lg));
+  }
+
+  .pageHeader {
+    margin-bottom: 24px;
+  }
+
+  .title {
+    font-size: 30px;
+  }
+
+  /* Card: tighter, remove translateX — not thumb-friendly */
+  .card {
+    padding: 16px 14px 16px 18px;
+    margin-bottom: 8px;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+
+  .cardName {
+    font-size: 16px;
+  }
+
+  /* Template grid: single column on phones */
+  .templateGrid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Toast: sit above the tab bar */
+  .toast {
+    bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + 12px);
+    max-width: calc(100vw - 48px);
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* Modal padding on small screens */
+  .modalBackdrop {
+    padding: var(--space-md);
+    align-items: flex-end;
+  }
+
+  .modal {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding-bottom: calc(var(--space-xl) + var(--safe-bottom));
+    max-width: 100%;
+  }
 }

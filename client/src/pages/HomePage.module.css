@@ -225,3 +225,59 @@
     font-size: 3.2rem;
   }
 }
+
+/* ── Small phones (≤480px) ──────────────────────────────── */
+@media (max-width: 480px) {
+  .main {
+    padding-top: 60px;
+    /* Ensure page content doesn't hide behind the tab bar */
+    padding-bottom: calc(var(--tab-bar-height) + var(--safe-bottom));
+  }
+
+  .hero {
+    padding: var(--space-lg) var(--space-md);
+    gap: var(--space-md);
+    /* Show model first on small screens — visual hook before text */
+    grid-template-rows: auto auto;
+  }
+
+  /* Move model to the top on small phones */
+  .modelWrapper {
+    order: -1;
+    height: 42vh;
+    min-height: 280px;
+    border-radius: var(--radius-md);
+  }
+
+  .heroText {
+    gap: var(--space-md);
+  }
+
+  .eyebrow {
+    font-size: 0.65rem;
+  }
+
+  .headline {
+    font-size: clamp(2.6rem, 10vw, 3rem);
+    line-height: 0.95;
+  }
+
+  .subtext {
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  /* Stats row: wrap tightly, reduce gap */
+  .stats {
+    gap: var(--space-md);
+    flex-wrap: wrap;
+  }
+
+  .statNum {
+    font-size: 2rem;
+  }
+
+  .statDivider {
+    display: none;
+  }
+}

@@ -31,6 +31,12 @@ import * as THREE from 'three';
 import styles from './MuscleModel.module.css';
 
 // ──────────────────────────────────────────────────────────────
+// Draco decoder — required for Draco-compressed GLB files.
+// Points to Google's CDN (~100 KB, cached after first visit).
+// ──────────────────────────────────────────────────────────────
+useGLTF.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+
+// ──────────────────────────────────────────────────────────────
 // ▶ STEP 1 — Set the path to YOUR model file.
 //   The file must live inside client/public/ so Vite can serve it.
 //   Example: if your file is client/public/models/body.glb

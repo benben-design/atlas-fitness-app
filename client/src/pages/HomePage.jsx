@@ -5,13 +5,26 @@
 //  • Exercise panel that slides in on muscle click
 // ─────────────────────────────────────────────────────────────
 import { useState, useCallback } from 'react';
+import { useAuth } from '../hooks/useAuth.jsx';
 import MuscleModel   from '../components/MuscleModel.jsx';
 import ExercisePanel from '../components/ExercisePanel.jsx';
 import { useExercises } from '../hooks/useExercises.js';
 import styles from './HomePage.module.css';
 
+function getGreeting(name) {
+  const h = new Date().getHours();
+  const period =
+    h < 5  ? 'Good night'      :
+    h < 12 ? 'Good morning'    :
+    h < 17 ? 'Good afternoon'  :
+    h < 21 ? 'Good evening'    :
+             'Good night';
+  return `${period}, ${name}`;
+}
+
 export default function HomePage() {
   const [selectedMuscle, setSelectedMuscle] = useState(null);
+  const { user } = useAuth();
 
   // Load exercises whenever selectedMuscle changes
   const { exercises, loading, error } = useExercises(selectedMuscle);
@@ -35,7 +48,9 @@ export default function HomePage() {
 
         {/* Text column */}
         <div className={styles.heroText}>
-          <p className={styles.eyebrow}>Interactive Anatomy</p>
+          <p className={styles.eyebrow}>
+            {user ? getGreeting(user.username ?? user.email.split('@')[0]) : 'Interactive Anatomy'}
+          </p>
           <h1 className={styles.headline}>
             Click a<br />
             <span className={styles.accent}>Muscle.</span><br />

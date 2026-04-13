@@ -1,0 +1,60 @@
+# API Reference
+
+Base: `http://localhost:3001` in dev. All routes under `/api/`.
+
+Auth-required routes read `req.user.id` from the JWT — never from the request body.
+
+## Auth — `/api/auth`  (no auth required)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST | `/api/auth/register` | `{ email, password, username }` | `{ token, user }` |
+| POST | `/api/auth/login` | `{ email, password }` | `{ token, user }` |
+| GET | `/api/auth/me` | — (Bearer token in header) | `{ user }` |
+
+`user` shape: `{ id, email, username }`
+
+## Exercises — `/api/exercises`  (no auth required)
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/api/exercises` | All exercises ordered by muscle_group, exercise_name |
+| GET | `/api/exercises/:muscle` | Exercises for one muscle group (case-insensitive), ordered by difficulty |
+
+Response shape: `{ success: true, data: [...rows] }`
+
+## Workouts (live sessions) — `/api/workouts`  (auth required)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST | `/api/workouts/sessions` | — | `{ session_id }` |
+| PATCH | `/api/workouts/sessions/:session_id/finish` | — | `{ success: true }` |
+| POST | `/api/workouts/sets` | `{ session_id, exercise_id, exercise_name, muscle_group, set_number, reps, weight_kg? }` | `{ set_id }` |
+| GET | `/api/workouts/history` | — | Last 30 sessions with sets nested |
+
+History response: `{ success, data: [{ session_id, started_at, finished_at, sets: [...] }] }`
+
+## Routines (saved workouts) — `/api/routines`  (auth required)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/api/routines` | — | List of user's routines with `item_count` |
+| POST | `/api/routines` | `{ name, description? }` | Created routine |
+| GET | `/api/routines/templates` | — | 4 static templates (Push/Pull/Legs/Full Body) |
+| POST | `/api/routines/from-template/:tplId` | — | New routine pre-filled from template |
+| GET | `/api/routines/:id` | — | Routine + `items[]` with exercise details |
+| PUT | `/api/routines/:id` | `{ name?, description? }` | Updated routine |
+| DELETE | `/api/routines/:id` | — | `{ success: true }` |
+| POST | `/api/routines/:id/duplicate` | — | Copy of routine + items |
+| POST | `/api/routines/:id/items` | `{ exercise_id, sets?, reps?, weight_kg?, rest_secs?, notes? }` | New item enriched with exercise data |
+| PUT | `/api/routines/:id/items/:itemId` | `{ sets?, reps?, weight_kg?, rest_secs?, notes? }` | Updated item |
+| DELETE | `/api/routines/:id/items/:itemId` | — | `{ success: true }` |
+| PATCH | `/api/routines/:id/items/reorder` | `{ orderedIds: [itemId, ...] }` | `{ success: true }` |
+
+Template IDs: `'push'`, `'pull'`, `'legs'`, `'full-body'`
+
+## Client-side API helpers
+
+- **`client/src/lib/api.js`** — `authFetch(path, options)`: attaches `Authorization: Bearer <token>`, uses `VITE_API_URL` (absolute). Use for all auth-required calls.
+- **`client/src/api/exercises.js`** — raw fetch for exercise endpoints (no auth, uses Vite proxy `/api/*`).
+- **`client/src/api/routines.js`** — all routines CRUD calls, wraps `authFetch`.
