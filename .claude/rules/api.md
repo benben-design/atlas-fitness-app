@@ -29,7 +29,10 @@ Response shape: `{ success: true, data: [...rows] }`
 |---|---|---|---|
 | POST | `/api/workouts/sessions` | — | `{ session_id }` |
 | PATCH | `/api/workouts/sessions/:session_id/finish` | — | `{ success: true }` |
+| DELETE | `/api/workouts/sessions/:session_id` | — | `{ success: true }` — deletes session + all its sets |
 | POST | `/api/workouts/sets` | `{ session_id, exercise_id, exercise_name, muscle_group, set_number, reps, weight_kg? }` | `{ set_id }` |
+| PUT | `/api/workouts/sets/:set_id` | `{ reps?, weight_kg? }` | `{ success: true }` |
+| DELETE | `/api/workouts/sets/:set_id` | — | `{ success: true }` |
 | GET | `/api/workouts/history` | — | Last 30 sessions with sets nested |
 
 History response: `{ success, data: [{ session_id, started_at, finished_at, sets: [...] }] }`
@@ -42,14 +45,17 @@ History response: `{ success, data: [{ session_id, started_at, finished_at, sets
 | POST | `/api/routines` | `{ name, description? }` | Created routine |
 | GET | `/api/routines/templates` | — | 4 static templates (Push/Pull/Legs/Full Body) |
 | POST | `/api/routines/from-template/:tplId` | — | New routine pre-filled from template |
-| GET | `/api/routines/:id` | — | Routine + `items[]` with exercise details |
+| GET | `/api/routines/:id` | — | Routine + `items[]` (each with `superset_group_id`) + `superset_groups[]` |
 | PUT | `/api/routines/:id` | `{ name?, description? }` | Updated routine |
 | DELETE | `/api/routines/:id` | — | `{ success: true }` |
 | POST | `/api/routines/:id/duplicate` | — | Copy of routine + items |
 | POST | `/api/routines/:id/items` | `{ exercise_id, sets?, reps?, weight_kg?, rest_secs?, notes? }` | New item enriched with exercise data |
-| PUT | `/api/routines/:id/items/:itemId` | `{ sets?, reps?, weight_kg?, rest_secs?, notes? }` | Updated item |
+| PUT | `/api/routines/:id/items/:itemId` | `{ sets?, reps?, weight_kg?, rest_secs?, notes?, superset_group_id? }` | Updated item — send `superset_group_id: null` to unassign |
 | DELETE | `/api/routines/:id/items/:itemId` | — | `{ success: true }` |
 | PATCH | `/api/routines/:id/items/reorder` | `{ orderedIds: [itemId, ...] }` | `{ success: true }` |
+| POST | `/api/routines/:id/supersets` | `{ rest_secs? }` | `{ id, rest_secs }` |
+| PUT | `/api/routines/:id/supersets/:groupId` | `{ rest_secs }` | `{ success: true }` |
+| DELETE | `/api/routines/:id/supersets/:groupId` | — | `{ success: true }` — member items revert to regular |
 
 Template IDs: `'push'`, `'pull'`, `'legs'`, `'full-body'`
 

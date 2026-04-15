@@ -16,7 +16,10 @@ import {
   arrayMove,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { fetchRoutine, updateRoutine, updateItem, deleteItem, reorderItems } from '../api/routines.js';
+import {
+  fetchRoutine, updateRoutine, updateItem, deleteItem, reorderItems,
+  addItem, createSupersetGroup, updateSupersetGroup, deleteSupersetGroup,
+} from '../api/routines.js';
 import ExercisePicker from '../components/ExercisePicker.jsx';
 import styles         from './WorkoutDetailPage.module.css';
 
@@ -83,10 +86,99 @@ function RenameInput({ name, workoutId, onSave }) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// buildSegments — groups sorted items into regular / superset blocks
+// ─────────────────────────────────────────────────────────────
+
+function buildSegments(items, groupMap) {
+  const result = [];
+  for (const item of items) {
+    if (!item.superset_group_id) {
+      result.push({ type: 'item', item });
+    } else {
+      const last = result[result.length - 1];
+      if (last?.type === 'superset' && last.groupId === item.superset_group_id) {
+        last.items.push(item);
+      } else {
+        result.push({
+          type:    'superset',
+          groupId: item.superset_group_id,
+          group:   groupMap.get(item.superset_group_id) ?? { id: item.superset_group_id, rest_secs: 60 },
+          items:   [item],
+        });
+      }
+    }
+  }
+  return result;
+}
+
+// ─────────────────────────────────────────────────────────────
+// SupersetGroup — wrapper block for grouped exercises
+// ─────────────────────────────────────────────────────────────
+
+function SupersetGroup({ segment, onUpdate, onDelete, onDissolve, onUpdateRest }) {
+  const { group, items } = segment;
+  const [editingRest, setEditingRest] = useState(false);
+  const [restVal,     setRestVal]     = useState(String(group.rest_secs));
+
+  async function commitRest() {
+    const val = parseInt(restVal, 10);
+    if (!isNaN(val) && val >= 0) onUpdateRest(group.id, val);
+    else setRestVal(String(group.rest_secs));
+    setEditingRest(false);
+  }
+
+  return (
+    <div className={styles.supersetBlock}>
+      {/* Header */}
+      <div className={styles.supersetHeader}>
+        <span className={styles.supersetLabel}>Superset</span>
+        <div className={styles.supersetHeaderRight}>
+          {editingRest ? (
+            <input
+              className={styles.supersetRestInput}
+              type="number"
+              min={0}
+              step={15}
+              value={restVal}
+              onChange={e => setRestVal(e.target.value)}
+              onBlur={commitRest}
+              onKeyDown={e => { if (e.key === 'Enter') commitRest(); }}
+              autoFocus
+            />
+          ) : (
+            <button className={styles.supersetRestBtn} onClick={() => setEditingRest(true)}>
+              {group.rest_secs}s rest
+            </button>
+          )}
+          <button
+            className={styles.supersetDissolveBtn}
+            onClick={() => onDissolve(group.id)}
+            title="Remove superset grouping (exercises stay)"
+          >
+            Dissolve
+          </button>
+        </div>
+      </div>
+
+      {/* Items */}
+      {items.map(item => (
+        <SortableItemRow
+          key={item.id}
+          item={item}
+          inSuperset
+          onUpdate={onUpdate}
+          onDelete={onDelete}
+        />
+      ))}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
 // SortableItemRow — drag-to-reorder exercise row
 // ─────────────────────────────────────────────────────────────
 
-function SortableItemRow({ item, onUpdate, onDelete }) {
+function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
   const {
     attributes,
     listeners,
@@ -130,7 +222,7 @@ function SortableItemRow({ item, onUpdate, onDelete }) {
     <div
       ref={setNodeRef}
       style={style}
-      className={`${styles.itemRow} ${expanded ? styles.itemRowOpen : ''} ${isDragging ? styles.itemRowDragging : ''}`}
+      className={`${styles.itemRow} ${expanded ? styles.itemRowOpen : ''} ${isDragging ? styles.itemRowDragging : ''} ${inSuperset ? styles.itemRowInSuperset : ''}`}
       {...attributes}
       {...listeners}
     >
@@ -235,12 +327,13 @@ export default function WorkoutDetailPage() {
   const { id }   = useParams();
   const navigate = useNavigate();
 
-  const [workout,       setWorkout]       = useState(null);
-  const [items,         setItems]         = useState([]);
-  const [loading,       setLoading]       = useState(true);
-  const [error,         setError]         = useState(null);
-  const [showPicker,    setShowPicker]    = useState(false);
-  const [toast,         setToast]         = useState('');
+  const [workout,        setWorkout]        = useState(null);
+  const [items,          setItems]          = useState([]);
+  const [supersetGroups, setSupersetGroups] = useState([]);
+  const [loading,        setLoading]        = useState(true);
+  const [error,          setError]          = useState(null);
+  const [showPicker,     setShowPicker]     = useState(false);
+  const [toast,          setToast]          = useState('');
 
   // dnd-kit sensors — delay so taps don't accidentally drag on mobile
   const sensors = useSensors(
@@ -257,6 +350,7 @@ export default function WorkoutDetailPage() {
       if (json.success) {
         setWorkout(json.data);
         setItems(json.data.items);
+        setSupersetGroups(json.data.superset_groups ?? []);
       } else {
         setError('Workout not found');
       }
@@ -324,6 +418,55 @@ export default function WorkoutDetailPage() {
     setItems(prev => prev.filter(i => i.id !== itemId));
   }
 
+  // ── Superset created from picker ──────────────────────────
+
+  async function handleAddSuperset(exerciseIds) {
+    // 1. Create the group
+    const groupRes  = await createSupersetGroup(id);
+    const groupJson = await groupRes.json();
+    if (!groupJson.success) return;
+    const group = groupJson.data;
+
+    // 2. Add each exercise as an item then assign it to the group
+    const newItems = [];
+    for (const exerciseId of exerciseIds) {
+      const itemRes  = await addItem(id, exerciseId);
+      const itemJson = await itemRes.json();
+      if (!itemJson.success) continue;
+      // Assign superset membership
+      await updateItem(id, itemJson.data.id, { superset_group_id: group.id });
+      newItems.push({ ...itemJson.data, superset_group_id: group.id });
+    }
+
+    setSupersetGroups(prev => [...prev, group]);
+    setItems(prev => [...prev, ...newItems]);
+    showToast(`Superset added — ${newItems.length} exercises`);
+  }
+
+  // ── Dissolve superset (items become regular exercises) ────
+
+  async function handleDissolveSuperset(groupId) {
+    const res  = await deleteSupersetGroup(id, groupId);
+    const json = await res.json();
+    if (!json.success) return;
+    setSupersetGroups(prev => prev.filter(g => g.id !== groupId));
+    setItems(prev => prev.map(i =>
+      i.superset_group_id === groupId ? { ...i, superset_group_id: null } : i,
+    ));
+  }
+
+  // ── Update superset rest time ─────────────────────────────
+
+  async function handleUpdateSupersetRest(groupId, rest_secs) {
+    const res  = await updateSupersetGroup(id, groupId, rest_secs);
+    const json = await res.json();
+    if (json.success) {
+      setSupersetGroups(prev => prev.map(g =>
+        g.id === groupId ? { ...g, rest_secs } : g,
+      ));
+    }
+  }
+
   // ── Render ────────────────────────────────────────────────
 
   return (
@@ -373,14 +516,25 @@ export default function WorkoutDetailPage() {
                 strategy={verticalListSortingStrategy}
               >
                 <div className={styles.itemList}>
-                  {items.map(item => (
-                    <SortableItemRow
-                      key={item.id}
-                      item={item}
-                      onUpdate={handleUpdate}
-                      onDelete={handleDelete}
-                    />
-                  ))}
+                  {buildSegments(items, new Map(supersetGroups.map(g => [g.id, g]))).map(seg =>
+                    seg.type === 'item' ? (
+                      <SortableItemRow
+                        key={seg.item.id}
+                        item={seg.item}
+                        onUpdate={handleUpdate}
+                        onDelete={handleDelete}
+                      />
+                    ) : (
+                      <SupersetGroup
+                        key={`ss-${seg.groupId}`}
+                        segment={seg}
+                        onUpdate={handleUpdate}
+                        onDelete={handleDelete}
+                        onDissolve={handleDissolveSuperset}
+                        onUpdateRest={handleUpdateSupersetRest}
+                      />
+                    )
+                  )}
                 </div>
               </SortableContext>
             </DndContext>
@@ -402,6 +556,7 @@ export default function WorkoutDetailPage() {
           workoutId={id}
           onAdd={handleExerciseAdded}
           onRemove={handleExerciseRemoved}
+          onAddSuperset={handleAddSuperset}
           onClose={() => setShowPicker(false)}
         />
       )}

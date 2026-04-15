@@ -1,8 +1,9 @@
 // client/src/components/ExercisePicker.jsx
 // ─────────────────────────────────────────────────────────────
-// Full-screen overlay for adding exercises to a saved workout
-// from the WorkoutDetailPage. Fetches all exercises, provides
-// search, and adds the selected exercise via the routines API.
+// Full-screen overlay for adding exercises to a saved workout.
+// Two modes:
+//   Normal mode  — tap + / − to add or remove individual exercises
+//   Superset mode — tap exercises to select 2+, then "Add Superset"
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef } from 'react';
 import { authFetch }                   from '../lib/api.js';
@@ -24,6 +25,7 @@ const DIFFICULTY_COLOR = {
   advanced:     { bg: 'rgba(231,76,60,0.15)',  color: '#e74c3c' },
 };
 
+// ── Exercise detail sheet ──────────────────────────────────────
 function ExerciseDetail({ ex, onClose }) {
   const diff = DIFFICULTY_COLOR[ex.difficulty] ?? { bg: 'rgba(255,255,255,0.1)', color: '#fff' };
   return (
@@ -41,9 +43,7 @@ function ExerciseDetail({ ex, onClose }) {
             {ex.difficulty}
           </span>
           {ex.equipment && (
-            <span className={styles.badge}>
-              {ex.equipment}
-            </span>
+            <span className={styles.badge}>{ex.equipment}</span>
           )}
         </div>
 
@@ -55,22 +55,48 @@ function ExerciseDetail({ ex, onClose }) {
   );
 }
 
-export default function ExercisePicker({ workoutId, onAdd, onRemove, onClose }) {
+// ── Main component ─────────────────────────────────────────────
+export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSuperset, onClose }) {
   const [allExercises, setAllExercises] = useState([]);
   const [query,        setQuery]        = useState('');
   const [muscle,       setMuscle]       = useState('all');
   const [loading,      setLoading]      = useState(true);
-  const [adding,       setAdding]       = useState(null); // exercise id being added
-  const [removing,     setRemoving]     = useState(null); // exercise id being removed
+
+  // Normal mode state
+  const [adding,       setAdding]       = useState(null);
+  const [removing,     setRemoving]     = useState(null);
   const [added,        setAdded]        = useState(new Map()); // exerciseId → itemId
-  const [detailEx,     setDetailEx]     = useState(null); // exercise to show details for
-  const [showConfirm,  setShowConfirm]  = useState(false); // X-with-changes confirmation
-  const hasChanges = added.size > 0;
+
+  // Superset mode state
+  const [supersetMode, setSupersetMode] = useState(false);
+  const [ssSelected,   setSsSelected]   = useState(new Set()); // selected exercise ids
+  const [ssAdding,     setSsAdding]     = useState(false);
+  const [supersetAdded, setSupersetAdded] = useState(false);
+
+  // UI state
+  const [detailEx,     setDetailEx]     = useState(null);
+  const [showConfirm,  setShowConfirm]  = useState(false);
   const searchRef = useRef(null);
+
+  const hasChanges = added.size > 0 || supersetAdded;
 
   function handleClose() {
     if (hasChanges) { setShowConfirm(true); return; }
     onClose();
+  }
+
+  function toggleSupersetMode() {
+    setSupersetMode(m => !m);
+    setSsSelected(new Set());
+  }
+
+  function toggleSsSelect(exerciseId) {
+    setSsSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(exerciseId)) next.delete(exerciseId);
+      else next.add(exerciseId);
+      return next;
+    });
   }
 
   useEffect(() => {
@@ -79,24 +105,22 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onClose }) 
       .then(json => { if (json.success) setAllExercises(json.data); })
       .catch(() => {})
       .finally(() => setLoading(false));
-
-    // Auto-focus search on open
     setTimeout(() => searchRef.current?.focus(), 100);
   }, []);
 
-  // Derive muscle group list from loaded exercises
+  // ── Derived lists ──────────────────────────────────────────
   const muscleGroups = [
     'all',
     ...MUSCLE_ORDER.filter(m => allExercises.some(e => e.muscle_group === m)),
   ];
 
-  // Filter by query + selected muscle
   const filtered = allExercises.filter(ex => {
     const matchesMuscle = muscle === 'all' || ex.muscle_group === muscle;
     const matchesQuery  = !query || ex.exercise_name.toLowerCase().includes(query.toLowerCase());
     return matchesMuscle && matchesQuery;
   });
 
+  // ── Normal mode handlers ───────────────────────────────────
   async function handleAdd(exercise) {
     if (adding || added.has(exercise.id)) return;
     setAdding(exercise.id);
@@ -122,35 +146,51 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onClose }) 
     }
   }
 
-  // ── Confirm discard sheet ──────────────────────────────────
+  // ── Superset mode handler ──────────────────────────────────
+  async function handleAddAsSuperset() {
+    if (ssSelected.size < 2 || ssAdding) return;
+    setSsAdding(true);
+    await onAddSuperset?.([...ssSelected]);
+    setSsAdding(false);
+    setSsSelected(new Set());
+    setSupersetMode(false);
+    setSupersetAdded(true);
+  }
+
+  // ── Confirm discard ────────────────────────────────────────
   function ConfirmDiscard() {
+    const count = added.size;
     return (
       <div className={styles.detailBackdrop} onClick={() => setShowConfirm(false)}>
         <div className={styles.detailSheet} onClick={e => e.stopPropagation()}>
-          <p className={styles.detailMuscle}>Unsaved changes</p>
-          <h3 className={styles.detailName}>Leave without finishing?</h3>
+          <p className={styles.detailMuscle}>Leave picker?</p>
+          <h3 className={styles.detailName}>Your changes are saved</h3>
           <p className={styles.detailDesc}>
-            You added {added.size} exercise{added.size !== 1 ? 's' : ''} to this workout.
-            Your changes are already saved — this will just close the picker.
+            {count > 0
+              ? `You added ${count} exercise${count !== 1 ? 's' : ''}${supersetAdded ? ' and a superset' : ''} — all saved automatically.`
+              : 'Your superset was saved automatically.'}
           </p>
           <div className={styles.confirmActions}>
             <button className={styles.confirmLeave} onClick={onClose}>Leave</button>
-            <button className={styles.confirmStay}  onClick={() => setShowConfirm(false)}>Keep adding</button>
+            <button className={styles.confirmStay} onClick={() => setShowConfirm(false)}>Keep adding</button>
           </div>
         </div>
       </div>
     );
   }
 
+  // ──────────────────────────────────────────────────────────
   return (
     <div className={styles.overlay}>
-      {detailEx && <ExerciseDetail ex={detailEx} onClose={() => setDetailEx(null)} />}
+      {detailEx    && <ExerciseDetail ex={detailEx} onClose={() => setDetailEx(null)} />}
       {showConfirm && <ConfirmDiscard />}
 
       {/* ── Top bar ─────────────────────────────────────── */}
       <div className={styles.topBar}>
         <button className={styles.closeBtn} onClick={handleClose}>✕</button>
-        <h2 className={styles.title}>Add Exercise</h2>
+        <h2 className={styles.title}>
+          {supersetMode ? 'Create Superset' : 'Add Exercise'}
+        </h2>
         <button
           className={`${styles.doneBtn} ${hasChanges ? styles.doneBtnActive : ''}`}
           onClick={onClose}
@@ -174,6 +214,17 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onClose }) 
         )}
       </div>
 
+      {/* ── Superset toggle (below search) ───────────────── */}
+      <div className={styles.supersetToggleRow}>
+        <button
+          className={`${styles.supersetToggle} ${supersetMode ? styles.supersetToggleActive : ''}`}
+          onClick={toggleSupersetMode}
+          title={supersetMode ? 'Cancel superset' : 'Create a superset'}
+        >
+          {supersetMode ? '✕ Cancel Superset' : '+ Create Superset'}
+        </button>
+      </div>
+
       {/* ── Muscle filter chips ──────────────────────────── */}
       <div className={styles.chips}>
         {muscleGroups.map(m => (
@@ -188,7 +239,7 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onClose }) 
       </div>
 
       {/* ── Exercise list ────────────────────────────────── */}
-      <div className={styles.list}>
+      <div className={`${styles.list} ${supersetMode ? styles.listWithFooter : ''}`}>
         {loading && (
           <div className={styles.loadingState}>
             <div className={styles.spinner} />
@@ -200,45 +251,85 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onClose }) 
         )}
 
         {!loading && filtered.map(ex => {
-          const isAdded   = added.has(ex.id);
-          const isAdding  = adding === ex.id;
+          const isAdded    = added.has(ex.id);
+          const isAdding   = adding === ex.id;
           const isRemoving = removing === ex.id;
+          const isChecked  = ssSelected.has(ex.id);
+          // In superset mode, already-individually-added items can't be re-selected
+          const ssDisabled = supersetMode && isAdded;
 
           return (
-            <div key={ex.id} className={styles.row}>
+            <div
+              key={ex.id}
+              className={`${styles.row} ${supersetMode && isChecked ? styles.rowChecked : ''} ${ssDisabled ? styles.rowDisabled : ''}`}
+              onClick={supersetMode && !ssDisabled ? () => toggleSsSelect(ex.id) : undefined}
+            >
+              {/* Checkbox in superset mode */}
+              {supersetMode && (
+                <div className={`${styles.checkbox} ${isChecked ? styles.checkboxOn : ''}`}>
+                  {isChecked && '✓'}
+                </div>
+              )}
+
               <div className={styles.rowInfo}>
                 <span className={styles.rowName}>{ex.exercise_name}</span>
                 <span className={styles.rowMuscle}>{ex.muscle_group}</span>
               </div>
-              <button
-                className={styles.dotsBtn}
-                onClick={() => setDetailEx(ex)}
-                title="Exercise details"
-              >
-                ⓘ
-              </button>
-              {isAdded ? (
+
+              {/* Info button — visible in both modes */}
+              {!supersetMode && (
                 <button
-                  className={styles.removeBtn}
-                  onClick={() => handleRemove(ex)}
-                  disabled={isRemoving}
-                  title="Remove"
+                  className={styles.dotsBtn}
+                  onClick={e => { e.stopPropagation(); setDetailEx(ex); }}
+                  title="Exercise details"
                 >
-                  {isRemoving ? '…' : '−'}
+                  ⓘ
                 </button>
-              ) : (
-                <button
-                  className={styles.addBtn}
-                  onClick={() => handleAdd(ex)}
-                  disabled={isAdding}
-                >
-                  {isAdding ? '…' : '+'}
-                </button>
+              )}
+
+              {/* Add / Remove — normal mode only */}
+              {!supersetMode && (
+                isAdded ? (
+                  <button
+                    className={styles.removeBtn}
+                    onClick={() => handleRemove(ex)}
+                    disabled={isRemoving}
+                    title="Remove"
+                  >
+                    {isRemoving ? '…' : '−'}
+                  </button>
+                ) : (
+                  <button
+                    className={styles.addBtn}
+                    onClick={() => handleAdd(ex)}
+                    disabled={isAdding}
+                  >
+                    {isAdding ? '…' : '+'}
+                  </button>
+                )
               )}
             </div>
           );
         })}
       </div>
+
+      {/* ── Superset footer ──────────────────────────────── */}
+      {supersetMode && (
+        <div className={styles.ssFooter}>
+          <span className={styles.ssCount}>
+            {ssSelected.size < 2
+              ? `Select at least ${2 - ssSelected.size} more`
+              : `${ssSelected.size} exercises selected`}
+          </span>
+          <button
+            className={styles.ssAddBtn}
+            disabled={ssSelected.size < 2 || ssAdding}
+            onClick={handleAddAsSuperset}
+          >
+            {ssAdding ? 'Adding…' : 'Add as Superset'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

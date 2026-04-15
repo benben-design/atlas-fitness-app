@@ -73,6 +73,18 @@ Saved routines (playlists). One per user per routine.
 
 Index on `user_id`.
 
+### `superset_groups`
+One row per superset within a workout. Added by `migration_supersets.sql`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | SERIAL PK | |
+| `workout_id` | INTEGER FK → user_workouts ON DELETE CASCADE | |
+| `rest_secs` | INTEGER | default 60 |
+| `created_at` | TIMESTAMP | |
+
+Index on `workout_id`.
+
 ### `user_workout_items`
 Exercises inside a routine (the "tracks" in the playlist).
 
@@ -81,6 +93,7 @@ Exercises inside a routine (the "tracks" in the playlist).
 | `id` | SERIAL PK | |
 | `workout_id` | INTEGER FK → user_workouts ON DELETE CASCADE | |
 | `exercise_id` | INTEGER FK → exercises ON DELETE CASCADE | |
+| `superset_group_id` | INTEGER FK → superset_groups ON DELETE SET NULL | nullable; NULL = regular exercise |
 | `position` | INTEGER | display order; 0-indexed |
 | `sets` | INTEGER | default 3 |
 | `reps` | INTEGER | default 10 |

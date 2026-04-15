@@ -2,18 +2,21 @@
 // ─────────────────────────────────────────────────────────────
 // My Workouts — saved workout routines (playlist-style).
 //
-//  GET    /api/routines                        → list user's workouts
-//  POST   /api/routines                        → create new workout
-//  GET    /api/routines/templates              → starter templates
-//  POST   /api/routines/from-template/:tplId   → create workout from template
-//  GET    /api/routines/:id                    → workout detail + items
-//  PUT    /api/routines/:id                    → rename / update description
-//  DELETE /api/routines/:id                    → delete workout (cascades items)
-//  POST   /api/routines/:id/duplicate          → copy workout + items
-//  POST   /api/routines/:id/items              → add exercise to workout
-//  PUT    /api/routines/:id/items/:itemId      → update item defaults
-//  DELETE /api/routines/:id/items/:itemId      → remove item from workout
-//  PATCH  /api/routines/:id/items/reorder      → bulk-update positions
+//  GET    /api/routines                           → list user's workouts
+//  POST   /api/routines                           → create new workout
+//  GET    /api/routines/templates                 → starter templates
+//  POST   /api/routines/from-template/:tplId      → create workout from template
+//  GET    /api/routines/:id                       → workout detail + items + superset_groups
+//  PUT    /api/routines/:id                       → rename / update description
+//  DELETE /api/routines/:id                       → delete workout (cascades items)
+//  POST   /api/routines/:id/duplicate             → copy workout + items
+//  POST   /api/routines/:id/items                 → add exercise to workout
+//  PUT    /api/routines/:id/items/:itemId         → update item defaults (incl. superset_group_id)
+//  DELETE /api/routines/:id/items/:itemId         → remove item from workout
+//  PATCH  /api/routines/:id/items/reorder         → bulk-update positions
+//  POST   /api/routines/:id/supersets             → create a superset group
+//  PUT    /api/routines/:id/supersets/:groupId    → update superset rest_secs
+//  DELETE /api/routines/:id/supersets/:groupId    → delete superset group (items become regular)
 //
 // All routes are protected by requireAuth.
 // ─────────────────────────────────────────────────────────────
@@ -237,7 +240,8 @@ router.get('/:id', async (req, res) => {
          i.reps,
          i.weight_kg,
          i.rest_secs,
-         i.notes
+         i.notes,
+         i.superset_group_id
        FROM user_workout_items i
        JOIN exercises e ON e.id = i.exercise_id
        WHERE i.workout_id = $1
@@ -245,7 +249,12 @@ router.get('/:id', async (req, res) => {
       [id],
     );
 
-    res.json({ success: true, data: { ...workout, items } });
+    const { rows: superset_groups } = await pool.query(
+      `SELECT id, rest_secs FROM superset_groups WHERE workout_id = $1 ORDER BY id ASC`,
+      [id],
+    );
+
+    res.json({ success: true, data: { ...workout, items, superset_groups } });
   } catch (err) {
     console.error(`GET /api/routines/${id} error:`, err.message);
     res.status(500).json({ success: false, error: 'Database error' });
@@ -437,26 +446,34 @@ router.post('/:id/items', async (req, res) => {
 
 router.put('/:id/items/:itemId', async (req, res) => {
   const { id, itemId } = req.params;
-  const { sets, reps, weight_kg, rest_secs, notes } = req.body;
+  const { sets, reps, weight_kg, rest_secs, notes, superset_group_id } = req.body;
+
+  // superset_group_id is only updated when the key is explicitly present in the
+  // request body — this lets callers send null to unassign without accidentally
+  // wiping it when they only intend to update reps/weight.
+  const updateSuperset = Object.prototype.hasOwnProperty.call(req.body, 'superset_group_id');
 
   try {
     // Verify ownership via join
     const { rows: [item] } = await pool.query(
       `UPDATE user_workout_items AS i
-          SET sets      = COALESCE($3, i.sets),
-              reps      = COALESCE($4, i.reps),
-              weight_kg = $5,
-              rest_secs = COALESCE($6, i.rest_secs),
-              notes     = $7
+          SET sets              = COALESCE($3, i.sets),
+              reps              = COALESCE($4, i.reps),
+              weight_kg         = $5,
+              rest_secs         = COALESCE($6, i.rest_secs),
+              notes             = $7,
+              superset_group_id = CASE WHEN $8 THEN $9::integer ELSE i.superset_group_id END
          FROM user_workouts w
         WHERE i.id = $1
           AND i.workout_id = w.id
           AND w.id = $2
-          AND w.user_id = $8
+          AND w.user_id = $10
         RETURNING i.id, i.exercise_id, i.position, i.sets, i.reps,
-                  i.weight_kg, i.rest_secs, i.notes`,
+                  i.weight_kg, i.rest_secs, i.notes, i.superset_group_id`,
       [itemId, id, sets ?? null, reps ?? null, weight_kg ?? null,
-       rest_secs ?? null, notes ?? null, req.user.id],
+       rest_secs ?? null, notes ?? null,
+       updateSuperset, superset_group_id ?? null,
+       req.user.id],
     );
 
     if (!item) {
@@ -562,6 +579,106 @@ router.patch('/:id/items/reorder', async (req, res) => {
     res.status(500).json({ success: false, error: 'Database error' });
   } finally {
     client.release();
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// POST /api/routines/:id/supersets
+// Create a new superset group for a workout.
+// ─────────────────────────────────────────────────────────────
+
+router.post('/:id/supersets', async (req, res) => {
+  const { id } = req.params;
+  const { rest_secs = 60 } = req.body;
+
+  try {
+    // Verify ownership
+    const { rowCount } = await pool.query(
+      `SELECT 1 FROM user_workouts WHERE id = $1 AND user_id = $2`,
+      [id, req.user.id],
+    );
+    if (rowCount === 0) {
+      return res.status(404).json({ success: false, error: 'Workout not found' });
+    }
+
+    const { rows: [group] } = await pool.query(
+      `INSERT INTO superset_groups (workout_id, rest_secs)
+       VALUES ($1, $2)
+       RETURNING id, rest_secs`,
+      [id, rest_secs],
+    );
+
+    res.status(201).json({ success: true, data: group });
+  } catch (err) {
+    console.error(`POST /api/routines/${id}/supersets error:`, err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// PUT /api/routines/:id/supersets/:groupId
+// Update rest_secs on a superset group.
+// ─────────────────────────────────────────────────────────────
+
+router.put('/:id/supersets/:groupId', async (req, res) => {
+  const { id, groupId } = req.params;
+  const { rest_secs } = req.body;
+
+  if (rest_secs === undefined) {
+    return res.status(400).json({ success: false, error: 'rest_secs is required' });
+  }
+
+  try {
+    const { rowCount } = await pool.query(
+      `UPDATE superset_groups sg
+          SET rest_secs = $1
+         FROM user_workouts w
+        WHERE sg.id = $2
+          AND sg.workout_id = w.id
+          AND w.id = $3
+          AND w.user_id = $4`,
+      [rest_secs, groupId, id, req.user.id],
+    );
+
+    if (rowCount === 0) {
+      return res.status(404).json({ success: false, error: 'Superset group not found' });
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(`PUT /api/routines/${id}/supersets/${groupId} error:`, err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// DELETE /api/routines/:id/supersets/:groupId
+// Delete a superset group. Member items become regular exercises
+// automatically (superset_group_id set to NULL via ON DELETE SET NULL).
+// ─────────────────────────────────────────────────────────────
+
+router.delete('/:id/supersets/:groupId', async (req, res) => {
+  const { id, groupId } = req.params;
+
+  try {
+    const { rowCount } = await pool.query(
+      `DELETE FROM superset_groups sg
+         USING user_workouts w
+         WHERE sg.id = $1
+           AND sg.workout_id = w.id
+           AND w.id = $2
+           AND w.user_id = $3`,
+      [groupId, id, req.user.id],
+    );
+
+    if (rowCount === 0) {
+      return res.status(404).json({ success: false, error: 'Superset group not found' });
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(`DELETE /api/routines/${id}/supersets/${groupId} error:`, err.message);
+    res.status(500).json({ success: false, error: 'Database error' });
   }
 });
 

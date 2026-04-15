@@ -75,3 +75,23 @@ export async function reorderItems(workoutId, orderedIds) {
     body:   JSON.stringify({ orderedIds }),
   });
 }
+
+// ── Superset groups ───────────────────────────────────────────
+
+export async function createSupersetGroup(workoutId, rest_secs = 60) {
+  return authFetch(`${BASE}/${workoutId}/supersets`, {
+    method: 'POST',
+    body:   JSON.stringify({ rest_secs }),
+  });
+}
+
+export async function updateSupersetGroup(workoutId, groupId, rest_secs) {
+  return authFetch(`${BASE}/${workoutId}/supersets/${groupId}`, {
+    method: 'PUT',
+    body:   JSON.stringify({ rest_secs }),
+  });
+}
+
+export async function deleteSupersetGroup(workoutId, groupId) {
+  return authFetch(`${BASE}/${workoutId}/supersets/${groupId}`, { method: 'DELETE' });
+}
