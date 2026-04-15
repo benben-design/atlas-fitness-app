@@ -320,6 +320,10 @@ export default function WorkoutDetailPage() {
     showToast(`${newItem.exercise_name} added`);
   }
 
+  function handleExerciseRemoved(itemId) {
+    setItems(prev => prev.filter(i => i.id !== itemId));
+  }
+
   // ── Render ────────────────────────────────────────────────
 
   return (
@@ -397,6 +401,7 @@ export default function WorkoutDetailPage() {
         <ExercisePicker
           workoutId={id}
           onAdd={handleExerciseAdded}
+          onRemove={handleExerciseRemoved}
           onClose={() => setShowPicker(false)}
         />
       )}

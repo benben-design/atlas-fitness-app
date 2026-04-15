@@ -23,7 +23,6 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import {
   useGLTF,
   CameraControls,
-  Environment,
   Html,
   Center,
 } from '@react-three/drei';
@@ -31,10 +30,10 @@ import * as THREE from 'three';
 import styles from './MuscleModel.module.css';
 
 // ──────────────────────────────────────────────────────────────
-// Draco decoder — required for Draco-compressed GLB files.
-// Points to Google's CDN (~100 KB, cached after first visit).
+// Draco decoder — served locally from /public/draco/ so there
+// is no external network fetch on load.
 // ──────────────────────────────────────────────────────────────
-useGLTF.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+useGLTF.setDecoderPath('/draco/');
 
 // ──────────────────────────────────────────────────────────────
 // ▶ STEP 1 — Set the path to YOUR model file.
@@ -452,12 +451,12 @@ export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
         style={{ background: 'transparent' }}
       >
         {/* Lighting */}
-        <ambientLight intensity={0.4} />
-        <directionalLight position={[3, 6, 3]} intensity={1.2} castShadow />
-        <pointLight position={[-3, 3, -3]} intensity={0.5} color="#4040ff" />
-
-        {/* Environment map for nice reflections */}
-        <Environment preset="city" />
+        <ambientLight intensity={0.8} />
+        <directionalLight position={[3, 6, 3]} intensity={1.6} castShadow />
+        <directionalLight position={[-3, 4, -2]} intensity={0.7} />
+        <pointLight position={[-3, 3, -3]} intensity={0.7} color="#4040ff" />
+        <pointLight position={[0, 4, 4]} intensity={0.5} color="#ffffff" />
+        <hemisphereLight skyColor="#ffffff" groundColor="#444466" intensity={0.6} />
 
         {/* Camera controls — smooth animated zoom with fitToBox on muscle click */}
         <CameraControls

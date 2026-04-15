@@ -40,6 +40,37 @@
   color: var(--color-accent);
 }
 
+/* ── Done button ─────────────────────────────────────────────── */
+.doneBtn {
+  background: none;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 100px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+}
+
+.doneBtn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.doneBtnActive {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.08);
+}
+
+.doneBtnActive:hover {
+  background: rgba(232, 255, 71, 0.15);
+  color: var(--color-accent);
+}
+
 .title {
   font-family: var(--font-display);
   font-size: 22px;
@@ -89,13 +120,26 @@
 .chips {
   display: flex;
   gap: 6px;
-  padding: var(--space-md) var(--space-lg);
+  padding: var(--space-md) var(--space-lg) 10px;
   overflow-x: auto;
   flex-shrink: 0;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
 
-.chips::-webkit-scrollbar { display: none; }
+.chips::-webkit-scrollbar {
+  height: 2px;
+}
+
+.chips::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 0 var(--space-lg);
+}
+
+.chips::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+}
 
 .chip {
   flex-shrink: 0;
@@ -187,12 +231,30 @@
   background: rgba(232, 255, 71, 0.06);
 }
 
-.addBtnDone {
-  border-color: #2ecc71;
-  color: #2ecc71;
+.addBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ── Remove button (shown after adding) ─────────────────────── */
+.removeBtn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(231, 76, 60, 0.5);
+  background: rgba(231, 76, 60, 0.08);
+  color: #e74c3c;
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 
-.addBtn:disabled:not(.addBtnDone) { opacity: 0.4; cursor: not-allowed; }
+.removeBtn:hover:not(:disabled) {
+  border-color: #e74c3c;
+  background: rgba(231, 76, 60, 0.18);
+}
+
+.removeBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ── States ─────────────────────────────────────────────────── */
 .loadingState {
@@ -211,6 +273,156 @@
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Three-dots button ──────────────────────────────────────── */
+.dotsBtn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.dotsBtn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* ── Exercise detail sheet ──────────────────────────────────── */
+.detailBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 300;
+  display: flex;
+  align-items: flex-end;
+}
+
+.detailSheet {
+  position: relative;
+  width: 100%;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  border-radius: 20px 20px 0 0;
+  padding: 28px var(--space-lg) 40px;
+  animation: slideUp 220ms ease;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+.detailClose {
+  position: absolute;
+  top: 16px;
+  right: var(--space-lg);
+  background: none;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.detailClose:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.detailMuscle {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin: 0 0 8px;
+}
+
+.detailName {
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: var(--color-text);
+  letter-spacing: 0.03em;
+  margin: 0 0 14px;
+  padding-right: 40px;
+}
+
+.detailBadges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 4px 12px;
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text-muted);
+}
+
+.detailDesc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+/* ── Confirm discard actions ────────────────────────────────── */
+.confirmActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.confirmLeave {
+  flex: 1;
+  height: 44px;
+  border-radius: 100px;
+  border: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.confirmLeave:hover {
+  border-color: #e74c3c;
+  color: #e74c3c;
+}
+
+.confirmStay {
+  flex: 1;
+  height: 44px;
+  border-radius: 100px;
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
+  color: #000;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
 
 .emptyState {
   font-size: 14px;
