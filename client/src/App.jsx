@@ -7,7 +7,8 @@ import HomePage           from './pages/HomePage.jsx';
 import AuthPage           from './pages/AuthPage.jsx';
 import WorkoutHistory     from './pages/WorkoutHistory.jsx';
 import MyWorkoutsPage     from './pages/MyWorkoutsPage.jsx';
-import WorkoutDetailPage  from './pages/WorkoutDetailPage.jsx';
+import WorkoutDetailPage   from './pages/WorkoutDetailPage.jsx';
+import ActiveWorkoutPage  from './pages/ActiveWorkoutPage.jsx';
 import { useAuth }        from './hooks/useAuth.jsx';
 import styles             from './App.module.css';
 
@@ -160,6 +161,11 @@ export default function App() {
         <ProtectedRoute>
           <AppLayout><WorkoutDetailPage /></AppLayout>
         </ProtectedRoute>
+      } />
+
+      {/* Active workout — full-screen, no Navbar */}
+      <Route path="/workout/active" element={
+        <ProtectedRoute><ActiveWorkoutPage /></ProtectedRoute>
       } />
 
       {/* Fallback */}

@@ -1,0 +1,333 @@
+// client/src/pages/ActiveWorkoutPage.jsx
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useWorkout } from '../hooks/useWorkout.js';
+import styles from './ActiveWorkoutPage.module.css';
+
+// ─────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+  const s = (seconds % 60).toString().padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// ExerciseBlock
+// ─────────────────────────────────────────────────────────────
+
+function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRemaining, onSkipRest, onNextExercise }) {
+  const setsForThis = loggedSets.filter(s => s.exercise_id === item.exercise_id);
+  const isOpen      = item._open;
+  const hasNext     = item._hasNext;
+
+  const [reps,   setReps]   = useState(String(item.reps ?? 10));
+  const [weight, setWeight] = useState(String(item.weight_kg ?? 0));
+  const [err,    setErr]    = useState(null);
+
+  // Sync weight from last logged set when form opens
+  useEffect(() => {
+    if (!isOpen) return;
+    const last = setsForThis[setsForThis.length - 1];
+    if (last?.weight_kg != null) setWeight(String(last.weight_kg));
+  }, [isOpen]);
+
+  async function handleLog() {
+    setErr(null);
+    const result = await onLog(item, {
+      reps:       parseInt(reps, 10) || 1,
+      weight_kg:  parseFloat(weight) || null,
+      set_number: setsForThis.length + 1,
+    });
+    if (result?.error) setErr(result.error);
+  }
+
+  return (
+    <div className={`${styles.exerciseBlock} ${isOpen ? styles.exerciseBlockOpen : ''}`}>
+
+      {/* ── Header ────────────────────────────────────────────── */}
+      <div className={styles.blockHeader} onClick={item._onToggle}>
+        <div className={styles.blockInfo}>
+          <span className={styles.blockMuscle}>{item.muscle_group?.toUpperCase()}</span>
+          <span className={styles.blockName}>{item.exercise_name}</span>
+          <span className={styles.blockPlan}>
+            {item.sets}×{item.reps}{item.weight_kg ? ` · ${item.weight_kg}kg` : ''}
+          </span>
+        </div>
+        <div className={styles.blockRight}>
+          {setsForThis.length > 0 && (
+            <span className={styles.doneTag}>{setsForThis.length}/{item.sets}</span>
+          )}
+          <span className={styles.chevron}>{isOpen ? '▲' : '▼'}</span>
+        </div>
+      </div>
+
+      {/* ── Logged sets ───────────────────────────────────────── */}
+      {setsForThis.length > 0 && (
+        <div className={styles.loggedSets}>
+          {setsForThis.map((set, i) => (
+            <div key={set.set_id ?? i} className={styles.setRow}>
+              <span className={styles.setNum}>SET {i + 1}</span>
+              <span className={styles.setVal}>{set.reps} reps</span>
+              <span className={styles.setVal}>{set.weight_kg ? `${set.weight_kg} kg` : 'bw'}</span>
+              <button className={styles.deleteSetBtn} onClick={() => onDeleteSet(set.set_id)} aria-label="Delete set">✕</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── Rest timer banner (appears after any set is logged) ── */}
+      {isOpen && restRemaining > 0 && (
+        <div className={styles.restBanner}>
+          <span className={styles.restLabel}>REST</span>
+          <span className={styles.restCount}>{formatTime(restRemaining)}</span>
+          <button className={styles.skipBtn} onClick={onSkipRest}>SKIP</button>
+        </div>
+      )}
+
+      {/* ── Inline log form ───────────────────────────────────── */}
+      {isOpen && (
+        <div className={styles.logForm}>
+          <div className={styles.logInputs}>
+            <div className={styles.logInputGroup}>
+              <label className={styles.logLabel}>REPS</label>
+              <input
+                className={styles.logInput}
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max="100"
+                value={reps}
+                onChange={e => setReps(e.target.value)}
+                onFocus={e => e.target.select()}
+              />
+            </div>
+            <div className={styles.logInputSep} />
+            <div className={styles.logInputGroup}>
+              <label className={styles.logLabel}>KG</label>
+              <input
+                className={styles.logInput}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.5"
+                value={weight}
+                onChange={e => setWeight(e.target.value)}
+                onFocus={e => e.target.select()}
+              />
+            </div>
+          </div>
+
+          {err && <p className={styles.errMsg}>{err}</p>}
+
+          <button className={styles.logBtn} onClick={handleLog} disabled={isLogging}>
+            {isLogging ? '…' : `LOG SET ${setsForThis.length + 1}`}
+          </button>
+
+          {hasNext && (
+            <button className={styles.nextBtn} onClick={onNextExercise}>
+              NEXT EXERCISE
+              <span className={styles.nextArrow}>→</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// ActiveWorkoutPage
+// ─────────────────────────────────────────────────────────────
+
+export default function ActiveWorkoutPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const routine  = location.state?.routine ?? null;
+
+  const { activeSession, loggedSets, isLogging, logSet, finishSession, discardSession, deleteSet } = useWorkout();
+
+  const [openId,     setOpenId]     = useState(routine?.items?.[0]?.exercise_id ?? null);
+  const [restTimers, setRestTimers] = useState({});
+  const [exitSheet,  setExitSheet]  = useState(false);
+
+  // ── Workout elapsed timer ────────────────────────────────────
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (!activeSession) return;
+    const start = activeSession.started_at;
+    setElapsed(Math.floor((Date.now() - start) / 1000));
+    const id = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [activeSession?.started_at]);
+
+  // ── Rest timers tick (timeout-based so it self-cancels) ──────
+  useEffect(() => {
+    const hasActive = Object.values(restTimers).some(v => v > 0);
+    if (!hasActive) return;
+    const id = setTimeout(() => {
+      setRestTimers(prev => {
+        const next = { ...prev };
+        for (const k of Object.keys(next)) {
+          if (next[k] > 0) next[k] -= 1;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [restTimers]);
+
+  // ── Actions ──────────────────────────────────────────────────
+
+  async function handleLog(item, { reps, weight_kg, set_number }) {
+    const result = await logSet({
+      exercise_id:   item.exercise_id,
+      exercise_name: item.exercise_name,
+      muscle_group:  item.muscle_group,
+      set_number,
+      reps,
+      weight_kg,
+    });
+    if (!result?.error) {
+      // Start rest countdown after every logged set
+      setRestTimers(prev => ({ ...prev, [item.exercise_id]: item.rest_secs || 60 }));
+    }
+    return result;
+  }
+
+  function handleSkipRest(exerciseId) {
+    setRestTimers(prev => ({ ...prev, [exerciseId]: 0 }));
+  }
+
+  function handleNextExercise(currentExerciseId) {
+    const items = routine.items;
+    const idx   = items.findIndex(i => i.exercise_id === currentExerciseId);
+    if (idx < items.length - 1) {
+      setOpenId(items[idx + 1].exercise_id);
+    }
+  }
+
+  async function handleFinish() {
+    const { error } = await finishSession();
+    if (!error) navigate('/history');
+  }
+
+  async function handleDiscard() {
+    await discardSession();
+    navigate('/workouts');
+  }
+
+  const totalSets = loggedSets.length;
+
+  // ─────────────────────────────────────────────────────────────
+  // No routine fallback
+  // ─────────────────────────────────────────────────────────────
+
+  if (!routine) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.noRoutine}>
+          <p className={styles.noRoutineTitle}>No workout selected</p>
+          <p className={styles.noRoutineHint}>Go to My Workouts and tap START WORKOUT.</p>
+          <button className={styles.goBackBtn} onClick={() => navigate('/workouts')}>My Workouts →</button>
+        </div>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // Render
+  // ─────────────────────────────────────────────────────────────
+
+  return (
+    <div className={styles.page}>
+
+      {/* ── Sticky header ─────────────────────────────────────── */}
+      <header className={styles.header}>
+        <button className={styles.saveExitBtn} onClick={() => setExitSheet(true)}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          EXIT
+        </button>
+        <div className={styles.headerCenter}>
+          <span className={styles.routineName}>{routine.name.toUpperCase()}</span>
+          <span className={styles.timer}>{formatTime(elapsed)}</span>
+        </div>
+        <button className={styles.finishBtn} onClick={handleFinish} disabled={isLogging || totalSets === 0}>
+          FINISH
+        </button>
+      </header>
+
+      {/* ── Exercise list ─────────────────────────────────────── */}
+      <div className={styles.body}>
+        {routine.items.map((item, idx) => (
+          <ExerciseBlock
+            key={item.id}
+            item={{
+              ...item,
+              _open:     openId === item.exercise_id,
+              _hasNext:  idx < routine.items.length - 1,
+              _onToggle: () => setOpenId(prev => prev === item.exercise_id ? null : item.exercise_id),
+            }}
+            loggedSets={loggedSets}
+            isLogging={isLogging}
+            onLog={handleLog}
+            onDeleteSet={deleteSet}
+            restRemaining={restTimers[item.exercise_id] ?? 0}
+            onSkipRest={() => handleSkipRest(item.exercise_id)}
+            onNextExercise={() => handleNextExercise(item.exercise_id)}
+          />
+        ))}
+
+        {totalSets > 0 && (
+          <p className={styles.totalSets}>{totalSets} set{totalSets !== 1 ? 's' : ''} logged</p>
+        )}
+
+      </div>
+
+      {/* ── Exit confirmation sheet ────────────────────────────── */}
+      {exitSheet && (
+        <>
+          <div className={styles.sheetOverlay} onClick={() => setExitSheet(false)} />
+          <div className={styles.sheet}>
+            <div className={styles.sheetHandle} />
+            <h2 className={styles.sheetTitle}>Exit Workout?</h2>
+            <p className={styles.sheetSub}>
+              {totalSets > 0
+                ? `You've logged ${totalSets} set${totalSets !== 1 ? 's' : ''} so far.`
+                : 'No sets logged yet.'}
+            </p>
+
+            <div className={styles.sheetActions}>
+              <button className={styles.sheetSaveBtn} onClick={() => navigate('/workouts')}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                  <polyline points="17 21 17 13 7 13 7 21"/>
+                  <polyline points="7 3 7 8 15 8"/>
+                </svg>
+                Save &amp; Continue Later
+              </button>
+
+              <button className={styles.sheetDiscardBtn} onClick={handleDiscard}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                  <path d="M10 11v6M14 11v6"/>
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+                Discard Workout
+              </button>
+
+              <button className={styles.sheetCancelBtn} onClick={() => setExitSheet(false)}>
+                Keep Going
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

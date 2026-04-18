@@ -345,6 +345,24 @@
 
 .itemRowInSuperset:last-child { border-bottom: none; }
 
+/* Start Workout button ───────────────────────────────────── */
+.startWorkoutBtn {
+  display: block;
+  width: 100%;
+  height: 54px;
+  background: var(--color-accent);
+  color: #0a0a0f;
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  margin-bottom: var(--space-md);
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+.startWorkoutBtn:active { transform: scale(0.98); opacity: 0.9; }
+
 /* Add Exercise button ────────────────────────────────────── */
 .addExerciseBtn {
   display: block;

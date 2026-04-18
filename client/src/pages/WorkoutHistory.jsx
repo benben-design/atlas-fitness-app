@@ -71,10 +71,24 @@ function Skeleton() {
 // SessionCard
 // ─────────────────────────────────────────────────────────────────────────────
 
-function SessionCard({ session }) {
+function SessionCard({ session, onDelete }) {
   const [expanded, setExpanded] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const duration = formatDuration(session.started_at, session.finished_at);
+
+  async function handleDelete(e) {
+    e.stopPropagation();
+    if (!window.confirm('Delete this workout and all its sets?')) return;
+    setDeleting(true);
+    try {
+      const res  = await authFetch(`/api/workouts/sessions/${session.session_id}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (json.success) onDelete(session.session_id);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   // Group sets by muscle_group with count
   const muscleCounts = session.sets.reduce((acc, set) => {
@@ -88,10 +102,29 @@ function SessionCard({ session }) {
       {/* Header row */}
       <div className={styles.sessionHeader}>
         <span className={styles.sessionDate}>{formatDate(session.started_at)}</span>
-        {duration
-          ? <span className={styles.sessionDuration}>{duration}</span>
-          : <span className={styles.inProgress}>In progress</span>
-        }
+        <div className={styles.sessionHeaderRight}>
+          {duration
+            ? <span className={styles.sessionDuration}>{duration}</span>
+            : <span className={styles.inProgress}>In progress</span>
+          }
+          <button
+            className={styles.deleteBtn}
+            onClick={handleDelete}
+            disabled={deleting}
+            aria-label="Delete session"
+          >
+            {deleting ? (
+              <span className={styles.deletingDot}>···</span>
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6M14 11v6" />
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+              </svg>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Muscle pills */}
@@ -229,7 +262,11 @@ export default function WorkoutHistory() {
       )}
 
       {!loading && !error && sessions.map(s => (
-        <SessionCard key={s.session_id} session={s} />
+        <SessionCard
+          key={s.session_id}
+          session={s}
+          onDelete={id => setSessions(prev => prev.filter(s => s.session_id !== id))}
+        />
       ))}
 
     </div>

@@ -1,8 +1,8 @@
 // client/src/hooks/useWorkout.js
 // ─────────────────────────────────────────────────────────────
 // Manages the entire active workout session in memory.
-// Persists the active session to sessionStorage so a page
-// refresh mid-workout doesn't lose it.
+// Persists session + logged sets to sessionStorage so a page
+// refresh mid-workout doesn't lose anything.
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef } from 'react';
 import { authFetch } from '../lib/api.js';
@@ -28,7 +28,10 @@ export function useWorkout() {
       const stored = sessionStorage.getItem(SESSION_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (parsed?.session_id) setActiveSession(parsed);
+        if (parsed?.session_id) {
+          setActiveSession({ session_id: parsed.session_id, started_at: parsed.started_at });
+          setLoggedSets(parsed.sets ?? []);
+        }
       }
     } catch {
       // Corrupt sessionStorage value — ignore and start fresh
@@ -39,9 +42,9 @@ export function useWorkout() {
   // Helpers
   // ─────────────────────────────────────────────────────────────
 
-  function persistSession(session) {
+  function persistSession(session, sets) {
     if (session) {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, sets: sets ?? [] }));
     } else {
       sessionStorage.removeItem(SESSION_KEY);
     }
@@ -67,7 +70,7 @@ export function useWorkout() {
       const session = { session_id: json.data.session_id, started_at: Date.now() };
       setActiveSession(session);
       activeSessionRef.current = session;
-      persistSession(session);
+      persistSession(session, []);
       return { error: null };
     } catch (err) {
       return { error: err.message ?? 'Network error' };
@@ -102,12 +105,41 @@ export function useWorkout() {
         return { error: json.error ?? 'Failed to log set' };
       }
 
-      setLoggedSets(prev => [...prev, { ...setData, set_id: json.data.set_id }]);
+      const newSet = { ...setData, set_id: json.data.set_id };
+      setLoggedSets(prev => {
+        const updated = [...prev, newSet];
+        persistSession(activeSessionRef.current, updated);
+        return updated;
+      });
       return { error: null };
     } catch (err) {
       return { error: err.message ?? 'Network error' };
     } finally {
       setIsLogging(false);
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // deleteSet
+  // ─────────────────────────────────────────────────────────────
+
+  async function deleteSet(setId) {
+    try {
+      const res  = await authFetch(`/api/workouts/sets/${setId}`, { method: 'DELETE' });
+      const json = await res.json();
+
+      if (!res.ok || !json.success) {
+        return { error: json.error ?? 'Failed to delete set' };
+      }
+
+      setLoggedSets(prev => {
+        const updated = prev.filter(s => s.set_id !== setId);
+        persistSession(activeSessionRef.current, updated);
+        return updated;
+      });
+      return { error: null };
+    } catch (err) {
+      return { error: err.message ?? 'Network error' };
     }
   }
 
@@ -143,10 +175,18 @@ export function useWorkout() {
   }
 
   // ─────────────────────────────────────────────────────────────
-  // discardSession — local-only reset, no API call
+  // discardSession — deletes session from DB + clears local state
   // ─────────────────────────────────────────────────────────────
 
-  function discardSession() {
+  async function discardSession() {
+    const session = activeSessionRef.current;
+    if (session) {
+      try {
+        await authFetch(`/api/workouts/sessions/${session.session_id}`, { method: 'DELETE' });
+      } catch {
+        // Best-effort — clear local state regardless
+      }
+    }
     setActiveSession(null);
     setLoggedSets([]);
     persistSession(null);
@@ -163,6 +203,7 @@ export function useWorkout() {
     startSession,
     finishSession,
     logSet,
+    deleteSet,
     discardSession,
   };
 }

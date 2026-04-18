@@ -497,6 +497,18 @@ export default function WorkoutDetailPage() {
             </p>
           </div>
 
+          {/* ── Start Workout ─────────────────────────────── */}
+          {items.length > 0 && (
+            <button
+              className={styles.startWorkoutBtn}
+              onClick={() => navigate('/workout/active', {
+                state: { routine: { id: workout.id, name: workout.name, items } }
+              })}
+            >
+              ▶ START WORKOUT
+            </button>
+          )}
+
           {/* ── Items list ────────────────────────────────── */}
           {items.length === 0 ? (
             <div className={styles.emptyState}>
