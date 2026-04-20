@@ -67,7 +67,6 @@ export default function Navbar() {
         {/* ── Desktop nav ──────────────────────────────────── */}
         <nav className={styles.nav}>
           <a href="#muscle-model" className={styles.navLink}>Muscles</a>
-          <a href="#about" className={styles.navLink}>About</a>
         </nav>
 
         {user && (

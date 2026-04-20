@@ -380,9 +380,17 @@ export default function WorkoutDetailPage() {
     if (!over || active.id === over.id) return;
     const oldIndex = items.findIndex(i => i.id === active.id);
     const newIndex = items.findIndex(i => i.id === over.id);
+    const prev = items;
     const next = arrayMove(items, oldIndex, newIndex);
     setItems(next); // optimistic
-    await reorderItems(id, next.map(i => i.id));
+    try {
+      const res  = await reorderItems(id, next.map(i => i.id));
+      const json = await res.json();
+      if (!json.success) { setItems(prev); showToast('Could not reorder'); }
+    } catch {
+      setItems(prev);
+      showToast('Could not reorder');
+    }
   }
 
   // ── Update item ───────────────────────────────────────────
@@ -394,6 +402,8 @@ export default function WorkoutDetailPage() {
       setItems(prev => prev.map(i =>
         i.id === itemId ? { ...i, ...fields } : i,
       ));
+    } else {
+      showToast('Could not save changes');
     }
   }
 
@@ -404,6 +414,8 @@ export default function WorkoutDetailPage() {
     const json = await res.json();
     if (json.success) {
       setItems(prev => prev.filter(i => i.id !== itemId));
+    } else {
+      showToast('Could not remove exercise');
     }
   }
 

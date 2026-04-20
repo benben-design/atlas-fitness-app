@@ -193,6 +193,7 @@ export default function MyWorkoutsPage() {
     if (!window.confirm(`Delete "${r?.name}"? This cannot be undone.`)) return;
     const { error } = await remove(id);
     if (error) showToast('Could not delete');
+    else showToast(`"${r?.name}" deleted`);
   }
 
   async function handleTemplate(tplId) {

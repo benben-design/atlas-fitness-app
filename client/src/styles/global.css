@@ -24,6 +24,11 @@
   --color-text:        #f0f0f5;
   --color-text-muted:  #8888aa;
   --color-danger:      #ff4747;
+  --color-success:     #2ecc71;
+  --color-superset:    #ff9f43;
+  --color-beginner:    #2ecc71;
+  --color-intermediate: #f39c12;
+  --color-advanced:    #e74c3c;
 
   /* Muscle-group highlight colors (used by the 3D model overlay) */
   --color-muscle-hover:  rgba(232, 255, 71, 0.25);

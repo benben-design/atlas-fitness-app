@@ -189,8 +189,8 @@
 
 /* ── Add to workout "+" button ───────────────────────────── */
 .addToWorkoutBtn {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1px solid var(--color-border);
   background: none;
@@ -319,24 +319,11 @@
     display: none;
   }
 
-  /* Drag handle pill at the top of the sheet */
-  .panel::after {
-    content: '';
-    position: absolute;
-    top: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 40px;
-    height: 4px;
-    background: var(--color-border);
-    border-radius: 2px;
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  /* Extra top padding in header to clear the drag handle */
+  /* Header: tighter top padding + centered button alignment on mobile */
   .header {
-    padding-top: calc(var(--space-xl) + 12px);
+    align-items: center;
+    padding-top: var(--space-lg);
+    padding-bottom: var(--space-md);
   }
 
   /* Larger touch target on close button */

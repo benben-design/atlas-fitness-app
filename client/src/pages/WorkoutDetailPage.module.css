@@ -230,7 +230,7 @@
 .saveBtn {
   display: block;
   width: 100%;
-  height: 40px;
+  height: 44px;
   margin-top: 14px;
   background: var(--color-accent);
   color: #0a0a0f;
@@ -247,7 +247,7 @@
 .saveBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .saveBtnDone {
-  background: #2ecc71;
+  background: var(--color-success);
   color: #fff;
 }
 
@@ -272,7 +272,7 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #ff9f43;
+  color: var(--color-superset);
 }
 
 .supersetHeaderRight {
@@ -294,7 +294,7 @@
 }
 
 .supersetRestBtn:hover {
-  color: #ff9f43;
+  color: var(--color-superset);
   background: rgba(255, 159, 67, 0.1);
 }
 
@@ -304,7 +304,7 @@
   background: var(--color-surface);
   border: 1px solid rgba(255, 159, 67, 0.4);
   border-radius: 4px;
-  color: #ff9f43;
+  color: var(--color-superset);
   font-size: 12px;
   padding: 0 6px;
   outline: none;
@@ -330,8 +330,8 @@
 }
 
 .supersetDissolveBtn:hover {
-  border-color: rgba(231, 76, 60, 0.4);
-  color: #e74c3c;
+  border-color: rgba(255, 71, 71, 0.4);
+  color: var(--color-danger);
 }
 
 /* Items inside superset — no outer border, no radius */

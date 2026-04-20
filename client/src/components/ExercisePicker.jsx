@@ -20,9 +20,9 @@ function capitalize(s) {
 }
 
 const DIFFICULTY_COLOR = {
-  beginner:     { bg: 'rgba(46,204,113,0.15)', color: '#2ecc71' },
-  intermediate: { bg: 'rgba(232,255,71,0.15)', color: '#e8ff47' },
-  advanced:     { bg: 'rgba(231,76,60,0.15)',  color: '#e74c3c' },
+  beginner:     { bg: 'rgba(46,204,113,0.15)',  color: 'var(--color-beginner)' },
+  intermediate: { bg: 'rgba(232,255,71,0.15)',  color: 'var(--color-intermediate)' },
+  advanced:     { bg: 'rgba(231,76,60,0.15)',   color: 'var(--color-advanced)' },
 };
 
 // ── Exercise detail sheet ──────────────────────────────────────
@@ -61,6 +61,7 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
   const [query,        setQuery]        = useState('');
   const [muscle,       setMuscle]       = useState('all');
   const [loading,      setLoading]      = useState(true);
+  const [loadError,    setLoadError]    = useState(false);
 
   // Normal mode state
   const [adding,       setAdding]       = useState(null);
@@ -102,8 +103,8 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
   useEffect(() => {
     authFetch('/api/exercises')
       .then(r => r.json())
-      .then(json => { if (json.success) setAllExercises(json.data); })
-      .catch(() => {})
+      .then(json => { if (json.success) setAllExercises(json.data); else setLoadError(true); })
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
     setTimeout(() => searchRef.current?.focus(), 100);
   }, []);
@@ -246,11 +247,15 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
           </div>
         )}
 
-        {!loading && filtered.length === 0 && (
+        {!loading && loadError && (
+          <p className={styles.emptyState}>Could not load exercises — please refresh</p>
+        )}
+
+        {!loading && !loadError && filtered.length === 0 && (
           <p className={styles.emptyState}>No exercises match your search</p>
         )}
 
-        {!loading && filtered.map(ex => {
+        {!loading && !loadError && filtered.map(ex => {
           const isAdded    = added.has(ex.id);
           const isAdding   = adding === ex.id;
           const isRemoving = removing === ex.id;

@@ -139,8 +139,8 @@
 .deleteBtn {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   background: none;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);

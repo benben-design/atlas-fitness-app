@@ -5,9 +5,9 @@ import MusclePreview     from './MusclePreview';
 import AddToWorkoutSheet from './AddToWorkoutSheet.jsx';
 
 const DIFFICULTY_BADGE = {
-  beginner:     { label: 'Beginner',     color: '#2ecc71' },
-  intermediate: { label: 'Intermediate', color: '#f39c12' },
-  advanced:     { label: 'Advanced',     color: '#e74c3c' },
+  beginner:     { label: 'Beginner',     color: 'var(--color-beginner)' },
+  intermediate: { label: 'Intermediate', color: 'var(--color-intermediate)' },
+  advanced:     { label: 'Advanced',     color: 'var(--color-advanced)' },
 };
 
 const SUBGROUP_LABELS = {
