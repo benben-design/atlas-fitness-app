@@ -198,6 +198,8 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
   const [expanded, setExpanded] = useState(false);
   const [sets,     setSets]     = useState(String(item.sets));
   const [reps,     setReps]     = useState(String(item.reps));
+  const [rir,      setRir]      = useState(item.rir != null ? item.rir : 2);
+  const [repMode,  setRepMode]  = useState(item.rir != null ? 'rir' : 'reps');
   const [weight,   setWeight]   = useState(item.weight_kg != null ? String(item.weight_kg) : '');
   const [rest,     setRest]     = useState(String(item.rest_secs));
   const [notes,    setNotes]    = useState(item.notes ?? '');
@@ -209,6 +211,7 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
     await onUpdate(item.id, {
       sets:      Number(sets)  || 3,
       reps:      Number(reps)  || 10,
+      rir:       repMode === 'rir' ? rir : null,
       weight_kg: weight ? Number(weight) : null,
       rest_secs: Number(rest)  || 60,
       notes:     notes.trim() || null,
@@ -232,9 +235,11 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
         <div className={styles.itemInfo} onClick={() => setExpanded(e => !e)}>
           <span className={styles.itemName}>{item.exercise_name}</span>
           <span className={styles.itemMeta}>
-            {item.sets}×{item.reps}
+            {item.rir != null
+              ? `${item.sets} sets · RIR ${item.rir}`
+              : `${item.sets}×${item.reps}`}
             {item.weight_kg != null && ` · ${item.weight_kg} kg`}
-            {' · '}{item.rest_secs}s rest
+            {!inSuperset && ` · ${item.rest_secs}s rest`}
           </span>
         </div>
 
@@ -261,15 +266,38 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
               />
             </label>
             <label className={styles.editorLabel}>
-              Reps
-              <input
-                className={styles.editorInput}
-                type="number"
-                min={1}
-                max={100}
-                value={reps}
-                onChange={e => setReps(e.target.value)}
-              />
+              <div className={styles.repModeRow}>
+                <button
+                  className={`${styles.repModeBtn} ${repMode === 'reps' ? styles.repModeBtnActive : ''}`}
+                  onClick={() => setRepMode('reps')}
+                  type="button"
+                >Reps</button>
+                <span className={styles.repModeSep}>/</span>
+                <button
+                  className={`${styles.repModeBtn} ${repMode === 'rir' ? styles.repModeBtnActive : ''}`}
+                  onClick={() => setRepMode('rir')}
+                  type="button"
+                >RIR</button>
+              </div>
+              {repMode === 'reps' ? (
+                <input
+                  className={styles.editorInput}
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={reps}
+                  onChange={e => setReps(e.target.value)}
+                />
+              ) : (
+                <input
+                  className={styles.editorInput}
+                  type="number"
+                  min={1}
+                  max={4}
+                  value={rir}
+                  onChange={e => setRir(Number(e.target.value))}
+                />
+              )}
             </label>
             <label className={styles.editorLabel}>
               Weight (kg)
@@ -283,17 +311,19 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
                 onChange={e => setWeight(e.target.value)}
               />
             </label>
-            <label className={styles.editorLabel}>
-              Rest (s)
-              <input
-                className={styles.editorInput}
-                type="number"
-                min={0}
-                step={15}
-                value={rest}
-                onChange={e => setRest(e.target.value)}
-              />
-            </label>
+            {!inSuperset && (
+              <label className={styles.editorLabel}>
+                Rest (s)
+                <input
+                  className={styles.editorInput}
+                  type="number"
+                  min={0}
+                  step={15}
+                  value={rest}
+                  onChange={e => setRest(e.target.value)}
+                />
+              </label>
+            )}
           </div>
           <label className={styles.editorLabel} style={{ marginTop: 8 }}>
             Notes
@@ -432,20 +462,24 @@ export default function WorkoutDetailPage() {
 
   // ── Superset created from picker ──────────────────────────
 
-  async function handleAddSuperset(exerciseIds) {
-    // 1. Create the group
-    const groupRes  = await createSupersetGroup(id);
+  async function handleAddSuperset(exerciseIds, configs = {}, rest_secs = 60) {
+    // 1. Create the group with the chosen rest time
+    const groupRes  = await createSupersetGroup(id, rest_secs);
     const groupJson = await groupRes.json();
     if (!groupJson.success) return;
     const group = groupJson.data;
 
-    // 2. Add each exercise as an item then assign it to the group
+    // 2. Add each exercise as an item (with per-exercise config) then assign to group
     const newItems = [];
     for (const exerciseId of exerciseIds) {
-      const itemRes  = await addItem(id, exerciseId);
+      const cfg = configs[exerciseId] ?? {};
+      const defaults = {
+        reps: cfg.reps,
+        ...(cfg.weight !== '' && cfg.weight != null ? { weight_kg: parseFloat(cfg.weight) } : {}),
+      };
+      const itemRes  = await addItem(id, exerciseId, defaults);
       const itemJson = await itemRes.json();
       if (!itemJson.success) continue;
-      // Assign superset membership
       await updateItem(id, itemJson.data.id, { superset_group_id: group.id });
       newItems.push({ ...itemJson.data, superset_group_id: group.id });
     }

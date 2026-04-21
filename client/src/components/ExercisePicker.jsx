@@ -8,6 +8,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { authFetch }                   from '../lib/api.js';
 import { addItem, deleteItem }         from '../api/routines.js';
+import SupersetConfigSheet             from './SupersetConfigSheet.jsx';
+import ExerciseConfigSheet             from './ExerciseConfigSheet.jsx';
 import styles                          from './ExercisePicker.module.css';
 
 const MUSCLE_ORDER = [
@@ -67,12 +69,14 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
   const [adding,       setAdding]       = useState(null);
   const [removing,     setRemoving]     = useState(null);
   const [added,        setAdded]        = useState(new Map()); // exerciseId → itemId
+  const [pendingEx,    setPendingEx]    = useState(null); // exercise awaiting config
 
   // Superset mode state
-  const [supersetMode, setSupersetMode] = useState(false);
-  const [ssSelected,   setSsSelected]   = useState(new Set()); // selected exercise ids
-  const [ssAdding,     setSsAdding]     = useState(false);
-  const [supersetAdded, setSupersetAdded] = useState(false);
+  const [supersetMode,    setSupersetMode]    = useState(false);
+  const [ssSelected,      setSsSelected]      = useState(new Set()); // selected exercise ids
+  const [ssAdding,        setSsAdding]        = useState(false);
+  const [supersetAdded,   setSupersetAdded]   = useState(false);
+  const [ssConfigExs,     setSsConfigExs]     = useState(null); // exercises pending config
 
   // UI state
   const [detailEx,     setDetailEx]     = useState(null);
@@ -122,14 +126,20 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
   });
 
   // ── Normal mode handlers ───────────────────────────────────
-  async function handleAdd(exercise) {
+  function handleAdd(exercise) {
     if (adding || added.has(exercise.id)) return;
-    setAdding(exercise.id);
-    const res  = await addItem(workoutId, exercise.id);
+    setPendingEx(exercise);
+  }
+
+  async function handleExerciseConfirm(config) {
+    if (!pendingEx || adding) return;
+    setAdding(pendingEx.id);
+    const res  = await addItem(workoutId, pendingEx.id, config);
     const json = await res.json();
     setAdding(null);
+    setPendingEx(null);
     if (json.success) {
-      setAdded(prev => new Map([...prev, [exercise.id, json.data.id]]));
+      setAdded(prev => new Map([...prev, [pendingEx.id, json.data.id]]));
       onAdd(json.data);
     }
   }
@@ -148,11 +158,20 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
   }
 
   // ── Superset mode handler ──────────────────────────────────
-  async function handleAddAsSuperset() {
-    if (ssSelected.size < 2 || ssAdding) return;
+  function handleAddAsSuperset() {
+    if (ssSelected.size < 2) return;
+    const selectedExercises = [...ssSelected]
+      .map(id => allExercises.find(e => e.id === id))
+      .filter(Boolean);
+    setSsConfigExs(selectedExercises);
+  }
+
+  async function handleSupersetConfirm(configs, rest_secs) {
+    if (ssAdding) return;
     setSsAdding(true);
-    await onAddSuperset?.([...ssSelected]);
+    await onAddSuperset?.([...ssSelected], configs, rest_secs);
     setSsAdding(false);
+    setSsConfigExs(null);
     setSsSelected(new Set());
     setSupersetMode(false);
     setSupersetAdded(true);
@@ -185,6 +204,20 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
     <div className={styles.overlay}>
       {detailEx    && <ExerciseDetail ex={detailEx} onClose={() => setDetailEx(null)} />}
       {showConfirm && <ConfirmDiscard />}
+      {ssConfigExs && (
+        <SupersetConfigSheet
+          exercises={ssConfigExs}
+          onConfirm={handleSupersetConfirm}
+          onClose={() => setSsConfigExs(null)}
+        />
+      )}
+      {pendingEx && (
+        <ExerciseConfigSheet
+          exercise={pendingEx}
+          onConfirm={handleExerciseConfirm}
+          onClose={() => setPendingEx(null)}
+        />
+      )}
 
       {/* ── Top bar ─────────────────────────────────────── */}
       <div className={styles.topBar}>

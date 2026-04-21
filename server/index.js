@@ -9,6 +9,7 @@ import exercisesRouter from './routes/exercises.js';
 import workoutsRouter  from './routes/workouts.js';
 import routinesRouter  from './routes/routines.js';
 import authRouter      from './routes/auth.js';
+import progressRouter  from './routes/progress.js';
 
 dotenv.config();
 
@@ -27,6 +28,7 @@ app.use('/api/auth',      authRouter);
 app.use('/api/exercises', exercisesRouter);
 app.use('/api/workouts',  workoutsRouter);
 app.use('/api/routines',  routinesRouter);
+app.use('/api/progress',  progressRouter);
 
 // Health-check — useful for docker / CI
 app.get('/api/health', (_req, res) => {

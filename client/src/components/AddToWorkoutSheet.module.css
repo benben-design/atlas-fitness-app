@@ -259,6 +259,42 @@
   line-height: 1;
 }
 
+/* ── Reps / RIR toggle ──────────────────────────────────────── */
+.repModeRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.repModeBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  line-height: 1;
+  transition: color var(--transition-fast);
+  opacity: 0.45;
+}
+
+.repModeBtnActive {
+  color: var(--color-accent);
+  opacity: 1;
+}
+
+.repModeSep {
+  font-size: 12px;
+  color: var(--color-border);
+  line-height: 1;
+  user-select: none;
+}
+
 /* ── Weight input ───────────────────────────────────────────── */
 .weightRow {
   display: flex;

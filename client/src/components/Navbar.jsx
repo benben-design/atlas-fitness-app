@@ -39,6 +39,15 @@ function IconWorkouts({ active }) {
   );
 }
 
+function IconProgress({ active }) {
+  const c = active ? 'var(--color-accent)' : 'var(--color-text-muted)';
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+    </svg>
+  );
+}
+
 // ─────────────────────────────────────────────────────────────
 // Navbar
 // ─────────────────────────────────────────────────────────────
@@ -78,6 +87,9 @@ export default function Navbar() {
             <button className={styles.historyBtn} onClick={() => navigate('/history')}>
               History
             </button>
+            <button className={styles.historyBtn} onClick={() => navigate('/progress')}>
+              Progress
+            </button>
             <button className={styles.signOutBtn} onClick={signOut}>Sign out</button>
           </div>
         )}
@@ -116,6 +128,14 @@ export default function Navbar() {
           >
             <IconHistory active={at('/history')} />
             <span className={styles.tabLabel}>History</span>
+          </button>
+
+          <button
+            className={`${styles.tabBtn} ${at('/progress') ? styles.tabBtnActive : ''}`}
+            onClick={() => navigate('/progress')}
+          >
+            <IconProgress active={at('/progress')} />
+            <span className={styles.tabLabel}>Progress</span>
           </button>
         </nav>
       )}

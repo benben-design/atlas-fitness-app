@@ -238,6 +238,7 @@ router.get('/:id', async (req, res) => {
          i.position,
          i.sets,
          i.reps,
+         i.rir,
          i.weight_kg,
          i.rest_secs,
          i.notes,
@@ -385,6 +386,7 @@ router.post('/:id/items', async (req, res) => {
     exercise_id,
     sets      = 3,
     reps      = 10,
+    rir       = null,
     weight_kg = null,
     rest_secs = 60,
     notes     = null,
@@ -406,14 +408,14 @@ router.post('/:id/items', async (req, res) => {
 
     const { rows: [item] } = await pool.query(
       `INSERT INTO user_workout_items
-         (workout_id, exercise_id, position, sets, reps, weight_kg, rest_secs, notes)
+         (workout_id, exercise_id, position, sets, reps, rir, weight_kg, rest_secs, notes)
        VALUES (
          $1, $2,
          (SELECT COALESCE(MAX(position), -1) + 1 FROM user_workout_items WHERE workout_id = $1),
-         $3, $4, $5, $6, $7
+         $3, $4, $5, $6, $7, $8
        )
-       RETURNING id, exercise_id, position, sets, reps, weight_kg, rest_secs, notes`,
-      [id, exercise_id, sets, reps, weight_kg, rest_secs, notes],
+       RETURNING id, exercise_id, position, sets, reps, rir, weight_kg, rest_secs, notes`,
+      [id, exercise_id, sets, reps, rir, weight_kg, rest_secs, notes],
     );
 
     // Touch updated_at on the parent workout
@@ -426,7 +428,7 @@ router.post('/:id/items', async (req, res) => {
     const { rows: [enriched] } = await pool.query(
       `SELECT
          i.id, i.exercise_id, e.exercise_name, e.muscle_group, e.equipment,
-         i.position, i.sets, i.reps, i.weight_kg, i.rest_secs, i.notes
+         i.position, i.sets, i.reps, i.rir, i.weight_kg, i.rest_secs, i.notes
        FROM user_workout_items i
        JOIN exercises e ON e.id = i.exercise_id
        WHERE i.id = $1`,
@@ -446,7 +448,7 @@ router.post('/:id/items', async (req, res) => {
 
 router.put('/:id/items/:itemId', async (req, res) => {
   const { id, itemId } = req.params;
-  const { sets, reps, weight_kg, rest_secs, notes, superset_group_id } = req.body;
+  const { sets, reps, rir, weight_kg, rest_secs, notes, superset_group_id } = req.body;
 
   // superset_group_id is only updated when the key is explicitly present in the
   // request body — this lets callers send null to unassign without accidentally
@@ -459,18 +461,19 @@ router.put('/:id/items/:itemId', async (req, res) => {
       `UPDATE user_workout_items AS i
           SET sets              = COALESCE($3, i.sets),
               reps              = COALESCE($4, i.reps),
-              weight_kg         = $5,
-              rest_secs         = COALESCE($6, i.rest_secs),
-              notes             = $7,
-              superset_group_id = CASE WHEN $8 THEN $9::integer ELSE i.superset_group_id END
+              rir               = $5,
+              weight_kg         = $6,
+              rest_secs         = COALESCE($7, i.rest_secs),
+              notes             = $8,
+              superset_group_id = CASE WHEN $9 THEN $10::integer ELSE i.superset_group_id END
          FROM user_workouts w
         WHERE i.id = $1
           AND i.workout_id = w.id
           AND w.id = $2
-          AND w.user_id = $10
-        RETURNING i.id, i.exercise_id, i.position, i.sets, i.reps,
+          AND w.user_id = $11
+        RETURNING i.id, i.exercise_id, i.position, i.sets, i.reps, i.rir,
                   i.weight_kg, i.rest_secs, i.notes, i.superset_group_id`,
-      [itemId, id, sets ?? null, reps ?? null, weight_kg ?? null,
+      [itemId, id, sets ?? null, reps ?? null, rir ?? null, weight_kg ?? null,
        rest_secs ?? null, notes ?? null,
        updateSuperset, superset_group_id ?? null,
        req.user.id],

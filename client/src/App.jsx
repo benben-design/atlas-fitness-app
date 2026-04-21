@@ -9,6 +9,7 @@ import WorkoutHistory     from './pages/WorkoutHistory.jsx';
 import MyWorkoutsPage     from './pages/MyWorkoutsPage.jsx';
 import WorkoutDetailPage   from './pages/WorkoutDetailPage.jsx';
 import ActiveWorkoutPage  from './pages/ActiveWorkoutPage.jsx';
+import ProgressPage        from './pages/ProgressPage.jsx';
 import { useAuth }        from './hooks/useAuth.jsx';
 import styles             from './App.module.css';
 
@@ -80,8 +81,8 @@ function PublicRoute({ children }) {
 // App layout — Navbar + page content (for authenticated pages)
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Tab order matches the bottom bar: My Workouts | Home | History
-const TAB_ROUTES = ['/workouts', '/', '/history'];
+// Tab order matches the bottom bar: My Workouts | Home | History | Progress
+const TAB_ROUTES = ['/workouts', '/', '/history', '/progress'];
 
 function AppLayout({ children }) {
   const navigate    = useNavigate();
@@ -160,6 +161,12 @@ export default function App() {
       <Route path="/workouts/:id" element={
         <ProtectedRoute>
           <AppLayout><WorkoutDetailPage /></AppLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/progress" element={
+        <ProtectedRoute>
+          <AppLayout><ProgressPage /></AppLayout>
         </ProtectedRoute>
       } />
 
