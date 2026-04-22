@@ -16,3 +16,5 @@ export const updateExerciseTarget = (id, weight) => authFetch(`/api/progress/goa
 export const deleteExerciseTarget = (id)         => authFetch(`/api/progress/goals/exercise/${id}`, {
   method: 'DELETE',
 });
+export const fetchVolume          = ()           => authFetch('/api/progress/volume');
+export const fetchHeatmap         = ()           => authFetch('/api/progress/heatmap');

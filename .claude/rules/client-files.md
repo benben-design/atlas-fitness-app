@@ -16,8 +16,10 @@ Every file that matters — what it owns and when to touch it.
 | `client/src/pages/AuthPage.jsx` | `/signin`, `/signup` | Sign in / sign up form with tab toggle |
 | `client/src/pages/HomePage.jsx` | `/` | 3D model + exercise panel — the main interaction screen |
 | `client/src/pages/WorkoutHistory.jsx` | `/history` | Last 30 sessions with expandable sets table |
-| `client/src/pages/MyWorkoutsPage.jsx` | `/my-workouts` | Saved routine list + create modal + templates |
-| `client/src/pages/WorkoutDetailPage.jsx` | `/my-workouts/:id` | Routine detail — drag-to-reorder items, inline set editor |
+| `client/src/pages/MyWorkoutsPage.jsx` | `/workouts` | Saved routine list + create modal + templates |
+| `client/src/pages/WorkoutDetailPage.jsx` | `/workouts/:id` | Routine detail — drag-to-reorder items, inline set editor, superset config |
+| `client/src/pages/ActiveWorkoutPage.jsx` | `/workout/active` | Full-screen live workout logger — no Navbar, outside AppLayout |
+| `client/src/pages/ProgressPage.jsx` | `/progress` | Stats strip, frequency chart, strength tracker, volume chart, heatmap |
 
 ## Components
 
@@ -29,6 +31,8 @@ Every file that matters — what it owns and when to touch it.
 | `client/src/components/ExercisePanel.jsx` | Right-side drawer (desktop) / bottom sheet (≤600px) showing exercises for selected muscle |
 | `client/src/components/ExercisePicker.jsx` | Full-screen exercise browser used when adding exercises to a routine |
 | `client/src/components/AddToWorkoutSheet.jsx` | Bottom sheet for adding an exercise to a saved routine; drag-to-dismiss |
+| `client/src/components/ExerciseConfigSheet.jsx` | Bottom sheet for editing sets/reps/weight/rest/RIR/notes on a routine item |
+| `client/src/components/SupersetConfigSheet.jsx` | Bottom sheet for configuring a superset group's rest time |
 
 ## Hooks
 
@@ -46,6 +50,7 @@ Every file that matters — what it owns and when to touch it.
 | `client/src/lib/api.js` | `authFetch` — adds `Authorization` header, uses `VITE_API_URL` |
 | `client/src/api/exercises.js` | Public exercise fetches (no auth, relative `/api` path) |
 | `client/src/api/routines.js` | All routines CRUD — wraps `authFetch` |
+| `client/src/api/progress.js` | All progress API calls — wraps `authFetch` |
 
 ## Styles
 

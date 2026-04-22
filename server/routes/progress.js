@@ -1,7 +1,7 @@
 // server/routes/progress.js
 import { Router } from 'express';
 import pool       from '../db/pool.js';
-import requireAuth from '../middleware/auth.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -240,6 +240,55 @@ router.delete('/goals/exercise/:exerciseId', async (req, res) => {
       [userId, exerciseId]
     );
     res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false, error: 'Server error' });
+  }
+});
+
+// ── GET /api/progress/volume ─────────────────────────────────
+// Weekly training volume (weight_kg × reps per set, summed) for last 16 weeks
+router.get('/volume', async (req, res) => {
+  const userId = req.user.id;
+  try {
+    const result = await pool.query(`
+      SELECT
+        DATE_TRUNC('week', wses.started_at)::date           AS week_start,
+        ROUND(SUM(COALESCE(ws.weight_kg, 0) * ws.reps)::numeric, 0)::int AS total_volume
+      FROM workout_sets ws
+      JOIN workout_sessions wses ON wses.id = ws.session_id
+      WHERE ws.user_id      = $1
+        AND wses.finished_at IS NOT NULL
+        AND wses.started_at  >= NOW() - INTERVAL '16 weeks'
+      GROUP BY week_start
+      ORDER BY week_start
+    `, [userId]);
+
+    res.json({ success: true, data: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false, error: 'Server error' });
+  }
+});
+
+// ── GET /api/progress/heatmap ────────────────────────────────
+// Daily finished-session count for the last 13 weeks
+router.get('/heatmap', async (req, res) => {
+  const userId = req.user.id;
+  try {
+    const result = await pool.query(`
+      SELECT
+        wses.started_at::date AS workout_date,
+        COUNT(*)::int         AS session_count
+      FROM workout_sessions wses
+      WHERE wses.user_id      = $1
+        AND wses.finished_at  IS NOT NULL
+        AND wses.started_at   >= NOW() - INTERVAL '13 weeks'
+      GROUP BY workout_date
+      ORDER BY workout_date
+    `, [userId]);
+
+    res.json({ success: true, data: result.rows });
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, error: 'Server error' });

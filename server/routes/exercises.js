@@ -37,7 +37,14 @@ router.get('/:muscle', async (req, res) => {
       `SELECT *
          FROM exercises
         WHERE LOWER(muscle_group) = $1
-        ORDER BY difficulty, exercise_name`,
+        ORDER BY
+          CASE difficulty
+            WHEN 'beginner'     THEN 1
+            WHEN 'intermediate' THEN 2
+            WHEN 'advanced'     THEN 3
+            ELSE 4
+          END,
+          exercise_name`,
       [muscle]
     );
 

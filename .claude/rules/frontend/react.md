@@ -5,9 +5,10 @@
 React Router v6. All routes are in `App.jsx`:
 
 - `/signin`, `/signup` — `PublicRoute` (redirects to `/` if already signed in)
-- `/` (`HomePage`), `/history` (`WorkoutHistory`) — `ProtectedRoute` (redirects to `/signin` if not signed in)
+- `/`, `/history`, `/workouts`, `/workouts/:id`, `/progress` — `ProtectedRoute` inside `AppLayout` (Navbar + swipe handler)
+- `/workout/active` — `ProtectedRoute` but **no** `AppLayout` (full-screen, Navbar hidden)
 
-Authenticated routes render inside `AppLayout` which wraps content with `<Navbar />`.
+`AppLayout` handles left/right swipe navigation between the four tab pages in order: `/workouts` → `/` → `/history` → `/progress`. Touches starting on `<canvas>` are ignored.
 
 ## Component Tree
 
@@ -15,14 +16,21 @@ Authenticated routes render inside `AppLayout` which wraps content with `<Navbar
 main.jsx
 └── AuthProvider (useAuth.jsx)
     └── App.jsx (React Router)
-        ├── AuthPage.jsx          (public routes)
-        └── AppLayout
-            ├── Navbar.jsx
-            └── HomePage.jsx
-                ├── MuscleModel.jsx
-                ├── ExercisePanel.jsx
-                └── MusclePreview.jsx
-            └── WorkoutHistory.jsx
+        ├── AuthPage.jsx              (public routes)
+        ├── ActiveWorkoutPage.jsx     (protected, no AppLayout)
+        └── AppLayout (Navbar + swipe)
+            ├── HomePage.jsx
+            │   ├── MuscleModel.jsx
+            │   ├── ExercisePanel.jsx
+            │   │   └── AddToWorkoutSheet.jsx
+            │   └── MusclePreview.jsx
+            ├── WorkoutHistory.jsx
+            ├── MyWorkoutsPage.jsx
+            ├── WorkoutDetailPage.jsx
+            │   ├── ExercisePicker.jsx
+            │   ├── ExerciseConfigSheet.jsx
+            │   └── SupersetConfigSheet.jsx
+            └── ProgressPage.jsx
 ```
 
 ## State Ownership

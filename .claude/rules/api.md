@@ -59,8 +59,25 @@ History response: `{ success, data: [{ session_id, started_at, finished_at, sets
 
 Template IDs: `'push'`, `'pull'`, `'legs'`, `'full-body'`
 
+## Progress — `/api/progress`  (auth required)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/api/progress/stats` | — | `{ weekly, thisWeek, totalSessions, streak }` |
+| GET | `/api/progress/exercises` | — | All exercises the user has ever logged |
+| GET | `/api/progress/strength/:exerciseId` | — | `{ history: [{ date, max_weight_kg, total_reps, set_count }], pr }` |
+| GET | `/api/progress/goals` | — | `{ sessionsPerWeek, exerciseTargets: [{ exercise_id, target_weight_kg }] }` |
+| PUT | `/api/progress/goals` | `{ sessions_per_week }` | `{ success: true }` |
+| PUT | `/api/progress/goals/exercise/:exerciseId` | `{ target_weight_kg }` | `{ success: true }` |
+| DELETE | `/api/progress/goals/exercise/:exerciseId` | — | `{ success: true }` |
+| GET | `/api/progress/volume` | — | Weekly `total_volume` (weight × reps) for last 16 weeks |
+| GET | `/api/progress/heatmap` | — | Daily session counts for last 13 weeks |
+
+`stats.weekly` shape: `[{ week_start: 'YYYY-MM-DD', session_count: number }]`
+
 ## Client-side API helpers
 
 - **`client/src/lib/api.js`** — `authFetch(path, options)`: attaches `Authorization: Bearer <token>`, uses `VITE_API_URL` (absolute). Use for all auth-required calls.
 - **`client/src/api/exercises.js`** — raw fetch for exercise endpoints (no auth, uses Vite proxy `/api/*`).
 - **`client/src/api/routines.js`** — all routines CRUD calls, wraps `authFetch`.
+- **`client/src/api/progress.js`** — all progress API calls, wraps `authFetch`.
