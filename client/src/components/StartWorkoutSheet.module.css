@@ -1,0 +1,304 @@
+/* client/src/components/StartWorkoutSheet.module.css */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  animation: fadeIn 200ms ease;
+}
+
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 201;
+  background: var(--color-surface);
+  border-radius: 20px 20px 0 0;
+  border-top: 1px solid var(--color-border);
+  padding: 12px 20px 32px;
+  padding-bottom: calc(32px + var(--safe-bottom));
+  max-height: 88vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: slideUp 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.handle {
+  width: 36px;
+  height: 4px;
+  background: var(--color-border);
+  border-radius: 2px;
+  margin: 0 auto 8px;
+  flex-shrink: 0;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  color: var(--color-text);
+  margin-bottom: 4px;
+  flex-shrink: 0;
+}
+
+/* ── Continue last workout ─────────────────────────────────── */
+
+.continueBtn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 18px;
+  background: rgba(232, 255, 71, 0.08);
+  border: 1px solid rgba(232, 255, 71, 0.3);
+  border-radius: var(--radius-md);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  text-align: left;
+  flex-shrink: 0;
+}
+
+.continueBtn:hover {
+  background: rgba(232, 255, 71, 0.14);
+  border-color: rgba(232, 255, 71, 0.5);
+  box-shadow: 0 0 20px rgba(232, 255, 71, 0.12);
+}
+
+.continueBtn:active {
+  background: rgba(232, 255, 71, 0.2);
+}
+
+.continueDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 8px rgba(232, 255, 71, 0.8);
+  flex-shrink: 0;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.continueBtn .arrow {
+  margin-left: auto;
+  opacity: 0.7;
+}
+
+/* ── Empty workout ─────────────────────────────────────────── */
+
+.emptyBtn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+  text-align: left;
+  flex-shrink: 0;
+}
+
+.emptyBtn:hover {
+  border-color: rgba(232, 255, 71, 0.25);
+  background: rgba(28, 28, 40, 0.8);
+}
+
+.emptyBtn:active {
+  background: rgba(232, 255, 71, 0.05);
+}
+
+.emptyIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: rgba(232, 255, 71, 0.1);
+  border: 1px solid rgba(232, 255, 71, 0.2);
+  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.emptyText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.emptyLabel {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: var(--color-text);
+}
+
+.emptyHint {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* ── Divider ───────────────────────────────────────────────── */
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.divider span {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* ── Routines list ─────────────────────────────────────────── */
+
+.routineList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.routineCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
+  text-align: left;
+  min-height: 60px;
+}
+
+.routineCard:hover:not(:disabled) {
+  border-color: rgba(232, 255, 71, 0.25);
+  background: rgba(28, 28, 40, 0.8);
+}
+
+.routineCard:active:not(:disabled) {
+  transform: scale(0.98);
+  background: rgba(232, 255, 71, 0.05);
+}
+
+.routineCard:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.routineInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.routineName {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.routineMeta {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.routineArrow {
+  color: var(--color-text-muted);
+  font-size: 18px;
+  flex-shrink: 0;
+  transition: color var(--transition-fast), transform var(--transition-fast);
+}
+
+.routineCard:hover:not(:disabled) .routineArrow {
+  color: var(--color-accent);
+  transform: translateX(3px);
+}
+
+.empty {
+  font-size: 0.88rem;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 20px 0;
+}
+
+/* ── Skeleton loaders ──────────────────────────────────────── */
+
+.skeletonCard {
+  height: 60px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--color-surface-2) 25%, rgba(42,42,61,0.6) 50%, var(--color-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+/* ── Spinner ───────────────────────────────────────────────── */
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 600ms linear infinite;
+  flex-shrink: 0;
+}
+
+/* ── Keyframes ─────────────────────────────────────────────── */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(232,255,71,0.8); }
+  50%       { opacity: 0.5; box-shadow: 0 0 4px rgba(232,255,71,0.3); }
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

@@ -164,7 +164,8 @@
   text-transform: uppercase;
   color: var(--color-text-muted);
   cursor: pointer;
-  padding: 6px 2px;
+  padding: 0 2px;
+  min-height: 44px;
   margin-left: auto;
   transition: color var(--transition-fast);
 }

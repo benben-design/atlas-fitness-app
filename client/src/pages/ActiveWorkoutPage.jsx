@@ -1,7 +1,8 @@
 // client/src/pages/ActiveWorkoutPage.jsx
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useWorkout } from '../hooks/useWorkout.js';
+import { useWorkout }    from '../hooks/useWorkout.js';
+import QuickLogPicker    from '../components/QuickLogPicker.jsx';
 import styles from './ActiveWorkoutPage.module.css';
 
 // ─────────────────────────────────────────────────────────────
@@ -142,16 +143,28 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
 // ActiveWorkoutPage
 // ─────────────────────────────────────────────────────────────
 
+const ROUTINE_KEY = 'fitcore_active_routine';
+
 export default function ActiveWorkoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const routine  = location.state?.routine ?? null;
+
+  // Prefer location.state (fresh nav), fall back to sessionStorage (page refresh / continue)
+  const routine = location.state?.routine ?? (() => {
+    try {
+      const stored = sessionStorage.getItem(ROUTINE_KEY);
+      return stored ? JSON.parse(stored) : null;
+    } catch { return null; }
+  })();
 
   const { activeSession, loggedSets, isLogging, logSet, finishSession, discardSession, deleteSet } = useWorkout();
 
-  const [openId,     setOpenId]     = useState(routine?.items?.[0]?.exercise_id ?? null);
-  const [restTimers, setRestTimers] = useState({});
-  const [exitSheet,  setExitSheet]  = useState(false);
+  const [openId,      setOpenId]      = useState(routine?.items?.[0]?.exercise_id ?? null);
+  const [restTimers,  setRestTimers]  = useState({});
+  const [exitSheet,   setExitSheet]   = useState(false);
+  const [pickerOpen,  setPickerOpen]  = useState(false);
+  // Quick workout: exercises added on-the-fly (empty routine only)
+  const [quickItems,  setQuickItems]  = useState([]);
 
   // ── Workout elapsed timer ────────────────────────────────────
   const [elapsed, setElapsed] = useState(0);
@@ -197,6 +210,24 @@ export default function ActiveWorkoutPage() {
     return result;
   }
 
+  function handlePickExercise(exercise) {
+    // Prevent duplicates
+    if (quickItems.some(i => i.exercise_id === exercise.id)) return;
+    const newItem = {
+      id:            exercise.id,
+      exercise_id:   exercise.id,
+      exercise_name: exercise.exercise_name,
+      muscle_group:  exercise.muscle_group,
+      sets:          3,
+      reps:          10,
+      weight_kg:     null,
+      rest_secs:     60,
+    };
+    setQuickItems(prev => [...prev, newItem]);
+    setOpenId(exercise.id);
+    setPickerOpen(false);
+  }
+
   function handleSkipRest(exerciseId) {
     setRestTimers(prev => ({ ...prev, [exerciseId]: 0 }));
   }
@@ -211,11 +242,15 @@ export default function ActiveWorkoutPage() {
 
   async function handleFinish() {
     const { error } = await finishSession();
-    if (!error) navigate('/history');
+    if (!error) {
+      sessionStorage.removeItem(ROUTINE_KEY);
+      navigate('/history');
+    }
   }
 
   async function handleDiscard() {
     await discardSession();
+    sessionStorage.removeItem(ROUTINE_KEY);
     navigate('/workouts');
   }
 
@@ -230,8 +265,8 @@ export default function ActiveWorkoutPage() {
       <div className={styles.page}>
         <div className={styles.noRoutine}>
           <p className={styles.noRoutineTitle}>No workout selected</p>
-          <p className={styles.noRoutineHint}>Go to My Workouts and tap START WORKOUT.</p>
-          <button className={styles.goBackBtn} onClick={() => navigate('/workouts')}>My Workouts →</button>
+          <p className={styles.noRoutineHint}>Go back to Home and tap START WORKOUT.</p>
+          <button className={styles.goBackBtn} onClick={() => navigate('/')}>← Back to Home</button>
         </div>
       </div>
     );
@@ -256,13 +291,51 @@ export default function ActiveWorkoutPage() {
           <span className={styles.routineName}>{routine.name.toUpperCase()}</span>
           <span className={styles.timer}>{formatTime(elapsed)}</span>
         </div>
-        <button className={styles.finishBtn} onClick={handleFinish} disabled={isLogging || totalSets === 0}>
+        <button className={styles.finishBtn} onClick={handleFinish} disabled={isLogging || (totalSets === 0 && routine.items.length > 0)}>
           FINISH
         </button>
       </header>
 
       {/* ── Exercise list ─────────────────────────────────────── */}
       <div className={styles.body}>
+        {routine.items.length === 0 && (
+          <>
+            {/* ── Quick workout exercise blocks ────────────────── */}
+            {quickItems.map((item, idx) => (
+              <ExerciseBlock
+                key={item.exercise_id}
+                item={{
+                  ...item,
+                  _open:     openId === item.exercise_id,
+                  _hasNext:  idx < quickItems.length - 1,
+                  _onToggle: () => setOpenId(prev => prev === item.exercise_id ? null : item.exercise_id),
+                }}
+                loggedSets={loggedSets}
+                isLogging={isLogging}
+                onLog={handleLog}
+                onDeleteSet={deleteSet}
+                restRemaining={restTimers[item.exercise_id] ?? 0}
+                onSkipRest={() => handleSkipRest(item.exercise_id)}
+                onNextExercise={() => {
+                  if (idx < quickItems.length - 1) setOpenId(quickItems[idx + 1].exercise_id);
+                }}
+              />
+            ))}
+
+            {/* ── Add exercise button ──────────────────────────── */}
+            <div className={styles.emptyWorkout}>
+              <button className={styles.logExerciseBtn} onClick={() => setPickerOpen(true)}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                ADD EXERCISE
+              </button>
+              {quickItems.length === 0 && (
+                <p className={styles.emptyWorkoutHint}>Tap ADD EXERCISE to start your workout</p>
+              )}
+            </div>
+          </>
+        )}
         {routine.items.map((item, idx) => (
           <ExerciseBlock
             key={item.id}
@@ -288,6 +361,15 @@ export default function ActiveWorkoutPage() {
 
       </div>
 
+      {/* ── Quick log picker (empty workout mode) ─────────────── */}
+      {pickerOpen && (
+        <QuickLogPicker
+          pickedIds={new Set(quickItems.map(i => i.exercise_id))}
+          onPick={handlePickExercise}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
+
       {/* ── Exit confirmation sheet ────────────────────────────── */}
       {exitSheet && (
         <>
@@ -302,7 +384,7 @@ export default function ActiveWorkoutPage() {
             </p>
 
             <div className={styles.sheetActions}>
-              <button className={styles.sheetSaveBtn} onClick={() => navigate('/workouts')}>
+              <button className={styles.sheetSaveBtn} onClick={() => navigate('/')}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
                   <polyline points="17 21 17 13 7 13 7 21"/>

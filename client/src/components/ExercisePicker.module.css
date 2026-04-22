@@ -233,6 +233,22 @@
 
 .addBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
+/* ── Added indicator (Quick Workout picker) ─────────────────── */
+.addedBtn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(46, 204, 113, 0.5);
+  background: rgba(46, 204, 113, 0.1);
+  color: var(--color-success);
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  pointer-events: none;
+}
+
 /* ── Remove button (shown after adding) ─────────────────────── */
 .removeBtn {
   flex-shrink: 0;

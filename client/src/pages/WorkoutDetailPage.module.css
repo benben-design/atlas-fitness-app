@@ -18,8 +18,11 @@
   text-transform: uppercase;
   color: var(--color-text-muted);
   cursor: pointer;
-  padding: 0;
-  margin-bottom: 32px;
+  padding: 8px 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 24px;
   transition: color var(--transition-fast);
 }
 
@@ -162,8 +165,8 @@
   border: 1px solid transparent;
   color: var(--color-text-muted);
   font-size: 12px;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: 4px;
   cursor: pointer;
   display: grid;
@@ -331,7 +334,8 @@
   background: none;
   border: none;
   cursor: pointer;
-  padding: 2px 6px;
+  padding: 6px 8px;
+  min-height: 36px;
   border-radius: 4px;
   transition: color var(--transition-fast), background var(--transition-fast);
 }
@@ -366,8 +370,8 @@
   background: none;
   border: 1px solid transparent;
   border-radius: 4px;
-  padding: 2px 8px;
-  height: 24px;
+  padding: 6px 8px;
+  min-height: 36px;
   cursor: pointer;
   transition: border-color var(--transition-fast), color var(--transition-fast);
 }
@@ -543,11 +547,12 @@
 
   /* Editor grid already collapses to 2-col at 480px — keep it */
 
-  /* Larger delete button hit area on touch */
   .deleteBtn {
-    width: 36px;
-    height: 36px;
     font-size: 14px;
+  }
+
+  .editorInput {
+    height: 44px;
   }
 
   /* Add Exercise button — bigger touch target */

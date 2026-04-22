@@ -35,10 +35,11 @@ function Stepper({ value, onChange, min = 1, max = 99, step = 1, suffix = '' }) 
 
 // ── Main component ─────────────────────────────────────────────
 // Props:
-//   exercise   — exercise object (exercise_name, …)
+//   exercise      — exercise object (exercise_name, …)
 //   onConfirm(config) — called with { sets, reps, weight_kg?, rest_secs }
-//   onClose    — called on dismiss
-export default function ExerciseConfigSheet({ exercise, onConfirm, onClose }) {
+//   onClose       — called on dismiss
+//   confirmLabel  — text on the confirm button (default: 'Add to Workout')
+export default function ExerciseConfigSheet({ exercise, onConfirm, onClose, confirmLabel = 'Add to Workout' }) {
   const [config,   setConfig]   = useState({ ...DEFAULT_CONFIG });
   const [repMode,  setRepMode]  = useState('reps'); // 'reps' | 'rir'
   const [busy,     setBusy]     = useState(false);
@@ -188,7 +189,7 @@ export default function ExerciseConfigSheet({ exercise, onConfirm, onClose }) {
             onClick={handleConfirm}
             disabled={busy}
           >
-            {busy ? <span className={styles.spinner} /> : 'Add to Workout'}
+            {busy ? <span className={styles.spinner} /> : confirmLabel}
           </button>
         </div>
       </div>

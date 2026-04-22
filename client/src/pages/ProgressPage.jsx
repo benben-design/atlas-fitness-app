@@ -249,6 +249,23 @@ function InlineEdit({ value, onSave, min = 1, max = 99 }) {
   );
 }
 
+// ── Insight badge ─────────────────────────────────────────────
+
+function InsightBadge({ text, positive }) {
+  const cls = positive === true
+    ? styles.insightPositive
+    : positive === false
+    ? styles.insightNegative
+    : styles.insightNeutral;
+  return (
+    <div className={`${styles.insightBadge} ${cls}`}>
+      {positive === true  && <span className={styles.insightArrow}>↑</span>}
+      {positive === false && <span className={styles.insightArrow}>↓</span>}
+      {text}
+    </div>
+  );
+}
+
 // ── Section header ────────────────────────────────────────────
 
 function SectionHeader({ label }) {
@@ -432,6 +449,51 @@ export default function ProgressPage() {
     );
   }, [pr]);
 
+  // ── Smart insights ────────────────────────────────────────────
+
+  const freqInsight = useMemo(() => {
+    if (weeklyGrid.every(r => r.value === 0)) return null;
+    const total = weeklyGrid.reduce((s, r) => s + r.value, 0);
+    const avg   = total / weeklyGrid.length;
+    const avgStr = Number.isInteger(Math.round(avg * 10) / 10)
+      ? String(Math.round(avg))
+      : (Math.round(avg * 10) / 10).toFixed(1);
+    return { text: `Avg ${avgStr} sessions/week`, positive: avg >= spw ? true : null };
+  }, [weeklyGrid, spw]);
+
+  const strengthInsight = useMemo(() => {
+    if (filteredStrength.length < 2) return null;
+    const first = filteredStrength[0].weight;
+    const last  = filteredStrength[filteredStrength.length - 1].weight;
+    const diff  = Math.round((last - first) * 10) / 10;
+    const label = strengthRange === '30d' ? '30 days' : strengthRange === '90d' ? '90 days' : 'all time';
+    if (diff === 0) return { text: `No change in ${label}`, positive: null };
+    const sign = diff > 0 ? '+' : '';
+    return { text: `${sign}${diff} kg in ${label}`, positive: diff > 0 };
+  }, [filteredStrength, strengthRange]);
+
+  const volumeInsight = useMemo(() => {
+    if (volumeGrid.every(r => r.value === 0)) return null;
+    const last = volumeGrid[volumeGrid.length - 1]?.value ?? 0;
+    const prev = volumeGrid[volumeGrid.length - 2]?.value ?? 0;
+    if (prev === 0) return { text: 'First week of data', positive: null };
+    const pct = Math.round(((last - prev) / prev) * 100);
+    if (Math.abs(pct) < 2) return { text: 'Volume consistent week-over-week', positive: null };
+    return {
+      text: `Volume ${pct > 0 ? 'up' : 'down'} ${Math.abs(pct)}% vs last week`,
+      positive: pct > 0 ? true : null,
+    };
+  }, [volumeGrid]);
+
+  const consistencyInsight = useMemo(() => {
+    if (heatmap.length === 0) return null;
+    const met = thisWeek >= spw;
+    return {
+      text: met ? `Goal hit — ${thisWeek}/${spw} this week` : `${thisWeek}/${spw} sessions this week`,
+      positive: met ? true : null,
+    };
+  }, [heatmap, thisWeek, spw]);
+
   // ── Render ────────────────────────────────────────────────────
 
   if (loadStats) {
@@ -485,8 +547,12 @@ export default function ProgressPage() {
       <SectionHeader label="Weekly Frequency" />
 
       <div className={styles.chartCard} style={{ animationDelay: '160ms' }}>
+        {freqInsight && <InsightBadge {...freqInsight} />}
         {weeklyGrid.length === 0 ? (
-          <p className={styles.emptyHint}>No sessions logged yet</p>
+          <div className={styles.emptyChart}>
+            <p className={styles.emptyChartTitle}>Your consistency chart starts here</p>
+            <span className={styles.emptyChartHint}>Complete a workout to see your weekly frequency</span>
+          </div>
         ) : (
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={weeklyGrid} barSize={18} margin={{ top: 8, right: 4, left: -28, bottom: 0 }}>
@@ -529,7 +595,10 @@ export default function ProgressPage() {
 
       <div className={styles.chartCard} style={{ animationDelay: '220ms' }}>
         {exercises.length === 0 ? (
-          <p className={styles.emptyHint}>Log workouts to track strength progress</p>
+          <div className={styles.emptyChart}>
+            <p className={styles.emptyChartTitle}>Your strength journey starts here</p>
+            <span className={styles.emptyChartHint}>Log a workout to start tracking your lifts</span>
+          </div>
         ) : (
           <>
             <div className={styles.chartControls}>
@@ -571,13 +640,14 @@ export default function ProgressPage() {
               </div>
             )}
 
+            {!loadStr && strengthInsight && <InsightBadge {...strengthInsight} />}
             {loadStr ? (
               <div className={styles.chartLoading}><div className={styles.spinner} /></div>
             ) : filteredStrength.length === 0 ? (
               <p className={styles.emptyHint}>
                 {strengthHistory.length > 0
                   ? 'No data in this range — try "All"'
-                  : 'No weighted sets logged for this exercise'}
+                  : 'Add weight to your sets to track strength progress'}
               </p>
             ) : (
               <ResponsiveContainer width="100%" height={200}>
@@ -667,8 +737,12 @@ export default function ProgressPage() {
           onChange={setVolumeRange}
         />
 
+        {volumeInsight && <InsightBadge {...volumeInsight} />}
         {volumeGrid.every(r => r.value === 0) ? (
-          <p className={styles.emptyHint}>No weighted sets logged yet</p>
+          <div className={styles.emptyChart}>
+            <p className={styles.emptyChartTitle}>Volume tracking unlocks here</p>
+            <span className={styles.emptyChartHint}>Log weighted sets to see your weekly volume trend</span>
+          </div>
         ) : (
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={volumeGrid} barSize={18} margin={{ top: 8, right: 4, left: -4, bottom: 0 }}>
@@ -706,8 +780,12 @@ export default function ProgressPage() {
       <SectionHeader label="Consistency" />
 
       <div className={styles.chartCard} style={{ animationDelay: '340ms' }}>
+        {consistencyInsight && <InsightBadge {...consistencyInsight} />}
         {heatmap.length === 0 ? (
-          <p className={styles.emptyHint}>No sessions logged yet</p>
+          <div className={styles.emptyChart}>
+            <p className={styles.emptyChartTitle}>Build your training streak</p>
+            <span className={styles.emptyChartHint}>Every session adds a tile — start yours today</span>
+          </div>
         ) : (
           <ConsistencyHeatmap data={heatmap} />
         )}

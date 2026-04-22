@@ -3,13 +3,18 @@
 // Main landing page.
 //  • Hero section with the 3D muscle model
 //  • Exercise panel that slides in on muscle click
+//  • Start Workout CTA + sheet
 // ─────────────────────────────────────────────────────────────
 import { useState, useCallback } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
-import MuscleModel   from '../components/MuscleModel.jsx';
-import ExercisePanel from '../components/ExercisePanel.jsx';
-import { useExercises } from '../hooks/useExercises.js';
+import MuscleModel        from '../components/MuscleModel.jsx';
+import ExercisePanel      from '../components/ExercisePanel.jsx';
+import StartWorkoutSheet  from '../components/StartWorkoutSheet.jsx';
+import { useExercises }   from '../hooks/useExercises.js';
+import { useWorkout }     from '../hooks/useWorkout.js';
 import styles from './HomePage.module.css';
+
+const SESSION_KEY = 'fitcore_active_session';
 
 function getGreeting(name) {
   const h = new Date().getHours();
@@ -24,7 +29,13 @@ function getGreeting(name) {
 
 export default function HomePage() {
   const [selectedMuscle, setSelectedMuscle] = useState(null);
+  const [sheetOpen, setSheetOpen]           = useState(false);
   const { user } = useAuth();
+  const { startSession, activeSession } = useWorkout();
+
+  const hasActiveSession = Boolean(
+    activeSession || sessionStorage.getItem(SESSION_KEY)
+  );
 
   // Load exercises whenever selectedMuscle changes
   const { exercises, loading, error } = useExercises(selectedMuscle);
@@ -72,6 +83,26 @@ export default function HomePage() {
               <span className={styles.statLabel}>Exercises</span>
             </div>
           </div>
+
+          {/* ── Start Workout CTA ─────────────────────────────── */}
+          <div className={styles.ctaRow}>
+            {hasActiveSession && (
+              <button
+                className={styles.continueCta}
+                onClick={() => setSheetOpen(true)}
+              >
+                <span className={styles.ctaDot} />
+                Continue Workout
+              </button>
+            )}
+            <button
+              className={styles.startCta}
+              onClick={() => setSheetOpen(true)}
+            >
+              START WORKOUT
+              <span className={styles.ctaArrow}>→</span>
+            </button>
+          </div>
         </div>
 
         {/* 3D Model column */}
@@ -95,6 +126,15 @@ export default function HomePage() {
           className={styles.overlay}
           onClick={handlePanelClose}
           aria-hidden="true"
+        />
+      )}
+
+      {/* ── Start Workout sheet ────────────────────────────── */}
+      {sheetOpen && (
+        <StartWorkoutSheet
+          onClose={() => setSheetOpen(false)}
+          onStartSession={startSession}
+          hasActiveSession={hasActiveSession}
         />
       )}
     </main>

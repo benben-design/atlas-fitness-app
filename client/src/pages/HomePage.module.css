@@ -154,6 +154,91 @@
   opacity: 0.6;
 }
 
+/* ── Start Workout CTA ──────────────────────────────────── */
+.ctaRow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  animation: fadeUp 0.7s var(--transition-slow) both;
+  animation-delay: 520ms;
+}
+
+.startCta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  background: var(--color-accent);
+  color: #0a0a0f;
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+  box-shadow: 0 0 24px rgba(232, 255, 71, 0.3);
+  width: 100%;
+}
+
+.startCta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 40px rgba(232, 255, 71, 0.45);
+}
+
+.startCta:active {
+  transform: scale(0.97);
+}
+
+.ctaArrow {
+  font-size: 20px;
+  transition: transform var(--transition-fast);
+}
+
+.startCta:hover .ctaArrow {
+  transform: translateX(4px);
+}
+
+.continueCta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 18px;
+  background: rgba(232, 255, 71, 0.07);
+  border: 1px solid rgba(232, 255, 71, 0.25);
+  border-radius: var(--radius-md);
+  color: var(--color-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+  width: 100%;
+  text-align: left;
+}
+
+.continueCta:hover {
+  background: rgba(232, 255, 71, 0.12);
+  border-color: rgba(232, 255, 71, 0.4);
+}
+
+.ctaDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 8px rgba(232, 255, 71, 0.9);
+  flex-shrink: 0;
+  animation: ctaPulse 2s ease-in-out infinite;
+}
+
+@keyframes ctaPulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
 /* ── Model wrapper ──────────────────────────────────────── */
 .modelWrapper {
   position: relative;
@@ -237,13 +322,9 @@
   .hero {
     padding: var(--space-lg) var(--space-md);
     gap: var(--space-md);
-    /* Show model first on small screens — visual hook before text */
-    grid-template-rows: auto auto;
   }
 
-  /* Move model to the top on small phones */
   .modelWrapper {
-    order: -1;
     height: 42vh;
     min-height: 280px;
     border-radius: var(--radius-md);

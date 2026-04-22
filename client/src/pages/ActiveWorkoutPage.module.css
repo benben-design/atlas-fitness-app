@@ -35,7 +35,8 @@
   font-family: var(--font-display);
   font-size: 12px;
   letter-spacing: 0.08em;
-  padding: 7px 11px;
+  padding: 0 11px;
+  min-height: 44px;
   cursor: pointer;
   flex-shrink: 0;
   transition: border-color var(--transition-fast), color var(--transition-fast);
@@ -75,7 +76,8 @@
   color: #0a0a0f;
   border: none;
   border-radius: var(--radius-sm);
-  padding: 9px 18px;
+  padding: 0 18px;
+  min-height: 44px;
   font-family: var(--font-display);
   font-size: 14px;
   letter-spacing: 0.08em;
@@ -535,3 +537,48 @@
   cursor: pointer;
   margin-top: var(--space-sm);
 }
+
+/* ── Empty / quick workout state ────────────────────────────── */
+.emptyWorkout {
+  margin: 20px var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.emptyWorkoutHint {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 8px 0 4px;
+}
+
+/* Add exercise CTA */
+.logExerciseBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 16px;
+  background: var(--color-accent);
+  color: #0a0a0f;
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  box-shadow: 0 0 20px rgba(232, 255, 71, 0.28);
+}
+
+.logExerciseBtn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 32px rgba(232, 255, 71, 0.4);
+}
+
+.logExerciseBtn:active {
+  transform: scale(0.97);
+}
+

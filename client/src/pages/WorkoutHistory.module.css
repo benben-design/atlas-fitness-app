@@ -4,7 +4,7 @@
 .page {
   max-width: 680px;
   margin: 0 auto;
-  padding: 100px var(--space-lg) var(--space-2xl);
+  padding: 80px var(--space-lg) var(--space-2xl);
 }
 
 /* ── Page header ────────────────────────────────────────────── */
@@ -139,8 +139,8 @@
 .deleteBtn {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   background: none;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -221,7 +221,10 @@
   text-transform: uppercase;
   color: var(--color-text-muted);
   cursor: pointer;
-  padding: 0;
+  padding: 8px 4px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
   transition: color var(--transition-fast);
 }
 
@@ -388,9 +391,7 @@
     min-width: 260px;
   }
 
-  /* Bigger expand button hit area */
   .expandBtn {
     font-size: 12px;
-    padding: 4px 0;
   }
 }

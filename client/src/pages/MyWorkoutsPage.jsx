@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate }         from 'react-router-dom';
 import { useRoutines }         from '../hooks/useRoutines.js';
-import { fetchTemplates }      from '../api/routines.js';
+import { fetchTemplates, fetchRoutine } from '../api/routines.js';
 import styles                  from './MyWorkoutsPage.module.css';
 
 // ─────────────────────────────────────────────────────────────
@@ -26,8 +26,24 @@ function Skeleton() {
 // WorkoutCard
 // ─────────────────────────────────────────────────────────────
 
-function WorkoutCard({ routine, onOpen, onDuplicate, onDelete }) {
+function WorkoutCard({ routine, onOpen, onStart, onDuplicate, onDelete }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [starting, setStarting] = useState(false);
+
+  const estMins = routine.item_count > 0
+    ? Math.max(5, Math.round(routine.item_count * 4 / 5) * 5)
+    : null;
+
+  const updatedDate = routine.updated_at
+    ? new Date(routine.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+    : null;
+
+  async function handleStart(e) {
+    e.stopPropagation();
+    setStarting(true);
+    await onStart(routine.id);
+    setStarting(false);
+  }
 
   return (
     <div className={styles.card} onClick={() => onOpen(routine.id)}>
@@ -36,45 +52,57 @@ function WorkoutCard({ routine, onOpen, onDuplicate, onDelete }) {
         {routine.description && (
           <p className={styles.cardDesc}>{routine.description}</p>
         )}
-        <span className={styles.cardCount}>
-          {routine.item_count} {routine.item_count === 1 ? 'exercise' : 'exercises'}
-        </span>
+        <div className={styles.cardMeta}>
+          <span className={styles.cardCount}>
+            {routine.item_count} {routine.item_count === 1 ? 'exercise' : 'exercises'}
+          </span>
+          {estMins && <span className={styles.cardDuration}>~{estMins} min</span>}
+          {updatedDate && <span className={styles.cardUpdated}>{updatedDate}</span>}
+        </div>
       </div>
 
-      {/* ── Context menu ──────────────────────────────────── */}
-      <div
-        className={styles.menuWrap}
-        onClick={e => e.stopPropagation()}
-      >
+      {/* ── Actions ───────────────────────────────────────── */}
+      <div className={styles.cardActions} onClick={e => e.stopPropagation()}>
         <button
-          className={styles.menuBtn}
-          onClick={() => setMenuOpen(o => !o)}
-          aria-label="More options"
+          className={styles.startBtn}
+          onClick={handleStart}
+          disabled={starting || routine.item_count === 0}
+          aria-label="Start workout"
         >
-          ···
+          {starting ? '···' : '▶ Start'}
         </button>
-        {menuOpen && (
-          <>
-            <div
-              className={styles.menuBackdrop}
-              onClick={() => setMenuOpen(false)}
-            />
-            <div className={styles.menu}>
-              <button
-                className={styles.menuItem}
-                onClick={() => { onDuplicate(routine.id); setMenuOpen(false); }}
-              >
-                Duplicate
-              </button>
-              <button
-                className={`${styles.menuItem} ${styles.menuItemDanger}`}
-                onClick={() => { onDelete(routine.id); setMenuOpen(false); }}
-              >
-                Delete
-              </button>
-            </div>
-          </>
-        )}
+
+        <div className={styles.menuWrap}>
+          <button
+            className={styles.menuBtn}
+            onClick={() => setMenuOpen(o => !o)}
+            aria-label="More options"
+          >
+            ···
+          </button>
+          {menuOpen && (
+            <>
+              <div
+                className={styles.menuBackdrop}
+                onClick={() => setMenuOpen(false)}
+              />
+              <div className={styles.menu}>
+                <button
+                  className={styles.menuItem}
+                  onClick={() => { onDuplicate(routine.id); setMenuOpen(false); }}
+                >
+                  Duplicate
+                </button>
+                <button
+                  className={`${styles.menuItem} ${styles.menuItemDanger}`}
+                  onClick={() => { onDelete(routine.id); setMenuOpen(false); }}
+                >
+                  Delete
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -196,6 +224,13 @@ export default function MyWorkoutsPage() {
     else showToast(`"${r?.name}" deleted`);
   }
 
+  async function handleStart(id) {
+    const r = await fetchRoutine(id);
+    const j = await r.json();
+    if (!j.success) { showToast('Could not start workout'); return; }
+    navigate('/workout/active', { state: { routine: j.data } });
+  }
+
   async function handleTemplate(tplId) {
     setTplLoading(true);
     const { data, error } = await fromTemplate(tplId);
@@ -228,6 +263,7 @@ export default function MyWorkoutsPage() {
           key={r.id}
           routine={r}
           onOpen={id => navigate(`/workouts/${id}`)}
+          onStart={handleStart}
           onDuplicate={handleDuplicate}
           onDelete={handleDelete}
         />

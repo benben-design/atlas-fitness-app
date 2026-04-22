@@ -257,7 +257,7 @@ export default function WorkoutHistory() {
         <div className={styles.emptyState}>
           <DumbbellIcon />
           <p>No workouts yet</p>
-          <span>Click a muscle on the model to get started</span>
+          <span>Hit START WORKOUT on the home screen to log your first session</span>
         </div>
       )}
 
