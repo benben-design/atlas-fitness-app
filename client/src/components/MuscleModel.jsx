@@ -503,7 +503,7 @@ export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
 
       {/* Instruction overlay */}
       <div className={styles.hint}>
-        <span>🖱 Click a muscle to zoom in &amp; load exercises</span>
+        <span>✦ Tap a muscle to begin</span>
         <span>⟳ Drag to rotate · Scroll to zoom</span>
       </div>
     </div>

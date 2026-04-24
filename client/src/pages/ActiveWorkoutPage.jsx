@@ -1,8 +1,9 @@
 // client/src/pages/ActiveWorkoutPage.jsx
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useWorkout }    from '../hooks/useWorkout.js';
-import QuickLogPicker    from '../components/QuickLogPicker.jsx';
+import { useWorkout }              from '../hooks/useWorkout.js';
+import QuickLogPicker              from '../components/QuickLogPicker.jsx';
+import WorkoutSummaryOverlay       from '../components/WorkoutSummaryOverlay.jsx';
 import styles from './ActiveWorkoutPage.module.css';
 
 // ─────────────────────────────────────────────────────────────
@@ -163,6 +164,7 @@ export default function ActiveWorkoutPage() {
   const [restTimers,  setRestTimers]  = useState({});
   const [exitSheet,   setExitSheet]   = useState(false);
   const [pickerOpen,  setPickerOpen]  = useState(false);
+  const [summary,     setSummary]     = useState(null); // { sets, duration }
   // Quick workout: exercises added on-the-fly (empty routine only)
   const [quickItems,  setQuickItems]  = useState([]);
 
@@ -241,10 +243,13 @@ export default function ActiveWorkoutPage() {
   }
 
   async function handleFinish() {
+    // Capture before finishSession clears them
+    const setsSnapshot = [...loggedSets];
+    const durationSnapshot = elapsed;
     const { error } = await finishSession();
     if (!error) {
       sessionStorage.removeItem(ROUTINE_KEY);
-      navigate('/history');
+      setSummary({ sets: setsSnapshot, duration: durationSnapshot });
     }
   }
 
@@ -367,6 +372,15 @@ export default function ActiveWorkoutPage() {
           pickedIds={new Set(quickItems.map(i => i.exercise_id))}
           onPick={handlePickExercise}
           onClose={() => setPickerOpen(false)}
+        />
+      )}
+
+      {/* ── Post-workout summary overlay ──────────────────────── */}
+      {summary && (
+        <WorkoutSummaryOverlay
+          sets={summary.sets}
+          duration={summary.duration}
+          onContinue={() => navigate('/history')}
         />
       )}
 

@@ -159,7 +159,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: var(--space-sm);
   animation: fadeUp 0.7s var(--transition-slow) both;
   animation-delay: 520ms;
 }

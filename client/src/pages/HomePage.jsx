@@ -18,13 +18,15 @@ const SESSION_KEY = 'fitcore_active_session';
 
 function getGreeting(name) {
   const h = new Date().getHours();
-  const period =
-    h < 5  ? 'Good night'      :
-    h < 12 ? 'Good morning'    :
-    h < 17 ? 'Good afternoon'  :
-    h < 21 ? 'Good evening'    :
-             'Good night';
-  return `${period}, ${name}`;
+  const suffix =
+    h < 5  ? `Night owl energy, ${name}. Let's get it.`   :
+    h < 9  ? `Early bird gains hit different, ${name}.`   :
+    h < 12 ? `Morning momentum is real, ${name}.`         :
+    h < 14 ? `Midday grind, ${name}. Let's go.`           :
+    h < 17 ? `Afternoon power hour, ${name}.`             :
+    h < 20 ? `Post-work session? Best decision, ${name}.` :
+             `Evening lift, ${name}. Own it.`;
+  return suffix;
 }
 
 export default function HomePage() {
@@ -63,14 +65,11 @@ export default function HomePage() {
             {user ? getGreeting(user.username ?? user.email.split('@')[0]) : 'Interactive Anatomy'}
           </p>
           <h1 className={styles.headline}>
-            Click a<br />
-            <span className={styles.accent}>Muscle.</span><br />
-            Train it.
+            Train smarter.<br />
+            <span className={styles.accent}>Not harder.</span>
           </h1>
           <p className={styles.subtext}>
-            Explore the human body in 3D. Click any muscle group to
-            instantly see targeted exercises pulled straight from your
-            database.
+            Tap a muscle to instantly load targeted exercises.
           </p>
           <div className={styles.stats}>
             <div className={styles.stat}>
@@ -79,7 +78,7 @@ export default function HomePage() {
             </div>
             <div className={styles.statDivider} />
             <div className={styles.stat}>
-              <span className={styles.statNum}>∞</span>
+              <span className={styles.statNum}>100+</span>
               <span className={styles.statLabel}>Exercises</span>
             </div>
           </div>
@@ -92,7 +91,7 @@ export default function HomePage() {
                 onClick={() => setSheetOpen(true)}
               >
                 <span className={styles.ctaDot} />
-                Continue Workout
+                Continue workout
               </button>
             )}
             <button

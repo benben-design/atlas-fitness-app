@@ -1,0 +1,244 @@
+/* client/src/components/WorkoutSummaryOverlay.module.css */
+
+/* ── Overlay backdrop ───────────────────────────────────────── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(10, 10, 15, 0.88);
+  display: flex;
+  align-items: flex-end;
+  animation: backdropIn 0.25s ease;
+}
+
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Sheet ──────────────────────────────────────────────────── */
+.sheet {
+  width: 100%;
+  max-height: 92dvh;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  border-radius: 20px 20px 0 0;
+  padding: 32px var(--space-md) calc(var(--safe-bottom) + 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: sheetUp 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(60px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* ── Header ─────────────────────────────────────────────────── */
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.checkRing {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  animation: ringPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+@keyframes ringPop {
+  from { transform: scale(0.6); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: 0.1em;
+  color: var(--color-text);
+  margin: 0;
+}
+
+/* ── Stats row ──────────────────────────────────────────────── */
+.statsRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  background: var(--color-surface-2, #1c1c28);
+  border-radius: var(--radius-md, 10px);
+  padding: 18px 0;
+}
+
+.statCell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.statValue {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  color: var(--color-accent);
+}
+
+.statLabel {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+}
+
+.statDivider {
+  width: 1px;
+  height: 36px;
+  background: var(--color-border);
+  flex-shrink: 0;
+}
+
+/* ── Sections ───────────────────────────────────────────────── */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sectionLabel {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+/* ── Exercise list ──────────────────────────────────────────── */
+.exerciseList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.exerciseRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--color-surface-2, #1c1c28);
+  border-radius: var(--radius-sm, 6px);
+}
+
+.exerciseName {
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.exerciseSets {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* ── PRs ────────────────────────────────────────────────────── */
+.prList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface-2, #1c1c28));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+  border-radius: var(--radius-sm, 6px);
+  animation: prPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes prPop {
+  from { transform: scale(0.94); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+.prBadge {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--color-bg);
+  background: var(--color-accent);
+  border-radius: 4px;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
+
+.prName {
+  font-size: 14px;
+  color: var(--color-text);
+  flex: 1;
+}
+
+.prWeight {
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--color-accent);
+}
+
+/* ── Streak ─────────────────────────────────────────────────── */
+.streakRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--color-surface-2, #1c1c28);
+  border-radius: var(--radius-sm, 6px);
+}
+
+.streakIcon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.streakText {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.streakText strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* ── Continue button ────────────────────────────────────────── */
+.continueBtn {
+  width: 100%;
+  background: var(--color-accent);
+  color: var(--color-bg);
+  border: none;
+  border-radius: var(--radius-md, 10px);
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  padding: 0;
+  height: 52px;
+  cursor: pointer;
+  margin-top: 4px;
+  transition: opacity 0.15s;
+}
+
+.continueBtn:hover  { opacity: 0.88; }
+.continueBtn:active { opacity: 0.75; }
