@@ -52,6 +52,9 @@ function IconProgress({ active }) {
 // Navbar
 // ─────────────────────────────────────────────────────────────
 
+// Must match TAB_ROUTES order in App.jsx
+const TAB_PATHS = ['/workouts', '/', '/history', '/progress'];
+
 export default function Navbar() {
   const { user, signOut } = useAuth();
   const navigate  = useNavigate();
@@ -59,6 +62,11 @@ export default function Navbar() {
 
   const at = (path) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+
+  const activeTabIndex = TAB_PATHS.findIndex(p =>
+    p === '/' ? location.pathname === '/' : location.pathname.startsWith(p)
+  );
+  const indicatorIndex = activeTabIndex === -1 ? 0 : activeTabIndex;
 
   return (
     <>
@@ -106,6 +114,12 @@ export default function Navbar() {
       {/* ── Bottom tab bar (mobile only) ─────────────────────── */}
       {user && (
         <nav className={styles.tabBar}>
+          {/* Single indicator that slides between tabs */}
+          <span
+            className={styles.tabIndicator}
+            style={{ left: `calc(${indicatorIndex} * 25% + 4.5%)` }}
+          />
+
           <button
             className={`${styles.tabBtn} ${at('/workouts') ? styles.tabBtnActive : ''}`}
             onClick={() => navigate('/workouts')}

@@ -1,5 +1,6 @@
 // client/src/components/ExercisePanel.jsx
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import styles            from './ExercisePanel.module.css';
 import MusclePreview     from './MusclePreview';
 import AddToWorkoutSheet from './AddToWorkoutSheet.jsx';
@@ -99,7 +100,7 @@ export default function ExercisePanel({ muscle, exercises, loading, error, onClo
     ? exercises.filter(e => e.muscle_subgroup === selectedSubgroup)
     : exercises;
 
-  return (
+  return createPortal(
     <aside className={`${styles.panel} ${isOpen ? styles.panelOpen : ''}`}>
 
       {/* ── Header ──────────────────────────────────────────── */}
@@ -178,6 +179,7 @@ export default function ExercisePanel({ muscle, exercises, loading, error, onClo
           onClose={() => setSheetExercise(null)}
         />
       )}
-    </aside>
+    </aside>,
+    document.body
   );
 }

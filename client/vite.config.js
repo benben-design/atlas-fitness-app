@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    host: true,
     // Proxy API calls to Express so you never deal with CORS in development
     proxy: {
       '/api': {

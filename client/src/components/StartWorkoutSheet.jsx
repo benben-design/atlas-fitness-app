@@ -1,5 +1,6 @@
 // client/src/components/StartWorkoutSheet.jsx
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { fetchRoutines, fetchRoutine } from '../api/routines.js';
 import styles from './StartWorkoutSheet.module.css';
@@ -52,7 +53,7 @@ export default function StartWorkoutSheet({ onClose, onStartSession, hasActiveSe
     }
   }
 
-  return (
+  return createPortal(
     <>
       <div className={styles.overlay} onClick={onClose} />
       <div className={styles.sheet}>
@@ -123,6 +124,7 @@ export default function StartWorkoutSheet({ onClose, onStartSession, hasActiveSe
           ))}
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }

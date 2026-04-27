@@ -18,7 +18,7 @@ const PORT = process.env.PORT || 3001;
 
 // ── Middleware ───────────────────────────────────────────────
 app.use(cors({
-  origin: 'http://localhost:5173', // Vite dev server default port
+  origin: (origin, cb) => cb(null, true),
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
 }));
 app.use(express.json());

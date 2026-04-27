@@ -6,6 +6,7 @@
 //  • Start Workout CTA + sheet
 // ─────────────────────────────────────────────────────────────
 import { useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../hooks/useAuth.jsx';
 import MuscleModel        from '../components/MuscleModel.jsx';
 import ExercisePanel      from '../components/ExercisePanel.jsx';
@@ -105,8 +106,14 @@ export default function HomePage() {
         </div>
 
         {/* 3D Model column */}
-        <div className={styles.modelWrapper} id="muscle-model">
-          <MuscleModel onMuscleClick={handleMuscleClick} selectedMuscle={selectedMuscle} />
+        <div className={styles.modelCol}>
+          <div className={styles.modelWrapper} id="muscle-model">
+            <MuscleModel onMuscleClick={handleMuscleClick} selectedMuscle={selectedMuscle} />
+          </div>
+          <p className={styles.modelHint}>
+            <span>✦ Tap a muscle to begin</span>
+            <span>⟳ Drag to rotate · Scroll to zoom</span>
+          </p>
         </div>
       </section>
 
@@ -120,12 +127,13 @@ export default function HomePage() {
       />
 
       {/* Dim overlay behind the panel */}
-      {selectedMuscle && (
+      {selectedMuscle && createPortal(
         <div
           className={styles.overlay}
           onClick={handlePanelClose}
           aria-hidden="true"
-        />
+        />,
+        document.body
       )}
 
       {/* ── Start Workout sheet ────────────────────────────── */}
