@@ -203,6 +203,20 @@ function MuscleScene({ onMuscleClick, hoveredMesh, setHoveredMesh, selectedMesh,
   const groupRef = useRef();
   const hoveredRef = useRef(null);
 
+  // After the model mounts, fit the camera to the model's actual bounding box
+  // and save that as the reset state. This fixes the "wrong position on first load"
+  // bug caused by Center repositioning happening after the initial camera state capture.
+  useEffect(() => {
+    if (!cameraControlsRef?.current || !groupRef.current) return;
+    const box = new THREE.Box3().setFromObject(groupRef.current);
+    if (!box.isEmpty()) {
+      const size = box.getSize(new THREE.Vector3());
+      box.expandByScalar(size.length() * 0.04);
+      cameraControlsRef.current.fitToBox(box, false);
+      cameraControlsRef.current.saveState();
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Raycast every frame so hover works even when the cursor is still.
   // We manually call setFromCamera so the ray stays correct as the
   // camera moves during auto-rotate (stale ray = nothing detected).
@@ -400,15 +414,21 @@ export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
   const isDragging = useRef(false);
   const pointerDownPos = useRef({ x: 0, y: 0 });
   const isResetting = useRef(false);
+  const hasSelected = useRef(false);
 
   const handleMuscleClick = useCallback((muscleGroup, meshName) => {
     setSelectedMesh(meshName);
     onMuscleClick(muscleGroup);
   }, [onMuscleClick]);
 
-  // When the panel is closed (selectedMuscle → null), animate back to the initial full-body view
+  // When the panel is closed (selectedMuscle → null), animate back to the full-body view.
+  // Guard: only call reset() after the user has actually selected something —
+  // not on initial mount where selectedMuscle is already null.
   useEffect(() => {
-    if (selectedMuscle === null) {
+    if (selectedMuscle !== null) {
+      hasSelected.current = true;
+    }
+    if (selectedMuscle === null && hasSelected.current) {
       setSelectedMesh(null);
       setHoveredMesh(null);
       isResetting.current = true;
