@@ -217,12 +217,30 @@
   color: var(--color-text-muted);
   font-size: 11px;
   cursor: pointer;
-  padding: 4px 6px;
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: var(--radius-sm);
   flex-shrink: 0;
   transition: color var(--transition-fast), background var(--transition-fast);
 }
 .deleteSetBtn:hover { color: var(--color-danger); background: rgba(255, 71, 71, 0.08); }
+
+/* ── Rest badge on collapsed block header ───────────────────── */
+.restBadge {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.1);
+  border: 1px solid rgba(232, 255, 71, 0.25);
+  border-radius: 100px;
+  padding: 3px 9px;
+  flex-shrink: 0;
+}
 
 /* ── Inline log form ────────────────────────────────────────── */
 .logForm {
@@ -283,6 +301,30 @@
   background: var(--color-border);
   flex-shrink: 0;
   margin-bottom: 8px;
+}
+
+/* ── Set progress dots ──────────────────────────────────────── */
+.setProgress {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.setDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border);
+  background: transparent;
+  flex-shrink: 0;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.setDotDone {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
 }
 
 .errMsg {

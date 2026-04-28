@@ -1,5 +1,5 @@
 // client/src/pages/ActiveWorkoutPage.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useWorkout }              from '../hooks/useWorkout.js';
 import QuickLogPicker              from '../components/QuickLogPicker.jsx';
@@ -29,11 +29,12 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
   const [weight, setWeight] = useState(String(item.weight_kg ?? 0));
   const [err,    setErr]    = useState(null);
 
-  // Sync weight from last logged set when form opens
+  // Sync reps + weight from last logged set when form opens
   useEffect(() => {
     if (!isOpen) return;
     const last = setsForThis[setsForThis.length - 1];
     if (last?.weight_kg != null) setWeight(String(last.weight_kg));
+    if (last?.reps      != null) setReps(String(last.reps));
   }, [isOpen]);
 
   async function handleLog() {
@@ -59,6 +60,9 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
           </span>
         </div>
         <div className={styles.blockRight}>
+          {!isOpen && restRemaining > 0 && (
+            <span className={styles.restBadge}>{formatTime(restRemaining)}</span>
+          )}
           {setsForThis.length > 0 && (
             <span className={styles.doneTag}>{setsForThis.length}/{item.sets}</span>
           )}
@@ -122,6 +126,14 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
             </div>
           </div>
 
+          {item.sets > 0 && (
+            <div className={styles.setProgress}>
+              {Array.from({ length: item.sets }).map((_, i) => (
+                <span key={i} className={`${styles.setDot} ${i < setsForThis.length ? styles.setDotDone : ''}`} />
+              ))}
+            </div>
+          )}
+
           {err && <p className={styles.errMsg}>{err}</p>}
 
           <button className={styles.logBtn} onClick={handleLog} disabled={isLogging}>
@@ -168,18 +180,48 @@ export default function ActiveWorkoutPage() {
   // Quick workout: exercises added on-the-fly (empty routine only)
   const [quickItems,  setQuickItems]  = useState([]);
 
-  // ── Workout elapsed timer ────────────────────────────────────
+  // ── Pause tracking (shared by exit sheet + save-and-continue) ─
+  const pauseStartRef  = useRef(null);
+  const totalPausedRef = useRef(0);
+
+  // Restore pause offset after "Save & Continue Later"
+  useEffect(() => {
+    try {
+      const meta = JSON.parse(sessionStorage.getItem('fitcore_workout_meta') || 'null');
+      if (meta?.savedAt) {
+        totalPausedRef.current = meta.totalPausedMs + (Date.now() - meta.savedAt);
+        sessionStorage.removeItem('fitcore_workout_meta');
+      }
+    } catch {}
+  }, []);
+
+  function handleExitOpen() {
+    pauseStartRef.current = Date.now();
+    setExitSheet(true);
+  }
+
+  function handleKeepGoing() {
+    if (pauseStartRef.current) {
+      totalPausedRef.current += Date.now() - pauseStartRef.current;
+      pauseStartRef.current = null;
+    }
+    setExitSheet(false);
+  }
+
+  // ── Workout elapsed timer (pauses while exit sheet is open) ──
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
-    if (!activeSession) return;
+    if (!activeSession || exitSheet) return;
     const start = activeSession.started_at;
-    setElapsed(Math.floor((Date.now() - start) / 1000));
-    const id = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
+    const tick  = () => setElapsed(Math.floor((Date.now() - start - totalPausedRef.current) / 1000));
+    tick();
+    const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [activeSession?.started_at]);
+  }, [activeSession?.started_at, exitSheet]);
 
-  // ── Rest timers tick (timeout-based so it self-cancels) ──────
+  // ── Rest timers tick (pauses while exit sheet is open) ───────
   useEffect(() => {
+    if (exitSheet) return;
     const hasActive = Object.values(restTimers).some(v => v > 0);
     if (!hasActive) return;
     const id = setTimeout(() => {
@@ -192,7 +234,7 @@ export default function ActiveWorkoutPage() {
       });
     }, 1000);
     return () => clearTimeout(id);
-  }, [restTimers]);
+  }, [restTimers, exitSheet]);
 
   // ── Actions ──────────────────────────────────────────────────
 
@@ -256,6 +298,7 @@ export default function ActiveWorkoutPage() {
   async function handleDiscard() {
     await discardSession();
     sessionStorage.removeItem(ROUTINE_KEY);
+    sessionStorage.removeItem('fitcore_workout_meta');
     navigate('/workouts');
   }
 
@@ -286,7 +329,7 @@ export default function ActiveWorkoutPage() {
 
       {/* ── Sticky header ─────────────────────────────────────── */}
       <header className={styles.header}>
-        <button className={styles.saveExitBtn} onClick={() => setExitSheet(true)}>
+        <button className={styles.saveExitBtn} onClick={handleExitOpen}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15 18 9 12 15 6" />
           </svg>
@@ -387,7 +430,7 @@ export default function ActiveWorkoutPage() {
       {/* ── Exit confirmation sheet ────────────────────────────── */}
       {exitSheet && (
         <>
-          <div className={styles.sheetOverlay} onClick={() => setExitSheet(false)} />
+          <div className={styles.sheetOverlay} onClick={handleKeepGoing} />
           <div className={styles.sheet}>
             <div className={styles.sheetHandle} />
             <h2 className={styles.sheetTitle}>Exit Workout?</h2>
@@ -398,7 +441,11 @@ export default function ActiveWorkoutPage() {
             </p>
 
             <div className={styles.sheetActions}>
-              <button className={styles.sheetSaveBtn} onClick={() => navigate('/')}>
+              <button className={styles.sheetSaveBtn} onClick={() => {
+                const totalPausedMs = totalPausedRef.current + (Date.now() - (pauseStartRef.current ?? Date.now()));
+                sessionStorage.setItem('fitcore_workout_meta', JSON.stringify({ totalPausedMs, savedAt: Date.now() }));
+                navigate('/');
+              }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
                   <polyline points="17 21 17 13 7 13 7 21"/>
@@ -417,7 +464,7 @@ export default function ActiveWorkoutPage() {
                 Discard Workout
               </button>
 
-              <button className={styles.sheetCancelBtn} onClick={() => setExitSheet(false)}>
+              <button className={styles.sheetCancelBtn} onClick={handleKeepGoing}>
                 Keep Going
               </button>
             </div>

@@ -7,6 +7,7 @@
 // ─────────────────────────────────────────────────────────────
 import { useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.jsx';
 import MuscleModel        from '../components/MuscleModel.jsx';
 import ExercisePanel      from '../components/ExercisePanel.jsx';
@@ -30,15 +31,45 @@ function getGreeting(name) {
   return suffix;
 }
 
+function getSessionMeta() {
+  try {
+    const session = JSON.parse(sessionStorage.getItem('fitcore_active_session') || 'null');
+    const routine = JSON.parse(sessionStorage.getItem('fitcore_active_routine') || 'null');
+    const meta    = JSON.parse(sessionStorage.getItem('fitcore_workout_meta')   || 'null');
+    const ts      = meta?.savedAt ?? session?.started_at ?? null;
+    const date    = ts ? new Date(ts) : null;
+    return {
+      routineName: routine?.name ?? 'Workout',
+      dateStr:     date ? date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : null,
+      timeStr:     date ? date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : null,
+    };
+  } catch { return { routineName: 'Workout', dateStr: null, timeStr: null }; }
+}
+
 export default function HomePage() {
   const [selectedMuscle, setSelectedMuscle] = useState(null);
   const [sheetOpen, setSheetOpen]           = useState(false);
+  const [confirmOpen, setConfirmOpen]       = useState(false);
+  const [sessionMeta, setSessionMeta]       = useState(null);
   const { user } = useAuth();
-  const { startSession, activeSession } = useWorkout();
+  const navigate = useNavigate();
+  const { startSession, activeSession, discardSession } = useWorkout();
 
   const hasActiveSession = Boolean(
     activeSession || sessionStorage.getItem(SESSION_KEY)
   );
+
+  function handleContinueClick() {
+    setSessionMeta(getSessionMeta());
+    setConfirmOpen(true);
+  }
+
+  async function handleDiscard() {
+    await discardSession();
+    sessionStorage.removeItem('fitcore_active_routine');
+    sessionStorage.removeItem('fitcore_workout_meta');
+    setConfirmOpen(false);
+  }
 
   // Load exercises whenever selectedMuscle changes
   const { exercises, loading, error } = useExercises(selectedMuscle);
@@ -89,7 +120,7 @@ export default function HomePage() {
             {hasActiveSession && (
               <button
                 className={styles.continueCta}
-                onClick={() => setSheetOpen(true)}
+                onClick={handleContinueClick}
               >
                 <span className={styles.ctaDot} />
                 Continue workout
@@ -143,6 +174,45 @@ export default function HomePage() {
           onStartSession={startSession}
           hasActiveSession={hasActiveSession}
         />
+      )}
+
+      {/* ── Continue workout confirmation ──────────────────── */}
+      {confirmOpen && sessionMeta && createPortal(
+        <>
+          <div className={styles.confirmOverlay} onClick={() => setConfirmOpen(false)} />
+          <div className={styles.confirmSheet}>
+            <div className={styles.confirmHandle} />
+            <p className={styles.confirmEyebrow}>RESUME WORKOUT</p>
+            <p className={styles.confirmName}>{sessionMeta.routineName.toUpperCase()}</p>
+            {sessionMeta.dateStr && (
+              <p className={styles.confirmTime}>
+                {sessionMeta.dateStr}
+                {sessionMeta.timeStr && <span> · {sessionMeta.timeStr}</span>}
+              </p>
+            )}
+            <div className={styles.confirmActions}>
+              <button
+                className={styles.confirmYes}
+                onClick={() => { setConfirmOpen(false); navigate('/workout/active'); }}
+              >
+                CONTINUE
+              </button>
+              <button className={styles.confirmDiscard} onClick={handleDiscard}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                  <path d="M10 11v6M14 11v6"/>
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+                Discard Workout
+              </button>
+              <button className={styles.confirmNo} onClick={() => setConfirmOpen(false)}>
+                Keep it for later
+              </button>
+            </div>
+          </div>
+        </>,
+        document.body
       )}
     </main>
   );

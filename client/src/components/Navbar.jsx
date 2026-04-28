@@ -125,7 +125,7 @@ export default function Navbar() {
             onClick={() => navigate('/workouts')}
           >
             <IconWorkouts active={at('/workouts')} />
-            <span className={styles.tabLabel}>My Workouts</span>
+            <span className={styles.tabLabel}>Workouts</span>
           </button>
 
           <button

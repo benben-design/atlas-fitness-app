@@ -199,6 +199,7 @@ router.get('/history', async (req, res) => {
       `SELECT id AS session_id, started_at, finished_at
          FROM workout_sessions
         WHERE user_id = $1
+          AND finished_at IS NOT NULL
         ORDER BY started_at DESC
         LIMIT 30`,
       [req.user.id],
