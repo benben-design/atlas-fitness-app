@@ -10,7 +10,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px var(--space-xl);
-  max-height: 65px;
+  max-height: 72px;
   background: rgba(10, 10, 15, 0.85);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
