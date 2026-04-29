@@ -1,7 +1,8 @@
 // client/src/components/AddToWorkoutSheet.jsx
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { fetchRoutines, addItem, createRoutine } from '../api/routines.js';
 import styles from './AddToWorkoutSheet.module.css';
+import { useDragDismiss } from '../hooks/useDragDismiss.js';
 
 const DISMISS_THRESHOLD = 80;
 
@@ -41,29 +42,7 @@ export default function AddToWorkoutSheet({ exercise, onClose }) {
   const [config,          setConfig]          = useState({ ...DEFAULT_CONFIG });
   const [repMode,         setRepMode]         = useState('reps'); // 'reps' | 'rir'
 
-  // ── Swipe-to-dismiss ─────────────────────────────────────────
-  const [dragY,    setDragY]    = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const startYRef = useRef(0);
-
-  function onDragStart(clientY) { startYRef.current = clientY; setDragging(true); }
-  function onDragMove(clientY)  {
-    if (!dragging) return;
-    const delta = clientY - startYRef.current;
-    setDragY(delta > 0 ? delta : 0);
-  }
-  function onDragEnd() {
-    if (dragY >= DISMISS_THRESHOLD) onClose();
-    else setDragY(0);
-    setDragging(false);
-  }
-
-  const handleTouchStart = e => onDragStart(e.touches[0].clientY);
-  const handleTouchMove  = e => onDragMove(e.touches[0].clientY);
-  const handleTouchEnd   = () => onDragEnd();
-  const handleMouseDown  = e => onDragStart(e.clientY);
-  const handleMouseMove  = e => { if (dragging) onDragMove(e.clientY); };
-  const handleMouseUp    = () => { if (dragging) onDragEnd(); };
+  const { elementRef: sheetRef, handleRef: dragZoneRef, backdropRef } = useDragDismiss({ onClose, threshold: DISMISS_THRESHOLD });
 
   useEffect(() => {
     fetchRoutines()
@@ -142,38 +121,17 @@ export default function AddToWorkoutSheet({ exercise, onClose }) {
     else showError('Could not add exercise');
   }
 
-  const sheetStyle = {
-    transform:  `translateY(${dragY}px)`,
-    transition: dragging ? 'none' : 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-  };
-
   const destLabel = pendingWorkout
     ? (pendingWorkout.name || pendingWorkout.tempName)
     : null;
 
   return (
     <>
-      <div
-        className={styles.backdrop}
-        style={{ opacity: Math.max(0, 1 - dragY / 200) }}
-        onClick={onClose}
-      />
+      <div ref={backdropRef} className={styles.backdrop} onClick={onClose} />
 
-      <div
-        className={styles.sheet}
-        style={sheetStyle}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
-      >
+      <div ref={sheetRef} className={styles.sheet}>
         {/* ── Drag zone ────────────────────────────────────────── */}
-        <div
-          className={styles.dragZone}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          onMouseDown={handleMouseDown}
-        >
+        <div ref={dragZoneRef} className={styles.dragZone}>
           <div className={styles.handle} />
 
           <div className={styles.sheetHeader}>

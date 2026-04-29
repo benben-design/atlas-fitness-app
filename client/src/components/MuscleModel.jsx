@@ -198,29 +198,35 @@ export const BONE_MESHES = new Set([
 // ──────────────────────────────────────────────────────────────
 // Inner scene — loads and renders the GLTF model
 // ──────────────────────────────────────────────────────────────
-function MuscleScene({ onMuscleClick, hoveredMesh, setHoveredMesh, selectedMesh, cameraControlsRef, isDragging, isResetting }) {
+function MuscleScene({ onMuscleClick, hoveredMesh, setHoveredMesh, selectedMesh, cameraControlsRef, isDragging, isResetting, onFitted }) {
   const { scene } = useGLTF(MODEL_PATH);
   const groupRef = useRef();
   const hoveredRef = useRef(null);
+  const hasFit = useRef(false);
+  const frameCount = useRef(0);
+  // updateWorldMatrix forces matrices to be current; 1 frame is enough.
+  const FRAMES_BEFORE_FIT = 1;
 
-  // After the model mounts, fit the camera to the model's actual bounding box
-  // and save that as the reset state. This fixes the "wrong position on first load"
-  // bug caused by Center repositioning happening after the initial camera state capture.
-  useEffect(() => {
+  useFrame(() => {
+    if (hasFit.current) return;
     if (!cameraControlsRef?.current || !groupRef.current) return;
+    frameCount.current++;
+    if (frameCount.current < FRAMES_BEFORE_FIT) return;
+    groupRef.current.updateWorldMatrix(true, true);
     const box = new THREE.Box3().setFromObject(groupRef.current);
-    if (!box.isEmpty()) {
-      const size = box.getSize(new THREE.Vector3());
-      box.expandByScalar(size.length() * 0.04);
-      cameraControlsRef.current.fitToBox(box, false);
-      cameraControlsRef.current.saveState();
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (box.isEmpty()) return;
+    hasFit.current = true;
+    const size = box.getSize(new THREE.Vector3());
+    box.expandByScalar(size.length() * 0.04);
+    cameraControlsRef.current.fitToBox(box, false);
+    cameraControlsRef.current.saveState();
+    onFitted?.();
+  });
 
   // Raycast every frame so hover works even when the cursor is still.
   // We manually call setFromCamera so the ray stays correct as the
   // camera moves during auto-rotate (stale ray = nothing detected).
-  useFrame(({ raycaster, camera, mouse }) => {
+  useFrame(({ raycaster, camera, pointer }) => {
     // Clear highlight while dragging or camera is resetting
     if (isDragging.current || isResetting.current || !groupRef.current) {
       if (hoveredRef.current !== null) {
@@ -233,7 +239,7 @@ function MuscleScene({ onMuscleClick, hoveredMesh, setHoveredMesh, selectedMesh,
     // Recalculate ray from current camera + last known mouse position.
     // This keeps hover correct even when the camera auto-rotates and
     // the cursor is stationary.
-    raycaster.setFromCamera(mouse, camera);
+    raycaster.setFromCamera(pointer, camera);
     const clickable = [];
     groupRef.current.traverse((child) => {
       if (child.isMesh && MESH_TO_MUSCLE[child.name]) clickable.push(child);
@@ -415,6 +421,13 @@ export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
   const pointerDownPos = useRef({ x: 0, y: 0 });
   const isResetting = useRef(false);
   const hasSelected = useRef(false);
+  const wrapperRef = useRef(null);
+
+  const handleFitted = useCallback(() => {
+    if (wrapperRef.current) {
+      wrapperRef.current.classList.add(styles.canvasReady);
+    }
+  }, []);
 
   const handleMuscleClick = useCallback((muscleGroup, meshName) => {
     setSelectedMesh(meshName);
@@ -447,6 +460,7 @@ export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
 
   return (
     <div
+      ref={wrapperRef}
       className={styles.canvasWrapper}
       onPointerDown={(e) => {
         isDragging.current = false;
@@ -508,6 +522,7 @@ export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
                 cameraControlsRef={cameraControlsRef}
                 isDragging={isDragging}
                 isResetting={isResetting}
+                onFitted={handleFitted}
               />
             ) : (
               <PlaceholderBody

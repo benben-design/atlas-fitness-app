@@ -44,6 +44,11 @@
   opacity: 1;
 }
 
+/* ── Drag handle pill (mobile only) ─────────────────────── */
+.dragPill {
+  display: none;
+}
+
 /* ── Header ─────────────────────────────────────────────── */
 .header {
   display: flex;
@@ -319,11 +324,26 @@
     display: none;
   }
 
+  /* Drag handle pill */
+  .dragPill {
+    display: block;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-border);
+  }
+
   /* Header: tighter top padding + centered button alignment on mobile */
   .header {
+    position: relative;
     align-items: center;
-    padding-top: var(--space-lg);
+    padding-top: calc(var(--space-lg) + 10px);
     padding-bottom: var(--space-md);
+    cursor: grab;
   }
 
   /* Larger touch target on close button */

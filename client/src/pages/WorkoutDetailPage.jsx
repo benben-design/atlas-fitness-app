@@ -4,7 +4,7 @@ import { useParams, useNavigate }           from 'react-router-dom';
 import {
   DndContext,
   closestCenter,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
@@ -189,10 +189,11 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
   } = useSortable({ id: item.id });
 
   const style = {
-    transform:  CSS.Transform.toString(transform),
+    transform:   CSS.Transform.toString(transform),
     transition,
-    opacity:    isDragging ? 0.4 : 1,
-    zIndex:     isDragging ? 1 : 'auto',
+    opacity:     isDragging ? 0.4 : 1,
+    zIndex:      isDragging ? 1 : 'auto',
+    touchAction: isDragging ? 'none' : 'pan-y',
   };
 
   const [expanded, setExpanded] = useState(false);
@@ -367,8 +368,8 @@ export default function WorkoutDetailPage() {
 
   // dnd-kit sensors — delay so taps don't accidentally drag on mobile
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor,   { activationConstraint: { delay: 200, tolerance: 5 } }),
+    useSensor(MouseSensor,   { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor,   { activationConstraint: { delay: 500, tolerance: 8 } }),
   );
 
   const load = useCallback(async () => {

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import styles            from './ExercisePanel.module.css';
 import MusclePreview     from './MusclePreview';
 import AddToWorkoutSheet from './AddToWorkoutSheet.jsx';
+import { useDragDismiss } from '../hooks/useDragDismiss.js';
 
 const DIFFICULTY_BADGE = {
   beginner:     { label: 'Beginner',     color: 'var(--color-beginner)' },
@@ -82,9 +83,14 @@ export default function ExercisePanel({ muscle, exercises, loading, error, onClo
   const [sheetExercise,    setSheetExercise]    = useState(null);
   const isOpen = Boolean(muscle);
 
+  const { elementRef: panelRef, handleRef: headerRef } = useDragDismiss({ onClose, threshold: 150 });
+
   useEffect(() => {
     setSelectedSubgroup(null);
-  }, [muscle]);
+    if (muscle && panelRef.current) {
+      panelRef.current.style.transform = '';
+    }
+  }, [muscle]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const subgroups = [...new Set(
     exercises.map(e => e.muscle_subgroup).filter(Boolean)
@@ -101,10 +107,14 @@ export default function ExercisePanel({ muscle, exercises, loading, error, onClo
     : exercises;
 
   return createPortal(
-    <aside className={`${styles.panel} ${isOpen ? styles.panelOpen : ''}`}>
+    <aside
+      ref={panelRef}
+      className={`${styles.panel} ${isOpen ? styles.panelOpen : ''}`}
+    >
 
       {/* ── Header ──────────────────────────────────────────── */}
-      <div className={styles.header}>
+      <div ref={headerRef} className={styles.header}>
+        <div className={styles.dragPill} />
         <div>
           <p className={styles.subheading}>Exercises for</p>
           <h2 className={styles.muscleTitle}>
