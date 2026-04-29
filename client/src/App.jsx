@@ -10,6 +10,7 @@ import MyWorkoutsPage    from './pages/MyWorkoutsPage.jsx';
 import WorkoutDetailPage from './pages/WorkoutDetailPage.jsx';
 import ActiveWorkoutPage from './pages/ActiveWorkoutPage.jsx';
 import ProgressPage      from './pages/ProgressPage.jsx';
+import OnboardingPage    from './pages/OnboardingPage.jsx';
 import { useAuth }       from './hooks/useAuth.jsx';
 import styles            from './App.module.css';
 
@@ -51,6 +52,15 @@ function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!user)   return <Navigate to="/signin" replace />;
+  if (!user.onboarding_completed) return <Navigate to="/onboarding" replace />;
+  return children;
+}
+
+function OnboardingRoute({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (!user)   return <Navigate to="/signin" replace />;
+  if (user.onboarding_completed) return <Navigate to="/workouts" replace />;
   return children;
 }
 
@@ -168,6 +178,7 @@ export default function App() {
     <Routes>
       <Route path="/signin" element={<PublicRoute><AuthPage initialMode="signin" /></PublicRoute>} />
       <Route path="/signup" element={<PublicRoute><AuthPage initialMode="signup" /></PublicRoute>} />
+      <Route path="/onboarding" element={<OnboardingRoute><OnboardingPage /></OnboardingRoute>} />
       <Route path="/workout/active" element={<ProtectedRoute><ActiveWorkoutPage /></ProtectedRoute>} />
       <Route path="/*" element={<ProtectedRoute><AppLayout /></ProtectedRoute>} />
     </Routes>

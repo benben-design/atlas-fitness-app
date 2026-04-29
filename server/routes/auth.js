@@ -20,7 +20,15 @@ function signToken(user) {
 }
 
 function safeUser(row) {
-  return { id: row.id, email: row.email, username: row.username };
+  return {
+    id:                   row.id,
+    email:                row.email,
+    username:             row.username,
+    onboarding_completed: row.onboarding_completed ?? false,
+    goal:                 row.goal       ?? null,
+    experience:           row.experience ?? null,
+    equipment:            row.equipment  ?? null,
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -41,7 +49,7 @@ router.post('/register', async (req, res) => {
   try {
     const hash = await bcrypt.hash(password, SALT_ROUNDS);
     const { rows } = await pool.query(
-      'INSERT INTO users (email, password, username) VALUES ($1, $2, $3) RETURNING id, email, username',
+      'INSERT INTO users (email, password, username) VALUES ($1, $2, $3) RETURNING id, email, username, onboarding_completed, goal, experience, equipment',
       [email.toLowerCase().trim(), hash, username.trim()],
     );
     const user = rows[0];
@@ -69,7 +77,7 @@ router.post('/login', async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      'SELECT id, email, password, username FROM users WHERE email = $1',
+      'SELECT id, email, password, username, onboarding_completed, goal, experience, equipment FROM users WHERE email = $1',
       [email.toLowerCase().trim()],
     );
 
@@ -94,7 +102,7 @@ router.post('/login', async (req, res) => {
 // GET /api/auth/me  — verify token and return current user
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.get('/me', (req, res) => {
+router.get('/me', async (req, res) => {
   const auth = req.headers.authorization;
   if (!auth?.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'No token provided.' });
@@ -102,7 +110,12 @@ router.get('/me', (req, res) => {
 
   try {
     const payload = jwt.verify(auth.slice(7), process.env.JWT_SECRET);
-    res.json({ user: { id: payload.id, email: payload.email, username: payload.username } });
+    const { rows } = await pool.query(
+      'SELECT id, email, username, onboarding_completed, goal, experience, equipment FROM users WHERE id = $1',
+      [payload.id],
+    );
+    if (!rows[0]) return res.status(401).json({ error: 'User not found.' });
+    res.json({ user: safeUser(rows[0]) });
   } catch {
     res.status(401).json({ error: 'Invalid or expired token.' });
   }

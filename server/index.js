@@ -5,11 +5,12 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import exercisesRouter from './routes/exercises.js';
-import workoutsRouter  from './routes/workouts.js';
-import routinesRouter  from './routes/routines.js';
-import authRouter      from './routes/auth.js';
-import progressRouter  from './routes/progress.js';
+import exercisesRouter  from './routes/exercises.js';
+import workoutsRouter   from './routes/workouts.js';
+import routinesRouter   from './routes/routines.js';
+import authRouter       from './routes/auth.js';
+import progressRouter   from './routes/progress.js';
+import onboardingRouter from './routes/onboarding.js';
 
 dotenv.config();
 
@@ -24,11 +25,12 @@ app.use(cors({
 app.use(express.json());
 
 // ── Routes ───────────────────────────────────────────────────
-app.use('/api/auth',      authRouter);
-app.use('/api/exercises', exercisesRouter);
-app.use('/api/workouts',  workoutsRouter);
-app.use('/api/routines',  routinesRouter);
-app.use('/api/progress',  progressRouter);
+app.use('/api/auth',       authRouter);
+app.use('/api/exercises',  exercisesRouter);
+app.use('/api/workouts',   workoutsRouter);
+app.use('/api/routines',   routinesRouter);
+app.use('/api/progress',   progressRouter);
+app.use('/api/onboarding', onboardingRouter);
 
 // Health-check — useful for docker / CI
 app.get('/api/health', (_req, res) => {

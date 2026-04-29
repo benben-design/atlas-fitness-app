@@ -69,8 +69,12 @@ export function AuthProvider({ children }) {
     return { error: null };
   };
 
+  const markOnboardingComplete = () => {
+    setUser(prev => prev ? { ...prev, onboarding_completed: true } : prev);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut, markOnboardingComplete }}>
       {children}
     </AuthContext.Provider>
   );
