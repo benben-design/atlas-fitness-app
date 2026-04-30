@@ -33,9 +33,9 @@ function getGreeting(name) {
 
 function getSessionMeta() {
   try {
-    const session = JSON.parse(sessionStorage.getItem('fitcore_active_session') || 'null');
-    const routine = JSON.parse(sessionStorage.getItem('fitcore_active_routine') || 'null');
-    const meta    = JSON.parse(sessionStorage.getItem('fitcore_workout_meta')   || 'null');
+    const session = JSON.parse(localStorage.getItem('fitcore_active_session') || 'null');
+    const routine = JSON.parse(localStorage.getItem('fitcore_active_routine') || 'null');
+    const meta    = JSON.parse(localStorage.getItem('fitcore_workout_meta')   || 'null');
     const ts      = meta?.savedAt ?? session?.started_at ?? null;
     const date    = ts ? new Date(ts) : null;
     return {
@@ -56,7 +56,7 @@ export default function HomePage() {
   const { startSession, activeSession, discardSession } = useWorkout();
 
   const hasActiveSession = Boolean(
-    activeSession || sessionStorage.getItem(SESSION_KEY)
+    activeSession || localStorage.getItem(SESSION_KEY)
   );
 
   function handleContinueClick() {
@@ -193,7 +193,11 @@ export default function HomePage() {
             <div className={styles.confirmActions}>
               <button
                 className={styles.confirmYes}
-                onClick={() => { setConfirmOpen(false); navigate('/workout/active'); }}
+                onClick={() => {
+                  const routine = JSON.parse(localStorage.getItem('fitcore_active_routine') || 'null');
+                  setConfirmOpen(false);
+                  navigate('/workout/active', { state: { routine } });
+                }}
               >
                 CONTINUE
               </button>

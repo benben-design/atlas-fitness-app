@@ -25,7 +25,7 @@ export function useWorkout() {
 
   useEffect(() => {
     try {
-      const stored = sessionStorage.getItem(SESSION_KEY);
+      const stored = localStorage.getItem(SESSION_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed?.session_id) {
@@ -34,7 +34,7 @@ export function useWorkout() {
         }
       }
     } catch {
-      // Corrupt sessionStorage value — ignore and start fresh
+      // Corrupt localStorage value — ignore and start fresh
     }
   }, []);
 
@@ -44,9 +44,9 @@ export function useWorkout() {
 
   function persistSession(session, sets) {
     if (session) {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, sets: sets ?? [] }));
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, sets: sets ?? [] }));
     } else {
-      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
     }
   }
 

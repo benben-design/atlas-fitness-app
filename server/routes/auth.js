@@ -1,22 +1,55 @@
 // server/routes/auth.js
 import { Router } from 'express';
-import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
-import pool from '../db/pool.js';
+import bcrypt     from 'bcrypt';
+import jwt        from 'jsonwebtoken';
+import pool       from '../db/pool.js';
 
-const router = Router();
+const router      = Router();
 const SALT_ROUNDS = 10;
+const IS_PROD     = process.env.NODE_ENV === 'production';
 
-// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// Cookie config
+// ─────────────────────────────────────────────────────────────
+
+const COOKIE_BASE = {
+  httpOnly: true,
+  secure:   IS_PROD,
+  sameSite: IS_PROD ? 'strict' : 'lax',
+  path:     '/',
+};
+
+const ACCESS_MAX_AGE  = 15 * 60 * 1000;            // 15 min  (ms)
+const REFRESH_MAX_AGE = 7 * 24 * 60 * 60 * 1000;   // 7 days  (ms)
+
+// ─────────────────────────────────────────────────────────────
 // Helpers
-// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
 
-function signToken(user) {
+function signAccessToken(user) {
   return jwt.sign(
     { id: user.id, email: user.email, username: user.username },
     process.env.JWT_SECRET,
+    { expiresIn: '15m' },
+  );
+}
+
+function signRefreshToken(user) {
+  return jwt.sign(
+    { id: user.id },
+    process.env.REFRESH_SECRET,
     { expiresIn: '7d' },
   );
+}
+
+function setAuthCookies(res, user) {
+  res.cookie('access_token',  signAccessToken(user),  { ...COOKIE_BASE, maxAge: ACCESS_MAX_AGE  });
+  res.cookie('refresh_token', signRefreshToken(user), { ...COOKIE_BASE, maxAge: REFRESH_MAX_AGE });
+}
+
+function clearAuthCookies(res) {
+  res.clearCookie('access_token',  { path: '/' });
+  res.clearCookie('refresh_token', { path: '/' });
 }
 
 function safeUser(row) {
@@ -31,9 +64,9 @@ function safeUser(row) {
   };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
 // POST /api/auth/register
-// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
 
 router.post('/register', async (req, res) => {
   const { email, password, username } = req.body;
@@ -41,19 +74,21 @@ router.post('/register', async (req, res) => {
   if (!email || !password || !username) {
     return res.status(400).json({ error: 'Email, username, and password are required.' });
   }
-
   if (username.trim().length < 2) {
     return res.status(400).json({ error: 'Username must be at least 2 characters.' });
   }
 
   try {
-    const hash = await bcrypt.hash(password, SALT_ROUNDS);
+    const hash    = await bcrypt.hash(password, SALT_ROUNDS);
     const { rows } = await pool.query(
-      'INSERT INTO users (email, password, username) VALUES ($1, $2, $3) RETURNING id, email, username, onboarding_completed, goal, experience, equipment',
+      `INSERT INTO users (email, password, username)
+       VALUES ($1, $2, $3)
+       RETURNING id, email, username, onboarding_completed, goal, experience, equipment`,
       [email.toLowerCase().trim(), hash, username.trim()],
     );
     const user = rows[0];
-    res.status(201).json({ token: signToken(user), user: safeUser(user) });
+    setAuthCookies(res, user);
+    res.status(201).json({ user: safeUser(user) });
   } catch (err) {
     if (err.code === '23505') {
       const field = err.detail?.includes('username') ? 'username' : 'email';
@@ -64,9 +99,9 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
 // POST /api/auth/login
-// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
 
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
@@ -77,41 +112,79 @@ router.post('/login', async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      'SELECT id, email, password, username, onboarding_completed, goal, experience, equipment FROM users WHERE email = $1',
+      `SELECT id, email, password, username, onboarding_completed, goal, experience, equipment
+         FROM users WHERE email = $1`,
       [email.toLowerCase().trim()],
     );
 
     const user = rows[0];
-    if (!user) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
-    }
+    if (!user) return res.status(401).json({ error: 'Invalid email or password.' });
 
     const match = await bcrypt.compare(password, user.password);
-    if (!match) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
-    }
+    if (!match) return res.status(401).json({ error: 'Invalid email or password.' });
 
-    res.json({ token: signToken(user), user: safeUser(user) });
+    setAuthCookies(res, user);
+    res.json({ user: safeUser(user) });
   } catch (err) {
     console.error('login error:', err);
     res.status(500).json({ error: 'Login failed.' });
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// GET /api/auth/me  — verify token and return current user
-// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// POST /api/auth/logout
+// ─────────────────────────────────────────────────────────────
 
-router.get('/me', async (req, res) => {
-  const auth = req.headers.authorization;
-  if (!auth?.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'No token provided.' });
-  }
+router.post('/logout', (_req, res) => {
+  clearAuthCookies(res);
+  res.json({ success: true });
+});
+
+// ─────────────────────────────────────────────────────────────
+// POST /api/auth/refresh
+// Validates the refresh token cookie and issues a new access token.
+// ─────────────────────────────────────────────────────────────
+
+router.post('/refresh', async (req, res) => {
+  const refreshToken = req.cookies?.refresh_token;
+  if (!refreshToken) return res.status(401).json({ error: 'No refresh token.' });
 
   try {
-    const payload = jwt.verify(auth.slice(7), process.env.JWT_SECRET);
+    const payload   = jwt.verify(refreshToken, process.env.REFRESH_SECRET);
+    const { rows }  = await pool.query(
+      'SELECT id, email, username FROM users WHERE id = $1',
+      [payload.id],
+    );
+    if (!rows[0]) {
+      clearAuthCookies(res);
+      return res.status(401).json({ error: 'User not found.' });
+    }
+
+    // Issue fresh access token only (refresh token slides on re-login, not here)
+    res.cookie('access_token', signAccessToken(rows[0]), {
+      ...COOKIE_BASE,
+      maxAge: ACCESS_MAX_AGE,
+    });
+    res.json({ success: true });
+  } catch {
+    clearAuthCookies(res);
+    res.status(401).json({ error: 'Invalid or expired refresh token.' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// GET /api/auth/me  — validate access token cookie, return user
+// ─────────────────────────────────────────────────────────────
+
+router.get('/me', async (req, res) => {
+  const token = req.cookies?.access_token;
+  if (!token) return res.status(401).json({ error: 'No token provided.' });
+
+  try {
+    const payload  = jwt.verify(token, process.env.JWT_SECRET);
     const { rows } = await pool.query(
-      'SELECT id, email, username, onboarding_completed, goal, experience, equipment FROM users WHERE id = $1',
+      `SELECT id, email, username, onboarding_completed, goal, experience, equipment
+         FROM users WHERE id = $1`,
       [payload.id],
     );
     if (!rows[0]) return res.status(401).json({ error: 'User not found.' });

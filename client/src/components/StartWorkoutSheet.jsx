@@ -23,13 +23,14 @@ export default function StartWorkoutSheet({ onClose, onStartSession, hasActiveSe
   }, []);
 
   function handleContinue() {
+    const routine = JSON.parse(localStorage.getItem(ROUTINE_KEY) || 'null');
     onClose();
-    navigate('/workout/active');
+    navigate('/workout/active', { state: { routine } });
   }
 
   async function handleEmptyWorkout() {
     const emptyRoutine = { id: null, name: 'Quick Workout', items: [] };
-    sessionStorage.setItem(ROUTINE_KEY, JSON.stringify(emptyRoutine));
+    localStorage.setItem(ROUTINE_KEY, JSON.stringify(emptyRoutine));
     const { error } = await onStartSession();
     if (error) return;
     onClose();
@@ -43,7 +44,7 @@ export default function StartWorkoutSheet({ onClose, onStartSession, hasActiveSe
       const json = await res.json();
       if (!json.success) return;
       const routine = json.data;
-      sessionStorage.setItem(ROUTINE_KEY, JSON.stringify(routine));
+      localStorage.setItem(ROUTINE_KEY, JSON.stringify(routine));
       const { error } = await onStartSession();
       if (error) { setStarting(null); return; }
       onClose();

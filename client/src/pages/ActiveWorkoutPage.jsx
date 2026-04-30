@@ -162,10 +162,10 @@ export default function ActiveWorkoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Prefer location.state (fresh nav), fall back to sessionStorage (page refresh / continue)
+  // Prefer location.state (fresh nav), fall back to localStorage (page refresh / continue)
   const routine = location.state?.routine ?? (() => {
     try {
-      const stored = sessionStorage.getItem(ROUTINE_KEY);
+      const stored = localStorage.getItem(ROUTINE_KEY);
       return stored ? JSON.parse(stored) : null;
     } catch { return null; }
   })();
@@ -187,10 +187,10 @@ export default function ActiveWorkoutPage() {
   // Restore pause offset after "Save & Continue Later"
   useEffect(() => {
     try {
-      const meta = JSON.parse(sessionStorage.getItem('fitcore_workout_meta') || 'null');
+      const meta = JSON.parse(localStorage.getItem('fitcore_workout_meta') || 'null');
       if (meta?.savedAt) {
         totalPausedRef.current = meta.totalPausedMs + (Date.now() - meta.savedAt);
-        sessionStorage.removeItem('fitcore_workout_meta');
+        localStorage.removeItem('fitcore_workout_meta');
       }
     } catch {}
   }, []);
@@ -290,15 +290,15 @@ export default function ActiveWorkoutPage() {
     const durationSnapshot = elapsed;
     const { error } = await finishSession();
     if (!error) {
-      sessionStorage.removeItem(ROUTINE_KEY);
+      localStorage.removeItem(ROUTINE_KEY);
       setSummary({ sets: setsSnapshot, duration: durationSnapshot });
     }
   }
 
   async function handleDiscard() {
     await discardSession();
-    sessionStorage.removeItem(ROUTINE_KEY);
-    sessionStorage.removeItem('fitcore_workout_meta');
+    localStorage.removeItem(ROUTINE_KEY);
+    localStorage.removeItem('fitcore_workout_meta');
     navigate('/workouts');
   }
 
@@ -443,7 +443,7 @@ export default function ActiveWorkoutPage() {
             <div className={styles.sheetActions}>
               <button className={styles.sheetSaveBtn} onClick={() => {
                 const totalPausedMs = totalPausedRef.current + (Date.now() - (pauseStartRef.current ?? Date.now()));
-                sessionStorage.setItem('fitcore_workout_meta', JSON.stringify({ totalPausedMs, savedAt: Date.now() }));
+                localStorage.setItem('fitcore_workout_meta', JSON.stringify({ totalPausedMs, savedAt: Date.now() }));
                 navigate('/');
               }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

@@ -1,7 +1,7 @@
 // client/src/hooks/useAuth.jsx
 import { createContext, useContext, useEffect, useState } from 'react';
 
-const API = import.meta.env.VITE_API_URL;
+const API = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL ?? '');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Context
@@ -14,23 +14,47 @@ const AuthContext = createContext(null);
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user,    setUser]    = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Restore session from httpOnly cookie on mount.
+  // If the access token is expired but the refresh token is still valid,
+  // POST /refresh first so /me succeeds.
   useEffect(() => {
-    // Restore session from stored token on mount
-    const token = localStorage.getItem('token');
-    if (token) {
-      fetch(`${API}/api/auth/me`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-        .then(r => (r.ok ? r.json() : null))
-        .then(data => setUser(data?.user ?? null))
-        .catch(() => setUser(null))
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
+    async function restoreSession() {
+      try {
+        let res = await fetch(`${API}/api/auth/me`, { credentials: 'include' });
+
+        if (res.status === 401) {
+          // Access token expired — try refresh once
+          const refreshRes = await fetch(`${API}/api/auth/refresh`, {
+            method:      'POST',
+            credentials: 'include',
+          });
+          if (!refreshRes.ok) {
+            setUser(null);
+            return;
+          }
+          res = await fetch(`${API}/api/auth/me`, { credentials: 'include' });
+        }
+
+        const data = res.ok ? await res.json() : null;
+        setUser(data?.user ?? null);
+      } catch {
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
     }
+
+    restoreSession();
+  }, []);
+
+  // Clear user state when authFetch detects a fully-expired session
+  useEffect(() => {
+    function handleExpired() { setUser(null); }
+    window.addEventListener('auth:session-expired', handleExpired);
+    return () => window.removeEventListener('auth:session-expired', handleExpired);
   }, []);
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -38,33 +62,36 @@ export function AuthProvider({ children }) {
   // ─────────────────────────────────────────────────────────────────────────
 
   const signIn = async (email, password) => {
-    const res = await fetch(`${API}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+    const res  = await fetch(`${API}/api/auth/login`, {
+      method:      'POST',
+      headers:     { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body:        JSON.stringify({ email, password }),
     });
     const data = await res.json();
     if (!res.ok) return { error: { message: data.error ?? 'Sign-in failed.' } };
-    localStorage.setItem('token', data.token);
     setUser(data.user);
     return { error: null };
   };
 
   const signUp = async (email, password, username) => {
-    const res = await fetch(`${API}/api/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, username }),
+    const res  = await fetch(`${API}/api/auth/register`, {
+      method:      'POST',
+      headers:     { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body:        JSON.stringify({ email, password, username }),
     });
     const data = await res.json();
     if (!res.ok) return { error: { message: data.error ?? 'Sign-up failed.' } };
-    localStorage.setItem('token', data.token);
     setUser(data.user);
     return { error: null };
   };
 
   const signOut = async () => {
-    localStorage.removeItem('token');
+    await fetch(`${API}/api/auth/logout`, {
+      method:      'POST',
+      credentials: 'include',
+    });
     setUser(null);
     return { error: null };
   };
