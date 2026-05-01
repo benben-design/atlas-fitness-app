@@ -196,6 +196,56 @@
   color: var(--color-text);
 }
 
+/* ── Program preview card ───────────────────────────────────── */
+.programCard {
+  background: var(--color-surface);
+  border: 1px solid rgba(232, 255, 71, 0.25);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.programSplit {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.routineChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.routineChip {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  color: #0a0a0f;
+  background: var(--color-accent);
+  border-radius: 4px;
+  padding: 4px 10px;
+  line-height: 1.4;
+}
+
+.programScheme {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  letter-spacing: 0.02em;
+}
+
+.programBio {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+  margin: 0;
+}
+
 /* ── Generate step buttons ──────────────────────────────────── */
 .generateBtns {
   display: flex;

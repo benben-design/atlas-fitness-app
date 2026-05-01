@@ -7,46 +7,44 @@ const router = Router();
 router.use(requireAuth);
 
 // ── GET /api/progress/stats ──────────────────────────────────
-// Returns sessions-per-week for the last 8 weeks + current streak + this-week count
+// All three sub-queries run in parallel — total time = slowest single query.
 router.get('/stats', async (req, res) => {
   const userId = req.user.id;
   try {
-    // Sessions per week for the last 8 full weeks + current week
-    const weeklyRes = await pool.query(`
-      SELECT
-        DATE_TRUNC('week', started_at)::date AS week_start,
-        COUNT(*)::int                         AS session_count
-      FROM workout_sessions
-      WHERE user_id     = $1
-        AND finished_at IS NOT NULL
-        AND started_at  >= NOW() - INTERVAL '9 weeks'
-      GROUP BY week_start
-      ORDER BY week_start
-    `, [userId]);
+    const [weeklyRes, thisWeekRes, totalRes] = await Promise.all([
+      pool.query(`
+        SELECT
+          DATE_TRUNC('week', started_at)::date AS week_start,
+          COUNT(*)::int                         AS session_count
+        FROM workout_sessions
+        WHERE user_id     = $1
+          AND finished_at IS NOT NULL
+          AND started_at  >= NOW() - INTERVAL '9 weeks'
+        GROUP BY week_start
+        ORDER BY week_start
+      `, [userId]),
 
-    // This week's count
-    const thisWeekRes = await pool.query(`
-      SELECT COUNT(*)::int AS count
-      FROM workout_sessions
-      WHERE user_id     = $1
-        AND finished_at IS NOT NULL
-        AND started_at  >= DATE_TRUNC('week', NOW())
-    `, [userId]);
+      pool.query(`
+        SELECT COUNT(*)::int AS count
+        FROM workout_sessions
+        WHERE user_id     = $1
+          AND finished_at IS NOT NULL
+          AND started_at  >= DATE_TRUNC('week', NOW())
+      `, [userId]),
 
-    // Total sessions ever (for display)
-    const totalRes = await pool.query(`
-      SELECT COUNT(*)::int AS count
-      FROM workout_sessions
-      WHERE user_id = $1 AND finished_at IS NOT NULL
-    `, [userId]);
+      pool.query(`
+        SELECT COUNT(*)::int AS count
+        FROM workout_sessions
+        WHERE user_id = $1 AND finished_at IS NOT NULL
+      `, [userId]),
+    ]);
 
     const weeklyRows = weeklyRes.rows;
 
-    // Build streak: walk backwards through weekly data, count consecutive weeks >= 1 session
-    // Generate the last 9 week-start dates (Mon-based)
+    // Build streak: walk backwards week-by-week, count consecutive weeks with >= 1 session
     const now = new Date();
     const currentWeekStart = new Date(now);
-    currentWeekStart.setDate(now.getDate() - ((now.getDay() + 6) % 7)); // Monday
+    currentWeekStart.setDate(now.getDate() - ((now.getDay() + 6) % 7));
     currentWeekStart.setHours(0, 0, 0, 0);
 
     const weekMap = {};
@@ -58,9 +56,8 @@ router.get('/stats', async (req, res) => {
     for (let i = 0; i < 52; i++) {
       const d = new Date(currentWeekStart);
       d.setDate(d.getDate() - i * 7);
-      const key = d.toISOString().slice(0, 10);
+      const key   = d.toISOString().slice(0, 10);
       const count = weekMap[key] ?? 0;
-      // Skip current week if it hasn't started yet / no sessions yet
       if (i === 0 && count === 0) continue;
       if (count === 0) break;
       streak++;
@@ -69,8 +66,8 @@ router.get('/stats', async (req, res) => {
     res.json({
       success: true,
       data: {
-        weekly:       weeklyRows,
-        thisWeek:     thisWeekRes.rows[0].count,
+        weekly:        weeklyRows,
+        thisWeek:      thisWeekRes.rows[0].count,
         totalSessions: totalRes.rows[0].count,
         streak,
       },
@@ -81,14 +78,13 @@ router.get('/stats', async (req, res) => {
   }
 });
 
-// ── GET /api/progress/exercises ──────────────────────────────
-// Returns all exercises the user has ever logged (for the strength picker)
-router.get('/exercises', async (req, res) => {
+// ── GET /api/progress/logged-exercises ───────────────────────
+router.get('/logged-exercises', async (req, res) => {
   const userId = req.user.id;
   try {
     const result = await pool.query(`
       SELECT DISTINCT ON (exercise_id)
-        exercise_id  AS id,
+        exercise_id   AS id,
         exercise_name AS name,
         muscle_group
       FROM workout_sets
@@ -104,44 +100,45 @@ router.get('/exercises', async (req, res) => {
 });
 
 // ── GET /api/progress/strength/:exerciseId ───────────────────
-// Max weight per finished session for a given exercise
+// History + PR run in parallel — one round-trip instead of two.
 router.get('/strength/:exerciseId', async (req, res) => {
   const userId     = req.user.id;
   const exerciseId = parseInt(req.params.exerciseId, 10);
   if (isNaN(exerciseId)) return res.status(400).json({ success: false, error: 'Invalid exercise id' });
 
   try {
-    const result = await pool.query(`
-      SELECT
-        wses.started_at::date                     AS date,
-        MAX(ws.weight_kg)                         AS max_weight_kg,
-        SUM(ws.reps)                              AS total_reps,
-        COUNT(*)::int                             AS set_count
-      FROM workout_sets ws
-      JOIN workout_sessions wses ON wses.id = ws.session_id
-      WHERE ws.user_id    = $1
-        AND ws.exercise_id = $2
-        AND wses.finished_at IS NOT NULL
-      GROUP BY wses.started_at::date, ws.session_id
-      ORDER BY wses.started_at::date
-    `, [userId, exerciseId]);
+    const [historyRes, prRes] = await Promise.all([
+      pool.query(`
+        SELECT
+          wses.started_at::date    AS date,
+          MAX(ws.weight_kg)        AS max_weight_kg,
+          SUM(ws.reps)             AS total_reps,
+          COUNT(*)::int            AS set_count
+        FROM workout_sets ws
+        JOIN workout_sessions wses ON wses.id = ws.session_id
+        WHERE ws.user_id     = $1
+          AND ws.exercise_id  = $2
+          AND wses.finished_at IS NOT NULL
+        GROUP BY wses.started_at::date, ws.session_id
+        ORDER BY wses.started_at::date
+      `, [userId, exerciseId]),
 
-    // Also fetch the personal record (all-time max weight)
-    const prRes = await pool.query(`
-      SELECT MAX(ws.weight_kg) AS pr_weight_kg
-      FROM workout_sets ws
-      JOIN workout_sessions wses ON wses.id = ws.session_id
-      WHERE ws.user_id     = $1
-        AND ws.exercise_id  = $2
-        AND wses.finished_at IS NOT NULL
-        AND ws.weight_kg IS NOT NULL
-    `, [userId, exerciseId]);
+      pool.query(`
+        SELECT MAX(ws.weight_kg) AS pr_weight_kg
+        FROM workout_sets ws
+        JOIN workout_sessions wses ON wses.id = ws.session_id
+        WHERE ws.user_id     = $1
+          AND ws.exercise_id  = $2
+          AND wses.finished_at IS NOT NULL
+          AND ws.weight_kg IS NOT NULL
+      `, [userId, exerciseId]),
+    ]);
 
     res.json({
       success: true,
       data: {
-        history: result.rows,
-        pr: prRes.rows[0].pr_weight_kg,
+        history: historyRes.rows,
+        pr:      prRes.rows[0].pr_weight_kg,
       },
     });
   } catch (err) {
@@ -151,18 +148,20 @@ router.get('/strength/:exerciseId', async (req, res) => {
 });
 
 // ── GET /api/progress/goals ──────────────────────────────────
+// Goals + targets fetched in parallel.
 router.get('/goals', async (req, res) => {
   const userId = req.user.id;
   try {
-    const goalsRes = await pool.query(
-      'SELECT sessions_per_week FROM user_goals WHERE user_id = $1',
-      [userId]
-    );
-
-    const targetsRes = await pool.query(
-      'SELECT exercise_id, target_weight_kg FROM user_exercise_targets WHERE user_id = $1',
-      [userId]
-    );
+    const [goalsRes, targetsRes] = await Promise.all([
+      pool.query(
+        'SELECT sessions_per_week FROM user_goals WHERE user_id = $1',
+        [userId]
+      ),
+      pool.query(
+        'SELECT exercise_id, target_weight_kg FROM user_exercise_targets WHERE user_id = $1',
+        [userId]
+      ),
+    ]);
 
     res.json({
       success: true,
@@ -177,9 +176,8 @@ router.get('/goals', async (req, res) => {
   }
 });
 
-// ── PUT /api/progress/goals ──────────────────────────────────
-// Update weekly session goal
-router.put('/goals', async (req, res) => {
+// ── PUT /api/progress/goals/weekly ──────────────────────────
+router.put('/goals/weekly', async (req, res) => {
   const userId = req.user.id;
   const { sessions_per_week } = req.body;
   const spw = parseInt(sessions_per_week, 10);
@@ -202,9 +200,8 @@ router.put('/goals', async (req, res) => {
   }
 });
 
-// ── PUT /api/progress/goals/exercise/:exerciseId ─────────────
-// Set (or update) a target weight for an exercise
-router.put('/goals/exercise/:exerciseId', async (req, res) => {
+// ── PUT /api/progress/targets/:exerciseId ────────────────────
+router.put('/targets/:exerciseId', async (req, res) => {
   const userId     = req.user.id;
   const exerciseId = parseInt(req.params.exerciseId, 10);
   const { target_weight_kg } = req.body;
@@ -228,8 +225,8 @@ router.put('/goals/exercise/:exerciseId', async (req, res) => {
   }
 });
 
-// ── DELETE /api/progress/goals/exercise/:exerciseId ──────────
-router.delete('/goals/exercise/:exerciseId', async (req, res) => {
+// ── DELETE /api/progress/targets/:exerciseId ─────────────────
+router.delete('/targets/:exerciseId', async (req, res) => {
   const userId     = req.user.id;
   const exerciseId = parseInt(req.params.exerciseId, 10);
   if (isNaN(exerciseId)) return res.status(400).json({ success: false, error: 'Invalid exercise id' });
@@ -247,14 +244,13 @@ router.delete('/goals/exercise/:exerciseId', async (req, res) => {
 });
 
 // ── GET /api/progress/volume ─────────────────────────────────
-// Weekly training volume (weight_kg × reps per set, summed) for last 16 weeks
 router.get('/volume', async (req, res) => {
   const userId = req.user.id;
   try {
     const result = await pool.query(`
       SELECT
-        DATE_TRUNC('week', wses.started_at)::date           AS week_start,
-        ROUND(SUM(COALESCE(ws.weight_kg, 0) * ws.reps)::numeric, 0)::int AS total_volume
+        DATE_TRUNC('week', wses.started_at)::date                           AS week_start,
+        ROUND(SUM(COALESCE(ws.weight_kg, 0) * ws.reps)::numeric, 0)::int   AS total_volume
       FROM workout_sets ws
       JOIN workout_sessions wses ON wses.id = ws.session_id
       WHERE ws.user_id      = $1
@@ -272,7 +268,6 @@ router.get('/volume', async (req, res) => {
 });
 
 // ── GET /api/progress/heatmap ────────────────────────────────
-// Daily finished-session count for the last 13 weeks
 router.get('/heatmap', async (req, res) => {
   const userId = req.user.id;
   try {

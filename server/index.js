@@ -6,6 +6,11 @@ import express      from 'express';
 import cors         from 'cors';
 import cookieParser from 'cookie-parser';
 import dotenv       from 'dotenv';
+import helmet       from 'helmet';
+import compression  from 'compression';
+import rateLimit    from 'express-rate-limit';
+import { randomUUID } from 'crypto';
+import pool             from './db/pool.js';
 import exercisesRouter  from './routes/exercises.js';
 import workoutsRouter   from './routes/workouts.js';
 import routinesRouter   from './routes/routines.js';
@@ -18,25 +23,60 @@ dotenv.config();
 const app  = express();
 const PORT = process.env.PORT || 3001;
 
-const IS_PROD      = process.env.NODE_ENV === 'production';
+const IS_PROD        = process.env.NODE_ENV === 'production';
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',');
 
-// ── Middleware ───────────────────────────────────────────────
+// ── Security headers (XSS, clickjacking, MIME sniffing…) ────
+app.use(helmet());
+
+// ── Gzip all responses ───────────────────────────────────────
+app.use(compression());
+
+// ── Attach a unique ID to every request ─────────────────────
+app.use((req, res, next) => {
+  req.id = randomUUID();
+  res.setHeader('X-Request-Id', req.id);
+  next();
+});
+
+// ── CORS ─────────────────────────────────────────────────────
 app.use(cors({
   origin: (origin, cb) => {
     if (IS_PROD) {
-      // Production: enforce explicit allowlist
       if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
       return cb(new Error(`Origin ${origin} not allowed by CORS`));
     }
-    // Development: reflect any origin so cookies work across ports/IPs
     cb(null, true);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
 }));
+
 app.use(cookieParser());
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
+
+// ── Rate limiting ────────────────────────────────────────────
+// Global: 200 req / min per IP
+const globalLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: 'Too many requests, please slow down.' },
+});
+
+// Auth endpoints: 20 attempts per 15 min (brute-force protection)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: 'Too many auth attempts, please try again later.' },
+});
+
+app.use(globalLimiter);
+app.use('/api/auth/login',    authLimiter);
+app.use('/api/auth/register', authLimiter);
 
 // ── Routes ───────────────────────────────────────────────────
 app.use('/api/auth',       authRouter);
@@ -46,17 +86,62 @@ app.use('/api/routines',   routinesRouter);
 app.use('/api/progress',   progressRouter);
 app.use('/api/onboarding', onboardingRouter);
 
-// Health-check — useful for docker / CI
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+// ── Health check ─────────────────────────────────────────────
+// Pings the DB and reports pool stats — useful for uptime monitors
+app.get('/api/health', async (_req, res) => {
+  try {
+    const t = Date.now();
+    await pool.query('SELECT 1');
+    res.json({
+      status:    'ok',
+      timestamp: new Date().toISOString(),
+      db:        { status: 'ok', latency_ms: Date.now() - t },
+      pool:      { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount },
+    });
+  } catch (err) {
+    res.status(503).json({ status: 'error', db: { status: 'unreachable', error: err.message } });
+  }
 });
 
-// Catch-all 404
+// ── 404 ──────────────────────────────────────────────────────
 app.use((_req, res) => {
   res.status(404).json({ success: false, error: 'Route not found' });
 });
 
+// ── Global error handler ─────────────────────────────────────
+// Catches anything thrown with next(err) or unhandled route errors.
+// Never leaks stack traces in production.
+// eslint-disable-next-line no-unused-vars
+app.use((err, _req, res, _next) => {
+  const status = err.status || err.statusCode || 500;
+  if (!IS_PROD) console.error(err);
+  res.status(status).json({
+    success: false,
+    error: IS_PROD && status >= 500 ? 'Internal server error' : err.message,
+  });
+});
+
+// ── Graceful shutdown ────────────────────────────────────────
+// Drain in-flight requests, then close the DB pool cleanly.
+function shutdown(signal) {
+  console.log(`${signal} — shutting down gracefully`);
+  server.close(async () => {
+    console.log('HTTP server closed');
+    await pool.end().catch(console.error);
+    console.log('PostgreSQL pool closed');
+    process.exit(0);
+  });
+  // Force-exit if shutdown hangs past 10 s
+  setTimeout(() => {
+    console.error('Forced shutdown after timeout');
+    process.exit(1);
+  }, 10_000);
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT',  () => shutdown('SIGINT'));
+
 // ── Start ────────────────────────────────────────────────────
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`🚀  Server running at http://localhost:${PORT}`);
 });

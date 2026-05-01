@@ -29,9 +29,6 @@ router.use(requireAuth);
 
 // ─────────────────────────────────────────────────────────────
 // Static starter templates
-// Each entry lists muscle groups; the server picks the first
-// `perGroup` exercises from each group so template items always
-// resolve to real DB rows regardless of seeding order.
 // ─────────────────────────────────────────────────────────────
 const TEMPLATES = [
   {
@@ -83,21 +80,22 @@ const TEMPLATES = [
 // Helpers
 // ─────────────────────────────────────────────────────────────
 
-// Resolve template slots into { id, exercise_name } rows
+// Resolve template slots → flat array of { id, exercise_name }
+// Queries run in parallel — one per muscle group.
 async function resolveTemplateItems(slots) {
-  const items = [];
-  for (const { muscle, limit } of slots) {
-    const { rows } = await pool.query(
-      `SELECT id, exercise_name
-         FROM exercises
-        WHERE muscle_group = $1
-        ORDER BY id
-        LIMIT $2`,
-      [muscle, limit],
-    );
-    items.push(...rows);
-  }
-  return items;
+  const results = await Promise.all(
+    slots.map(({ muscle, limit }) =>
+      pool.query(
+        `SELECT id, exercise_name
+           FROM exercises
+          WHERE muscle_group = $1
+          ORDER BY id
+          LIMIT $2`,
+        [muscle, limit],
+      )
+    )
+  );
+  return results.flatMap(r => r.rows);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -167,6 +165,7 @@ router.get('/templates', (_req, res) => {
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/routines/from-template/:tplId
+// Items are bulk-inserted with a single unnest statement.
 // ─────────────────────────────────────────────────────────────
 
 router.post('/from-template/:tplId', async (req, res) => {
@@ -187,11 +186,15 @@ router.post('/from-template/:tplId', async (req, res) => {
     );
 
     const exercises = await resolveTemplateItems(template.slots);
-    for (let i = 0; i < exercises.length; i++) {
+
+    if (exercises.length > 0) {
+      const ids       = exercises.map(e => e.id);
+      const positions = exercises.map((_, i) => i);
       await client.query(
         `INSERT INTO user_workout_items (workout_id, exercise_id, position)
-         VALUES ($1, $2, $3)`,
-        [workout.id, exercises[i].id, i],
+         SELECT $1, t.exercise_id, t.position
+         FROM unnest($2::int[], $3::int[]) AS t(exercise_id, position)`,
+        [workout.id, ids, positions],
       );
     }
 
@@ -211,6 +214,7 @@ router.post('/from-template/:tplId', async (req, res) => {
 
 // ─────────────────────────────────────────────────────────────
 // GET /api/routines/:id
+// All three queries run in parallel after ownership is confirmed.
 // ─────────────────────────────────────────────────────────────
 
 router.get('/:id', async (req, res) => {
@@ -228,34 +232,38 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ success: false, error: 'Workout not found' });
     }
 
-    const { rows: items } = await pool.query(
-      `SELECT
-         i.id,
-         i.exercise_id,
-         e.exercise_name,
-         e.muscle_group,
-         e.equipment,
-         i.position,
-         i.sets,
-         i.reps,
-         i.rir,
-         i.weight_kg,
-         i.rest_secs,
-         i.notes,
-         i.superset_group_id
-       FROM user_workout_items i
-       JOIN exercises e ON e.id = i.exercise_id
-       WHERE i.workout_id = $1
-       ORDER BY i.position ASC`,
-      [id],
-    );
+    const [itemsRes, supersetsRes] = await Promise.all([
+      pool.query(
+        `SELECT
+           i.id,
+           i.exercise_id,
+           e.exercise_name,
+           e.muscle_group,
+           e.equipment,
+           i.position,
+           i.sets,
+           i.reps,
+           i.rir,
+           i.weight_kg,
+           i.rest_secs,
+           i.notes,
+           i.superset_group_id
+         FROM user_workout_items i
+         JOIN exercises e ON e.id = i.exercise_id
+         WHERE i.workout_id = $1
+         ORDER BY i.position ASC`,
+        [id],
+      ),
+      pool.query(
+        `SELECT id, rest_secs FROM superset_groups WHERE workout_id = $1 ORDER BY id ASC`,
+        [id],
+      ),
+    ]);
 
-    const { rows: superset_groups } = await pool.query(
-      `SELECT id, rest_secs FROM superset_groups WHERE workout_id = $1 ORDER BY id ASC`,
-      [id],
-    );
-
-    res.json({ success: true, data: { ...workout, items, superset_groups } });
+    res.json({
+      success: true,
+      data: { ...workout, items: itemsRes.rows, superset_groups: supersetsRes.rows },
+    });
   } catch (err) {
     console.error(`GET /api/routines/${id} error:`, err.message);
     res.status(500).json({ success: false, error: 'Database error' });
@@ -322,6 +330,7 @@ router.delete('/:id', async (req, res) => {
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/routines/:id/duplicate
+// Items are bulk-copied with a single INSERT ... SELECT statement.
 // ─────────────────────────────────────────────────────────────
 
 router.post('/:id/duplicate', async (req, res) => {
@@ -347,26 +356,19 @@ router.post('/:id/duplicate', async (req, res) => {
       [req.user.id, `${original.name} (copy)`, original.description],
     );
 
-    const { rows: items } = await client.query(
-      `SELECT exercise_id, position, sets, reps, weight_kg, rest_secs, notes
+    // Single INSERT ... SELECT copies all items — no loop
+    const { rowCount: itemCount } = await client.query(
+      `INSERT INTO user_workout_items
+         (workout_id, exercise_id, position, sets, reps, weight_kg, rest_secs, notes)
+       SELECT $2, exercise_id, position, sets, reps, weight_kg, rest_secs, notes
          FROM user_workout_items
         WHERE workout_id = $1
         ORDER BY position`,
-      [id],
+      [id, copy.id],
     );
 
-    for (const item of items) {
-      await client.query(
-        `INSERT INTO user_workout_items
-           (workout_id, exercise_id, position, sets, reps, weight_kg, rest_secs, notes)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [copy.id, item.exercise_id, item.position, item.sets, item.reps,
-         item.weight_kg, item.rest_secs, item.notes],
-      );
-    }
-
     await client.query('COMMIT');
-    res.status(201).json({ success: true, data: { ...copy, item_count: items.length } });
+    res.status(201).json({ success: true, data: { ...copy, item_count: itemCount } });
   } catch (err) {
     await client.query('ROLLBACK');
     console.error(`POST /api/routines/${id}/duplicate error:`, err.message);
@@ -378,6 +380,8 @@ router.post('/:id/duplicate', async (req, res) => {
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/routines/:id/items
+// Ownership check, insert, updated_at touch, and exercise
+// enrichment all happen in a single CTE — one round-trip.
 // ─────────────────────────────────────────────────────────────
 
 router.post('/:id/items', async (req, res) => {
@@ -397,45 +401,33 @@ router.post('/:id/items', async (req, res) => {
   }
 
   try {
-    // Verify workout belongs to user
-    const { rowCount } = await pool.query(
-      `SELECT 1 FROM user_workouts WHERE id = $1 AND user_id = $2`,
-      [id, req.user.id],
+    const { rows } = await pool.query(
+      `WITH inserted AS (
+         INSERT INTO user_workout_items
+           (workout_id, exercise_id, position, sets, reps, rir, weight_kg, rest_secs, notes)
+         SELECT
+           w.id, $2,
+           COALESCE((SELECT MAX(position) + 1 FROM user_workout_items WHERE workout_id = w.id), 0),
+           $3, $4, $5, $6, $7, $8
+         FROM user_workouts w
+         WHERE w.id = $1 AND w.user_id = $9
+         RETURNING id, exercise_id, position, sets, reps, rir, weight_kg, rest_secs, notes
+       ), touched AS (
+         UPDATE user_workouts SET updated_at = NOW() WHERE id = $1
+       )
+       SELECT
+         i.id, i.exercise_id, e.exercise_name, e.muscle_group, e.equipment,
+         i.position, i.sets, i.reps, i.rir, i.weight_kg, i.rest_secs, i.notes
+       FROM inserted i
+       JOIN exercises e ON e.id = i.exercise_id`,
+      [id, exercise_id, sets, reps, rir, weight_kg, rest_secs, notes, req.user.id],
     );
-    if (rowCount === 0) {
+
+    if (rows.length === 0) {
       return res.status(404).json({ success: false, error: 'Workout not found' });
     }
 
-    const { rows: [item] } = await pool.query(
-      `INSERT INTO user_workout_items
-         (workout_id, exercise_id, position, sets, reps, rir, weight_kg, rest_secs, notes)
-       VALUES (
-         $1, $2,
-         (SELECT COALESCE(MAX(position), -1) + 1 FROM user_workout_items WHERE workout_id = $1),
-         $3, $4, $5, $6, $7, $8
-       )
-       RETURNING id, exercise_id, position, sets, reps, rir, weight_kg, rest_secs, notes`,
-      [id, exercise_id, sets, reps, rir, weight_kg, rest_secs, notes],
-    );
-
-    // Touch updated_at on the parent workout
-    await pool.query(
-      `UPDATE user_workouts SET updated_at = NOW() WHERE id = $1`,
-      [id],
-    );
-
-    // Return item enriched with exercise info
-    const { rows: [enriched] } = await pool.query(
-      `SELECT
-         i.id, i.exercise_id, e.exercise_name, e.muscle_group, e.equipment,
-         i.position, i.sets, i.reps, i.rir, i.weight_kg, i.rest_secs, i.notes
-       FROM user_workout_items i
-       JOIN exercises e ON e.id = i.exercise_id
-       WHERE i.id = $1`,
-      [item.id],
-    );
-
-    res.status(201).json({ success: true, data: enriched });
+    res.status(201).json({ success: true, data: rows[0] });
   } catch (err) {
     console.error(`POST /api/routines/${id}/items error:`, err.message);
     res.status(500).json({ success: false, error: 'Database error' });
@@ -450,13 +442,9 @@ router.put('/:id/items/:itemId', async (req, res) => {
   const { id, itemId } = req.params;
   const { sets, reps, rir, weight_kg, rest_secs, notes, superset_group_id } = req.body;
 
-  // superset_group_id is only updated when the key is explicitly present in the
-  // request body — this lets callers send null to unassign without accidentally
-  // wiping it when they only intend to update reps/weight.
   const updateSuperset = Object.prototype.hasOwnProperty.call(req.body, 'superset_group_id');
 
   try {
-    // Verify ownership via join
     const { rows: [item] } = await pool.query(
       `UPDATE user_workout_items AS i
           SET sets              = COALESCE($3, i.sets),
@@ -531,7 +519,6 @@ router.delete('/:id/items/:itemId', async (req, res) => {
 
 // ─────────────────────────────────────────────────────────────
 // PATCH /api/routines/:id/items/reorder
-// Body: { orderedIds: [itemId, itemId, ...] }
 // ─────────────────────────────────────────────────────────────
 
 router.patch('/:id/items/reorder', async (req, res) => {
@@ -546,7 +533,6 @@ router.patch('/:id/items/reorder', async (req, res) => {
   try {
     await client.query('BEGIN');
 
-    // Verify workout belongs to user
     const { rowCount } = await client.query(
       `SELECT 1 FROM user_workouts WHERE id = $1 AND user_id = $2`,
       [id, req.user.id],
@@ -556,14 +542,13 @@ router.patch('/:id/items/reorder', async (req, res) => {
       return res.status(404).json({ success: false, error: 'Workout not found' });
     }
 
-    // Update all positions in a single statement using unnest
     await client.query(
       `UPDATE user_workout_items AS t
           SET position = s.pos
          FROM (
            SELECT
-             unnest($1::int[])                                              AS id,
-             generate_series(0, array_length($1::int[], 1) - 1)            AS pos
+             unnest($1::int[])                                   AS id,
+             generate_series(0, array_length($1::int[], 1) - 1) AS pos
          ) AS s
         WHERE t.id = s.id AND t.workout_id = $2`,
       [orderedIds, id],
@@ -587,7 +572,6 @@ router.patch('/:id/items/reorder', async (req, res) => {
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/routines/:id/supersets
-// Create a new superset group for a workout.
 // ─────────────────────────────────────────────────────────────
 
 router.post('/:id/supersets', async (req, res) => {
@@ -595,7 +579,6 @@ router.post('/:id/supersets', async (req, res) => {
   const { rest_secs = 60 } = req.body;
 
   try {
-    // Verify ownership
     const { rowCount } = await pool.query(
       `SELECT 1 FROM user_workouts WHERE id = $1 AND user_id = $2`,
       [id, req.user.id],
@@ -620,7 +603,6 @@ router.post('/:id/supersets', async (req, res) => {
 
 // ─────────────────────────────────────────────────────────────
 // PUT /api/routines/:id/supersets/:groupId
-// Update rest_secs on a superset group.
 // ─────────────────────────────────────────────────────────────
 
 router.put('/:id/supersets/:groupId', async (req, res) => {
@@ -656,8 +638,7 @@ router.put('/:id/supersets/:groupId', async (req, res) => {
 
 // ─────────────────────────────────────────────────────────────
 // DELETE /api/routines/:id/supersets/:groupId
-// Delete a superset group. Member items become regular exercises
-// automatically (superset_group_id set to NULL via ON DELETE SET NULL).
+// Member items revert to regular exercises via ON DELETE SET NULL.
 // ─────────────────────────────────────────────────────────────
 
 router.delete('/:id/supersets/:groupId', async (req, res) => {

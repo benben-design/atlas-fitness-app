@@ -1,6 +1,6 @@
 // client/src/pages/MyWorkoutsPage.jsx
 import { useState, useEffect } from 'react';
-import { useNavigate }         from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useRoutines }         from '../hooks/useRoutines.js';
 import { fetchTemplates, fetchRoutine } from '../api/routines.js';
 import styles                  from './MyWorkoutsPage.module.css';
@@ -184,12 +184,14 @@ function CreateModal({ onClose, onCreate }) {
 
 export default function MyWorkoutsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { routines, loading, error, create, remove, duplicate, fromTemplate } = useRoutines();
 
   const [showCreate,   setShowCreate]   = useState(false);
   const [templates,    setTemplates]    = useState([]);
   const [tplLoading,   setTplLoading]   = useState(false);
   const [toast,        setToast]        = useState('');
+  const [showBanner,   setShowBanner]   = useState(!!location.state?.newPlan);
 
   // Load templates once
   useEffect(() => {
@@ -249,6 +251,26 @@ export default function MyWorkoutsPage() {
         <h1 className={styles.title}>My Workouts</h1>
         <p className={styles.subtitle}>Your saved routines</p>
       </div>
+
+      {/* ── New plan banner ─────────────────────────────────── */}
+      {showBanner && (
+        <div className={styles.banner}>
+          <div className={styles.bannerBody}>
+            <span className={styles.bannerTitle}>Before your first workout</span>
+            <p className={styles.bannerText}>
+              Open each routine, tap any exercise, and set your starting weight, reps, and rest time.
+              Getting these right from day one means every session tracks progress accurately.
+            </p>
+          </div>
+          <button
+            className={styles.bannerDismiss}
+            onClick={() => setShowBanner(false)}
+            aria-label="Dismiss"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {/* ── States ──────────────────────────────────────────── */}
       {loading && <Skeleton />}

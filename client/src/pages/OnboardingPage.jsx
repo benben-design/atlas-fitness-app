@@ -5,12 +5,12 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import { authFetch } from '../lib/api.js';
 import styles from './OnboardingPage.module.css';
 
-// ── Option data ──────────────────────────────────────────────────────────────
+// ── Option data ──────────────────────────────────────────────
 
 const GOALS = [
-  { value: 'muscle_gain', icon: '💪', label: 'Muscle Gain',  sub: 'Build size and definition'  },
-  { value: 'strength',    icon: '🏋️', label: 'Strength',     sub: 'Get stronger, lift heavier'  },
-  { value: 'fat_loss',    icon: '🔥', label: 'Fat Loss',      sub: 'Burn fat, stay lean'          },
+  { value: 'muscle_gain', icon: '💪', label: 'Muscle Gain', sub: 'Build size and definition'  },
+  { value: 'strength',    icon: '🏋️', label: 'Strength',    sub: 'Get stronger, lift heavier' },
+  { value: 'fat_loss',    icon: '🔥', label: 'Fat Loss',     sub: 'Burn fat, stay lean'        },
 ];
 
 const EXPERIENCE = [
@@ -25,43 +25,70 @@ const EQUIPMENT = [
   { value: 'bodyweight', label: 'Bodyweight',     sub: 'No equipment needed'                    },
 ];
 
-const PLAN_PREVIEW = {
-  beginner:     'a Full Body routine',
-  intermediate: 'a Push & Pull split',
-  advanced:     'a Push, Pull & Legs split',
+// ── Program configs — drives the generate-step preview ──────
+// Each entry tells the user exactly what they'll get and why.
+const PLAN_CONFIGS = {
+  beginner: {
+    split:    'Full Body Program',
+    routines: ['Full Body'],
+    scheme: {
+      muscle_gain: '3 sets × 10 reps  ·  90s rest',
+      strength:    '4 sets × 5 reps  ·  3 min rest',
+      fat_loss:    '3 sets × 15 reps  ·  45s rest',
+    },
+    bio: {
+      muscle_gain: "Compound lifts, progressive overload. The fastest way to build size when you're starting out.",
+      strength:    "Squat, hinge, push, pull — the four patterns that build real strength. Simple and effective.",
+      fat_loss:    "Full body every session. More muscles working = more calories burned. The most efficient start.",
+    },
+  },
+  intermediate: {
+    split:    'Push / Pull / Legs',
+    routines: ['Push Day', 'Pull Day', 'Legs Day'],
+    scheme: {
+      muscle_gain: '4 sets × 10 reps  ·  90s rest',
+      strength:    '5 sets × 5 reps  ·  3 min rest',
+      fat_loss:    '3 sets × 12 reps  ·  60s rest',
+    },
+    bio: {
+      muscle_gain: 'The gold standard hypertrophy split. Each muscle group gets dedicated volume and full recovery.',
+      strength:    'Heavy compounds across three focused sessions. The proven path to intermediate strength gains.',
+      fat_loss:    'High-frequency training with metabolic conditioning. Burn fat without touching your muscle.',
+    },
+  },
+  advanced: {
+    split:    'Push / Pull / Legs',
+    routines: ['Push Day', 'Pull Day', 'Legs Day'],
+    scheme: {
+      muscle_gain: '4 sets × 10–12 reps  ·  90s rest',
+      strength:    '5 sets × 3–5 reps  ·  4 min rest',
+      fat_loss:    '4 sets × 12–15 reps  ·  60s rest',
+    },
+    bio: {
+      muscle_gain: 'High-volume PPL. More exercises, more sets, more growth — for athletes who can handle the load.',
+      strength:    'Compound-focused, high intensity. Periodisation-ready with full recovery built in.',
+      fat_loss:    'High-volume PPL with short rest periods. Retain every pound of muscle while dropping fat fast.',
+    },
+  },
 };
 
-const EXP_LABEL = {
-  beginner:     'beginners',
-  intermediate: 'intermediate lifters',
-  advanced:     'advanced athletes',
-};
-
-const EQUIP_LABEL = {
-  full_gym:   'full gym access',
-  dumbbells:  'dumbbells',
-  bodyweight: 'bodyweight only',
-};
-
-// Progress steps (welcome and generating are excluded from the bar)
 const PROGRESS_STEPS = ['goal', 'experience', 'equipment', 'generate'];
 
-// ── Component ────────────────────────────────────────────────────────────────
+// ── Component ────────────────────────────────────────────────
 
 export default function OnboardingPage() {
   const { user, markOnboardingComplete } = useAuth();
   const navigate = useNavigate();
 
-  const [step, setStep]         = useState('welcome');
-  const [answers, setAnswers]   = useState({ goal: null, experience: null, equipment: null });
-  const [flash, setFlash]       = useState(null); // briefly highlights selected card
-  const [error, setError]       = useState(null);
+  const [step, setStep]       = useState('welcome');
+  const [answers, setAnswers] = useState({ goal: null, experience: null, equipment: null });
+  const [flash, setFlash]     = useState(null);
+  const [error, setError]     = useState(null);
 
   const progressIdx = PROGRESS_STEPS.indexOf(step);
   const progressPct = progressIdx >= 0 ? (progressIdx / (PROGRESS_STEPS.length - 1)) * 100 : 0;
   const showProgress = progressIdx >= 0;
 
-  // Select a card, flash it, then advance after 200ms
   function choose(field, value, nextStep) {
     setFlash(value);
     setAnswers(prev => ({ ...prev, [field]: value }));
@@ -81,32 +108,33 @@ export default function OnboardingPage() {
       });
       if (!res.ok) throw new Error();
       markOnboardingComplete();
-      // Brief pause so "generating" screen feels intentional
       await new Promise(r => setTimeout(r, generatePlan ? 1600 : 500));
-      navigate(generatePlan ? '/workouts' : '/', { replace: true });
+      navigate(
+        generatePlan ? '/workouts' : '/',
+        { replace: true, state: generatePlan ? { newPlan: true } : undefined }
+      );
     } catch {
       setError('Something went wrong. Please try again.');
       setStep('generate');
     }
   }
 
-  const planLabel  = PLAN_PREVIEW[answers.experience] ?? 'a starter routine';
-  const expLabel   = EXP_LABEL[answers.experience]    ?? 'your level';
-  const equipLabel = EQUIP_LABEL[answers.equipment]   ?? 'your equipment';
+  // Derive current program config from answers
+  const config  = PLAN_CONFIGS[answers.experience];
+  const scheme  = config?.scheme[answers.goal];
+  const bio     = config?.bio[answers.goal];
 
   return (
     <div className={styles.page}>
-      {/* ── Progress bar ── */}
       {showProgress && (
         <div className={styles.progressTrack}>
           <div className={styles.progressFill} style={{ width: `${progressPct}%` }} />
         </div>
       )}
 
-      {/* ── Step content (key forces remount → animation on each step) ── */}
       <div className={styles.content} key={step}>
 
-        {/* Welcome */}
+        {/* ── Welcome ── */}
         {step === 'welcome' && (
           <div className={styles.step}>
             <div className={styles.eyebrow}>Your coach is ready</div>
@@ -121,7 +149,7 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* Goal */}
+        {/* ── Goal ── */}
         {step === 'goal' && (
           <div className={styles.step}>
             <div className={styles.eyebrow}>Step 1 of 3</div>
@@ -145,7 +173,7 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* Experience */}
+        {/* ── Experience ── */}
         {step === 'experience' && (
           <div className={styles.step}>
             <div className={styles.eyebrow}>Step 2 of 3</div>
@@ -168,7 +196,7 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* Equipment */}
+        {/* ── Equipment ── */}
         {step === 'equipment' && (
           <div className={styles.step}>
             <div className={styles.eyebrow}>Step 3 of 3</div>
@@ -191,29 +219,39 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* Generate plan */}
-        {step === 'generate' && (
+        {/* ── Generate plan ── */}
+        {step === 'generate' && config && (
           <div className={styles.step}>
             <div className={styles.eyebrow}>Almost there</div>
-            <h2 className={styles.heading}>Want me to build<br />your first program?</h2>
-            <p className={styles.subtext}>
-              Based on what you've told me, I'd put together{' '}
-              <strong>{planLabel}</strong> — built for {expLabel} with {equipLabel}.
-              You can customize it anytime.
-            </p>
+            <h2 className={styles.heading}>Here's your<br />program.</h2>
+
+            <div className={styles.programCard}>
+              <div className={styles.programSplit}>{config.split}</div>
+
+              <div className={styles.routineChips}>
+                {config.routines.map(r => (
+                  <span key={r} className={styles.routineChip}>{r}</span>
+                ))}
+              </div>
+
+              <div className={styles.programScheme}>{scheme}</div>
+              <p className={styles.programBio}>{bio}</p>
+            </div>
+
             {error && <p className={styles.error}>{error}</p>}
+
             <div className={styles.generateBtns}>
               <button className={styles.primaryBtn} onClick={() => finalize(true)}>
-                Yes, build it
+                Build it →
               </button>
               <button className={styles.ghostBtn} onClick={() => finalize(false)}>
-                I'll add exercises myself
+                I'll start empty
               </button>
             </div>
           </div>
         )}
 
-        {/* Generating */}
+        {/* ── Generating ── */}
         {step === 'generating' && (
           <div className={`${styles.step} ${styles.stepCentered}`}>
             <div className={styles.spinner} />
