@@ -5,6 +5,7 @@
 React Router v6. All routes are in `App.jsx`:
 
 - `/signin`, `/signup` — `PublicRoute` (redirects to `/` if already signed in)
+- `/onboarding` — `ProtectedRoute` (shown to new users before they reach the main app)
 - `/`, `/history`, `/workouts`, `/workouts/:id`, `/progress` — `ProtectedRoute` inside `AppLayout` (Navbar + swipe handler)
 - `/workout/active` — `ProtectedRoute` but **no** `AppLayout` (full-screen, Navbar hidden)
 
@@ -17,13 +18,18 @@ main.jsx
 └── AuthProvider (useAuth.jsx)
     └── App.jsx (React Router)
         ├── AuthPage.jsx              (public routes)
+        ├── OnboardingPage.jsx        (protected, first-time users)
         ├── ActiveWorkoutPage.jsx     (protected, no AppLayout)
+        │   ├── ExerciseBlock.jsx
+        │   ├── QuickLogPicker.jsx
+        │   └── WorkoutSummaryOverlay.jsx
         └── AppLayout (Navbar + swipe)
             ├── HomePage.jsx
             │   ├── MuscleModel.jsx
             │   ├── ExercisePanel.jsx
             │   │   └── AddToWorkoutSheet.jsx
-            │   └── MusclePreview.jsx
+            │   ├── MusclePreview.jsx
+            │   └── StartWorkoutSheet.jsx
             ├── WorkoutHistory.jsx
             ├── MyWorkoutsPage.jsx
             ├── WorkoutDetailPage.jsx
@@ -47,22 +53,23 @@ main.jsx
 
 `useAuth.jsx` is both a context provider and a hook:
 - `AuthProvider` wraps the whole app in `main.jsx`
-- Exposes `{ user, loading, signIn, signUp, signOut }`
-- On mount, restores session from `localStorage` token via `GET /api/auth/me`
-- JWT stored in `localStorage` under key `"token"`
+- Exposes `{ user, loading, signIn, signUp, signOut, markOnboardingComplete }`
+- On mount, restores session via `GET /api/auth/me` (httpOnly cookie sent automatically)
+- Auth uses two httpOnly cookies: access token (15m) and refresh token (7d) — no tokens in `localStorage`
+- `markOnboardingComplete` updates the local `user` object after the onboarding flow finishes
 
 All auth actions return `{ error }` — `null` means success, otherwise an object with a `message`.
 
 ## Authenticated API Calls
 
-`src/lib/api.js` exports `authFetch(path, options)` — a thin fetch wrapper that reads the JWT from `localStorage` and attaches it as `Authorization: Bearer <token>`. Use this for all endpoints that require authentication (workouts, etc.). Exercise fetches don't require auth and use `src/api/exercises.js` directly.
+`src/lib/api.js` exports `authFetch(path, options)` — sends requests with `credentials: 'include'` so the httpOnly access token cookie is attached automatically. On a 401, it queues a call to `POST /api/auth/refresh`, waits for a new cookie, then retries the original request. If refresh fails, it dispatches an `auth:session-expired` event and clears the user state. Use `authFetch` for all endpoints that require authentication. Exercise fetches don't require auth and use `src/api/exercises.js` directly.
 
 ## Workout Tracking
 
 `useWorkout` hook (`src/hooks/useWorkout.js`) manages the active workout session:
 - Sessions auto-start on the first `logSet` call if none is active
-- Active session is persisted to `sessionStorage` (key `fitcore_active_session`) to survive page refreshes
-- Exposes: `activeSession`, `loggedSets`, `isLogging`, `startSession`, `finishSession`, `logSet`, `discardSession`
+- Active session is persisted to `localStorage` to survive page refreshes
+- Exposes: `activeSession`, `loggedSets`, `isLogging`, `startSession`, `finishSession`, `logSet`, `deleteSet`, `discardSession`
 
 ## Exercise Data Flow
 
@@ -80,8 +87,6 @@ All auth actions return `{ error }` — `null` means success, otherwise an objec
 
 ## 3D Model Integration
 
-`MuscleModel.jsx` supports two modes:
-- **Real model:** `.glb` loaded via `useGLTF` from `public/models/`; mesh names must match keys in `MESH_TO_MUSCLE`
-- **Placeholder:** procedurally generated primitives used when no model file is present
+`MuscleModel.jsx` uses `@react-three/fiber` with the Ecorche glTF model (`/models/ecorche.glb`, Draco-compressed, decoder at `/public/draco/`). Raycasting detects mesh clicks; mesh names are mapped to `muscle_group` strings via `MESH_TO_MUSCLE`. Camera supports drag-to-rotate and scroll-to-zoom.
 
-To add a real model, map each mesh name → `muscle_group` string in `MESH_TO_MUSCLE`. Discover mesh names via gltf.report, Blender's Outliner, or `console.log` of the Three.js scene graph.
+To change which meshes map to which muscle groups, edit `MESH_TO_MUSCLE` in `MuscleModel.jsx`. Discover mesh names via gltf.report, Blender's Outliner, or `console.log` of the Three.js scene graph.

@@ -7,18 +7,24 @@ PostgreSQL. Run migrations in order:
 4. `database/migration_supersets.sql`
 5. `database/migration_rir.sql`
 6. `database/migration_progress.sql`
+7. `database/migration_onboarding.sql`
 
 ## Schema
 
 ### `users`
-Created by `init.sql` (implicitly referenced by foreign keys).
+Created by `init.sql`.
 
 | Column | Type | Notes |
 |---|---|---|
-| `id` | UUID PK | |
-| `email` | VARCHAR | unique, lowercased on insert |
-| `password` | VARCHAR | bcrypt hash |
-| `username` | VARCHAR | unique, min 2 chars |
+| `id` | UUID PK | default `gen_random_uuid()` |
+| `email` | VARCHAR(255) | unique, lowercased on insert |
+| `password` | VARCHAR(255) | bcrypt hash |
+| `created_at` | TIMESTAMP | |
+| `username` | VARCHAR(50) | nullable, unique, min 2 chars |
+| `goal` | VARCHAR(50) | nullable; `'muscle_gain'` \| `'strength'` \| `'fat_loss'` — added by migration_onboarding |
+| `experience` | VARCHAR(50) | nullable; `'beginner'` \| `'intermediate'` \| `'advanced'` — added by migration_onboarding |
+| `equipment` | VARCHAR(50) | nullable; `'full_gym'` \| `'dumbbells'` \| `'bodyweight'` — added by migration_onboarding |
+| `onboarding_completed` | BOOLEAN | NOT NULL, default FALSE — added by migration_onboarding |
 
 ### `exercises`
 Seeded with ~100+ rows across all major muscle groups.
@@ -41,25 +47,26 @@ One row per live workout session.
 
 | Column | Type | Notes |
 |---|---|---|
-| `id` | SERIAL PK | |
-| `user_id` | UUID FK → users | |
+| `id` | UUID PK | default `gen_random_uuid()` |
+| `user_id` | UUID FK → users | NOT NULL |
 | `started_at` | TIMESTAMP | set on insert |
 | `finished_at` | TIMESTAMP | NULL until finished |
+| `notes` | TEXT | nullable |
 
 ### `workout_sets`
 One row per set logged within a session.
 
 | Column | Type | Notes |
 |---|---|---|
-| `id` | SERIAL PK | |
-| `session_id` | INTEGER FK → workout_sessions | |
-| `user_id` | UUID FK → users | denormalized for fast per-user queries |
-| `exercise_id` | INTEGER FK → exercises | |
-| `exercise_name` | VARCHAR | denormalized snapshot |
-| `muscle_group` | VARCHAR | denormalized snapshot |
-| `set_number` | INTEGER | |
-| `reps` | INTEGER | 1–100 |
-| `weight_kg` | DECIMAL(6,2) | NULL = bodyweight |
+| `id` | UUID PK | default `gen_random_uuid()` |
+| `session_id` | UUID FK → workout_sessions | NOT NULL |
+| `user_id` | UUID FK → users | NOT NULL; denormalized for fast per-user queries |
+| `exercise_id` | INTEGER FK → exercises | NOT NULL |
+| `exercise_name` | VARCHAR(150) | NOT NULL; denormalized snapshot |
+| `muscle_group` | VARCHAR(100) | NOT NULL; denormalized snapshot |
+| `set_number` | INTEGER | NOT NULL; default 1 |
+| `reps` | INTEGER | nullable |
+| `weight_kg` | DECIMAL(6,2) | nullable; NULL = bodyweight |
 | `logged_at` | TIMESTAMP | |
 
 ### `user_workouts`

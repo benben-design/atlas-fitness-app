@@ -29,7 +29,7 @@ cd client && npm run preview
 Note: `VITE_API_URL` is an absolute URL. Auth and workout API calls use it directly (bypassing the Vite proxy) — CORS on the server allows `http://localhost:5173`.
 
 Initialize the database in order:
-1. `database/init.sql` — creates core tables (`users`, `workout_sessions`, `workout_sets`, `exercises`) and seeds 12 base exercise rows
+1. `database/init.sql` — creates `users`, `exercises`, `workout_sessions`, `workout_sets` and seeds 12 base exercise rows
 2. `database/migration_subgroups.sql` — adds `muscle_subgroup` column to `exercises` and inserts ~100 rich exercise rows
 3. `database/migration_routines.sql` — adds `user_workouts` and `user_workout_items` tables
 4. `database/migration_supersets.sql` — adds `superset_groups` table and `superset_group_id` FK on `user_workout_items`

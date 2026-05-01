@@ -11,7 +11,7 @@
 | Frontend | React 18, React Router v6, Vite, CSS Modules |
 | Backend | Node.js, Express (ES modules) |
 | Database | PostgreSQL via `pg` |
-| Auth | JWT (7-day), bcrypt, stored in `localStorage` |
+| Auth | JWT httpOnly cookies — access token (15m) + refresh token (7d), bcrypt |
 | 3D model | Three.js / React Three Fiber + `@react-three/drei` |
 | Fonts | Bebas Neue (display), DM Sans (body) — Google Fonts |
 
@@ -21,7 +21,7 @@
 fitness-app/
 ├── client/          Vite + React frontend (port 5173 in dev)
 ├── server/          Express API (port 3001 in dev)
-│   ├── routes/      exercises.js, auth.js, workouts.js, routines.js, progress.js
+│   ├── routes/      exercises.js, auth.js, workouts.js, routines.js, progress.js, onboarding.js
 │   ├── middleware/  auth.js (requireAuth)
 │   └── db/pool.js  pg connection pool
 ├── database/        SQL scripts (run in order — see setup.md)
@@ -33,10 +33,12 @@ fitness-app/
 | Feature | Status |
 |---|---|
 | Auth (sign up / sign in / sign out / session restore) | ✅ Done |
+| Onboarding flow — goal, experience, equipment, optional plan generation | ✅ Done |
 | 3D muscle model — click to browse exercises (beginner→advanced order) | ✅ Done |
 | Exercise panel (filterable by subgroup) | ✅ Done |
 | Live workout session logging (sets, reps, weight) | ✅ Done |
 | Active workout — full-screen page (`/workout/active`) with no Navbar | ✅ Done |
+| Quick workout mode — add exercises on-the-fly during a session | ✅ Done |
 | Workout history page | ✅ Done |
 | My Workouts — saved routines (playlist-style) | ✅ Done |
 | Workout detail — add/remove/reorder/edit exercises | ✅ Done |
@@ -60,10 +62,12 @@ fitness-app/
 
 - No state management library — local React state + lifted state only
 - The ExercisePanel is a right-side drawer on desktop, bottom sheet on mobile (≤600px) — CSS only, no JS changes
-- `useWorkout` hook persists active session to `sessionStorage` (key `fitcore_active_session`) to survive refreshes
+- `useWorkout` hook persists active session to `localStorage` to survive page refreshes
 - `authFetch` in `client/src/lib/api.js` is used for all auth-required calls; exercise fetches use `client/src/api/exercises.js` directly
-- JWT is in `localStorage` under key `"token"`; session is restored via `GET /api/auth/me` on mount
+- Auth uses httpOnly cookies — access token 15m, refresh token 7d; `authFetch` auto-refreshes on 401 with a queue to prevent race conditions
+- Session is restored on mount via `GET /api/auth/me` (reads the httpOnly cookie automatically)
 - All routes under `requireAuth` get `req.user.id` from the JWT — never trust user-supplied IDs for ownership
 - `AppLayout` handles horizontal swipe-to-navigate between the four tab pages (`/workouts`, `/`, `/history`, `/progress`) — touches on the canvas are excluded
 - `ActiveWorkoutPage` is intentionally rendered outside `AppLayout` (no Navbar, full-screen)
 - `requireAuth` in `server/middleware/auth.js` is a **named export** — always import as `{ requireAuth }`
+- `useAuth` exposes `markOnboardingComplete` to update the user object after the onboarding flow finishes

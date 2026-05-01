@@ -3,7 +3,19 @@
 -- Run this once to set up your local PostgreSQL database.
 -- ============================================================
 
--- Create the exercises table
+-- ── users ────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS users (
+  id         UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+  email      VARCHAR(255) NOT NULL UNIQUE,
+  password   VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP    DEFAULT NOW(),
+  username   VARCHAR(50)  UNIQUE
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_email    ON users(email);
+CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+
+-- ── exercises ────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS exercises (
   id            SERIAL PRIMARY KEY,
   muscle_group  VARCHAR(100) NOT NULL,   -- e.g. 'chest', 'biceps', 'quads'
@@ -38,3 +50,31 @@ VALUES
   ('abs',       'Hanging Leg Raise',     'Hang from a pull-up bar with arms extended, raise your legs to 90° (or higher) keeping them straight, then lower with control.', 'intermediate', 'bodyweight'),
   ('forearms',  'Wrist Curl',            'Rest forearms on a bench, palms up, hold a barbell with a loose grip and curl the wrists upward through a full range.',          'beginner',     'barbell'),
   ('traps',     'Barbell Shrug',         'Hold a barbell in front of your thighs, shrug your shoulders straight up as high as possible, hold briefly, then lower.',        'beginner',     'barbell');
+
+-- ── workout_sessions ─────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS workout_sessions (
+  id          UUID      PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     UUID      NOT NULL REFERENCES users(id),
+  started_at  TIMESTAMP DEFAULT NOW(),
+  finished_at TIMESTAMP,
+  notes       TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON workout_sessions(user_id);
+
+-- ── workout_sets ─────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS workout_sets (
+  id            UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_id    UUID         NOT NULL REFERENCES workout_sessions(id),
+  user_id       UUID         NOT NULL REFERENCES users(id),
+  exercise_id   INTEGER      NOT NULL REFERENCES exercises(id),
+  exercise_name VARCHAR(150) NOT NULL,
+  muscle_group  VARCHAR(100) NOT NULL,
+  set_number    INTEGER      NOT NULL DEFAULT 1,
+  reps          INTEGER,
+  weight_kg     DECIMAL(6,2),
+  logged_at     TIMESTAMP    DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_sets_session_id ON workout_sets(session_id);
+CREATE INDEX IF NOT EXISTS idx_sets_user_id    ON workout_sets(user_id);

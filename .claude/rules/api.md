@@ -2,17 +2,29 @@
 
 Base: `http://localhost:3001` in dev. All routes under `/api/`.
 
-Auth-required routes read `req.user.id` from the JWT — never from the request body.
+Auth-required routes read `req.user.id` from the JWT cookie — never from the request body.
 
 ## Auth — `/api/auth`  (no auth required)
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| POST | `/api/auth/register` | `{ email, password, username }` | `{ token, user }` |
-| POST | `/api/auth/login` | `{ email, password }` | `{ token, user }` |
-| GET | `/api/auth/me` | — (Bearer token in header) | `{ user }` |
+| POST | `/api/auth/register` | `{ email, password, username }` | `{ user }` — sets httpOnly access + refresh token cookies |
+| POST | `/api/auth/login` | `{ email, password }` | `{ user }` — sets httpOnly access + refresh token cookies |
+| POST | `/api/auth/logout` | — | `{ success: true }` — clears cookies |
+| GET | `/api/auth/me` | — (reads cookie automatically) | `{ user }` |
+| POST | `/api/auth/refresh` | — (reads refresh cookie) | `{ success: true }` — issues new access token cookie |
 
-`user` shape: `{ id, email, username }`
+`user` shape: `{ id, email, username, onboarding_completed }`
+
+## Onboarding — `/api/onboarding`  (auth required)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| PUT | `/api/onboarding` | `{ goal, experience, equipment, generate_plan? }` | `{ success: true }` — marks onboarding complete; optionally creates a starter routine |
+
+`goal`: `'muscle_gain'` \| `'strength'` \| `'fat_loss'`  
+`experience`: `'beginner'` \| `'intermediate'` \| `'advanced'`  
+`equipment`: `'full_gym'` \| `'dumbbells'` \| `'bodyweight'`
 
 ## Exercises — `/api/exercises`  (no auth required)
 
@@ -64,20 +76,20 @@ Template IDs: `'push'`, `'pull'`, `'legs'`, `'full-body'`
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/progress/stats` | — | `{ weekly, thisWeek, totalSessions, streak }` |
-| GET | `/api/progress/exercises` | — | All exercises the user has ever logged |
+| GET | `/api/progress/logged-exercises` | — | All exercises the user has ever logged |
 | GET | `/api/progress/strength/:exerciseId` | — | `{ history: [{ date, max_weight_kg, total_reps, set_count }], pr }` |
 | GET | `/api/progress/goals` | — | `{ sessionsPerWeek, exerciseTargets: [{ exercise_id, target_weight_kg }] }` |
-| PUT | `/api/progress/goals` | `{ sessions_per_week }` | `{ success: true }` |
-| PUT | `/api/progress/goals/exercise/:exerciseId` | `{ target_weight_kg }` | `{ success: true }` |
-| DELETE | `/api/progress/goals/exercise/:exerciseId` | — | `{ success: true }` |
-| GET | `/api/progress/volume` | — | Weekly `total_volume` (weight × reps) for last 16 weeks |
+| PUT | `/api/progress/goals/weekly` | `{ sessions_per_week }` | `{ success: true }` |
+| PUT | `/api/progress/targets/:exerciseId` | `{ target_weight_kg }` | `{ success: true }` |
+| DELETE | `/api/progress/targets/:exerciseId` | — | `{ success: true }` |
+| GET | `/api/progress/volume` | — | Weekly `total_volume` (weight × reps) for last 8+ weeks |
 | GET | `/api/progress/heatmap` | — | Daily session counts for last 13 weeks |
 
 `stats.weekly` shape: `[{ week_start: 'YYYY-MM-DD', session_count: number }]`
 
 ## Client-side API helpers
 
-- **`client/src/lib/api.js`** — `authFetch(path, options)`: attaches `Authorization: Bearer <token>`, uses `VITE_API_URL` (absolute). Use for all auth-required calls.
+- **`client/src/lib/api.js`** — `authFetch(path, options)`: sends `credentials: 'include'` so httpOnly cookies are attached automatically; handles 401 by queuing a token refresh before retrying. Use for all auth-required calls.
 - **`client/src/api/exercises.js`** — raw fetch for exercise endpoints (no auth, uses Vite proxy `/api/*`).
 - **`client/src/api/routines.js`** — all routines CRUD calls, wraps `authFetch`.
 - **`client/src/api/progress.js`** — all progress API calls, wraps `authFetch`.
