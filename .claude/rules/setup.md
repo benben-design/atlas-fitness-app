@@ -35,3 +35,4 @@ Initialize the database in order:
 4. `database/migration_supersets.sql` — adds `superset_groups` table and `superset_group_id` FK on `user_workout_items`
 5. `database/migration_rir.sql` — adds nullable `rir` column to `user_workout_items`
 6. `database/migration_progress.sql` — adds `user_goals` and `user_exercise_targets` tables
+7. `database/migration_onboarding.sql` — adds `goal`, `experience`, `equipment`, `onboarding_completed` columns to `users`

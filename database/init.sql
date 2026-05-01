@@ -9,11 +9,11 @@ CREATE TABLE IF NOT EXISTS users (
   email      VARCHAR(255) NOT NULL UNIQUE,
   password   VARCHAR(255) NOT NULL,
   created_at TIMESTAMP    DEFAULT NOW(),
-  username   VARCHAR(50)  UNIQUE
+  username   VARCHAR(50)
 );
 
-CREATE INDEX IF NOT EXISTS idx_users_email    ON users(email);
-CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+CREATE INDEX IF NOT EXISTS        idx_users_email    ON users(email);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username);
 
 -- ── exercises ────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS exercises (
