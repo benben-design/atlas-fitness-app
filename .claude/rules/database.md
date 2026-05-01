@@ -1,142 +1,196 @@
 # Database
 
-PostgreSQL. Run migrations in order:
-1. `database/init.sql`
-2. `database/migration_users_sessions.sql`
-3. `database/migration_subgroups.sql`
-4. `database/migration_routines.sql`
-5. `database/migration_supersets.sql`
-6. `database/migration_rir.sql`
-7. `database/migration_progress.sql`
-8. `database/migration_onboarding.sql`
+PostgreSQL. All data verified live against the running `fitness_app` database.
+
+## Migration Run Order
+
+1. `database/init.sql` — creates `exercises`, seeds 12 base rows
+2. `database/migration_users_sessions.sql` — creates `users`, `workout_sessions`, `workout_sets`
+3. `database/migration_subgroups.sql` — adds `muscle_subgroup` to `exercises`, inserts ~100 rich rows
+4. `database/migration_routines.sql` — creates `user_workouts`, `user_workout_items`
+5. `database/migration_supersets.sql` — creates `superset_groups`, adds `superset_group_id` FK to `user_workout_items`
+6. `database/migration_rir.sql` — adds `rir` column to `user_workout_items`
+7. `database/migration_progress.sql` — creates `user_goals`, `user_exercise_targets`
+8. `database/migration_onboarding.sql` — adds onboarding columns to `users`
+
+---
 
 ## Schema
 
 ### `users`
 Created by `migration_users_sessions.sql`.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | UUID PK | default `gen_random_uuid()` |
-| `email` | VARCHAR(255) | unique, lowercased on insert |
-| `password` | VARCHAR(255) | bcrypt hash |
-| `created_at` | TIMESTAMP | |
-| `username` | VARCHAR(50) | nullable, unique, min 2 chars |
-| `goal` | VARCHAR(50) | nullable; `'muscle_gain'` \| `'strength'` \| `'fat_loss'` — added by migration_onboarding |
-| `experience` | VARCHAR(50) | nullable; `'beginner'` \| `'intermediate'` \| `'advanced'` — added by migration_onboarding |
-| `equipment` | VARCHAR(50) | nullable; `'full_gym'` \| `'dumbbells'` \| `'bodyweight'` — added by migration_onboarding |
-| `onboarding_completed` | BOOLEAN | NOT NULL, default FALSE — added by migration_onboarding |
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | NOT NULL | `gen_random_uuid()` | PK |
+| `email` | VARCHAR(255) | NOT NULL | — | UNIQUE |
+| `password` | VARCHAR(255) | NOT NULL | — | bcrypt hash |
+| `created_at` | TIMESTAMP | YES | `now()` | |
+| `username` | VARCHAR(50) | YES | — | UNIQUE (via index) |
+| `goal` | VARCHAR(50) | YES | — | `'muscle_gain'` \| `'strength'` \| `'fat_loss'` |
+| `experience` | VARCHAR(50) | YES | — | `'beginner'` \| `'intermediate'` \| `'advanced'` |
+| `equipment` | VARCHAR(50) | YES | — | `'full_gym'` \| `'dumbbells'` \| `'bodyweight'` |
+| `onboarding_completed` | BOOLEAN | NOT NULL | `false` | |
+
+**Constraints:** `users_email_key` UNIQUE on `email`  
+**Indexes:** `idx_users_email` on `email`; `idx_users_username` UNIQUE on `username`
+
+---
 
 ### `exercises`
-Seeded with ~100+ rows across all major muscle groups.
+Created by `init.sql`. `muscle_subgroup` added by `migration_subgroups.sql`. Seeded with 100+ rows.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | SERIAL PK | |
-| `muscle_group` | VARCHAR(100) | e.g. `'chest'`, `'back'`, `'quads'` |
-| `muscle_subgroup` | VARCHAR(100) | e.g. `'upper'`, `'lower'`, `'lats'`, `'whole'` — added by migration_subgroups |
-| `exercise_name` | VARCHAR(150) | |
-| `description` | TEXT | |
-| `difficulty` | VARCHAR(20) | `'beginner'` \| `'intermediate'` \| `'advanced'` |
-| `equipment` | VARCHAR(100) | `'barbell'`, `'dumbbell'`, `'cable'`, `'machine'`, `'bodyweight'` |
-| `created_at` | TIMESTAMP | |
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | SERIAL | NOT NULL | auto | PK |
+| `muscle_group` | VARCHAR(100) | NOT NULL | — | e.g. `'chest'`, `'back'`, `'quads'` |
+| `exercise_name` | VARCHAR(150) | NOT NULL | — | |
+| `description` | TEXT | YES | — | |
+| `difficulty` | VARCHAR(20) | YES | `'intermediate'` | `'beginner'` \| `'intermediate'` \| `'advanced'` |
+| `equipment` | VARCHAR(100) | YES | `'bodyweight'` | `'barbell'`, `'dumbbell'`, `'cable'`, `'machine'`, `'bodyweight'` |
+| `created_at` | TIMESTAMP | YES | `now()` | |
+| `muscle_subgroup` | VARCHAR(100) | YES | — | e.g. `'upper'`, `'lats'`, `'whole'` |
 
-Index on `muscle_group`.
+**Indexes:** `idx_exercises_muscle_group` on `muscle_group`
+
+---
 
 ### `workout_sessions`
-One row per live workout session.
+Created by `migration_users_sessions.sql`. One row per live workout.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | UUID PK | default `gen_random_uuid()` |
-| `user_id` | UUID FK → users | NOT NULL |
-| `started_at` | TIMESTAMP | set on insert |
-| `finished_at` | TIMESTAMP | NULL until finished |
-| `notes` | TEXT | nullable |
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | NOT NULL | `gen_random_uuid()` | PK |
+| `user_id` | UUID | NOT NULL | — | FK → `users.id` ON DELETE CASCADE |
+| `started_at` | TIMESTAMP | YES | `now()` | |
+| `finished_at` | TIMESTAMP | YES | — | NULL until session is finished |
+| `notes` | TEXT | YES | — | |
+
+**Indexes:** `idx_sessions_user_id` on `user_id`
+
+---
 
 ### `workout_sets`
-One row per set logged within a session.
+Created by `migration_users_sessions.sql`. One row per logged set within a session.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | UUID PK | default `gen_random_uuid()` |
-| `session_id` | UUID FK → workout_sessions | NOT NULL |
-| `user_id` | UUID FK → users | NOT NULL; denormalized for fast per-user queries |
-| `exercise_id` | INTEGER FK → exercises | NOT NULL |
-| `exercise_name` | VARCHAR(150) | NOT NULL; denormalized snapshot |
-| `muscle_group` | VARCHAR(100) | NOT NULL; denormalized snapshot |
-| `set_number` | INTEGER | NOT NULL; default 1 |
-| `reps` | INTEGER | nullable |
-| `weight_kg` | DECIMAL(6,2) | nullable; NULL = bodyweight |
-| `logged_at` | TIMESTAMP | |
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | NOT NULL | `gen_random_uuid()` | PK |
+| `session_id` | UUID | NOT NULL | — | FK → `workout_sessions.id` ON DELETE CASCADE |
+| `user_id` | UUID | NOT NULL | — | FK → `users.id` ON DELETE CASCADE; denormalized |
+| `exercise_id` | INTEGER | NOT NULL | — | FK → `exercises.id` ON DELETE CASCADE |
+| `exercise_name` | VARCHAR(150) | NOT NULL | — | denormalized snapshot |
+| `muscle_group` | VARCHAR(100) | NOT NULL | — | denormalized snapshot |
+| `set_number` | INTEGER | NOT NULL | `1` | |
+| `reps` | INTEGER | YES | — | |
+| `weight_kg` | DECIMAL(6,2) | YES | — | NULL = bodyweight |
+| `logged_at` | TIMESTAMP | YES | `now()` | |
+
+**Indexes:** `idx_sets_session_id` on `session_id`; `idx_sets_user_id` on `user_id`
+
+---
 
 ### `user_workouts`
-Saved routines (playlists). One per user per routine.
+Created by `migration_routines.sql`. Saved routines (playlists).
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | SERIAL PK | |
-| `user_id` | UUID FK → users ON DELETE CASCADE | |
-| `name` | VARCHAR(150) | |
-| `description` | TEXT | nullable |
-| `created_at` | TIMESTAMP | |
-| `updated_at` | TIMESTAMP | touched on any item change |
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | SERIAL | NOT NULL | auto | PK |
+| `user_id` | UUID | NOT NULL | — | FK → `users.id` ON DELETE CASCADE |
+| `name` | VARCHAR(150) | NOT NULL | — | |
+| `description` | TEXT | YES | — | |
+| `created_at` | TIMESTAMP | YES | `now()` | |
+| `updated_at` | TIMESTAMP | YES | `now()` | touched on any item change |
 
-Index on `user_id`.
+**Indexes:** `idx_user_workouts_user_id` on `user_id`
 
-### `superset_groups`
-One row per superset within a workout. Added by `migration_supersets.sql`.
-
-| Column | Type | Notes |
-|---|---|---|
-| `id` | SERIAL PK | |
-| `workout_id` | INTEGER FK → user_workouts ON DELETE CASCADE | |
-| `rest_secs` | INTEGER | default 60 |
-| `created_at` | TIMESTAMP | |
-
-Index on `workout_id`.
+---
 
 ### `user_workout_items`
-Exercises inside a routine (the "tracks" in the playlist).
+Created by `migration_routines.sql`. Exercises inside a routine. `superset_group_id` added by `migration_supersets.sql`. `rir` added by `migration_rir.sql`.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | SERIAL PK | |
-| `workout_id` | INTEGER FK → user_workouts ON DELETE CASCADE | |
-| `exercise_id` | INTEGER FK → exercises ON DELETE CASCADE | |
-| `superset_group_id` | INTEGER FK → superset_groups ON DELETE SET NULL | nullable; NULL = regular exercise |
-| `position` | INTEGER | display order; 0-indexed |
-| `sets` | INTEGER | default 3 |
-| `reps` | INTEGER | default 10 |
-| `weight_kg` | DECIMAL(6,2) | nullable |
-| `rest_secs` | INTEGER | default 60 |
-| `rir` | INTEGER | nullable (0–20); Reps In Reserve — added by migration_rir |
-| `notes` | TEXT | nullable |
-| `created_at` | TIMESTAMP | |
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | SERIAL | NOT NULL | auto | PK |
+| `workout_id` | INTEGER | NOT NULL | — | FK → `user_workouts.id` ON DELETE CASCADE |
+| `exercise_id` | INTEGER | NOT NULL | — | FK → `exercises.id` ON DELETE CASCADE |
+| `position` | INTEGER | NOT NULL | `0` | display order, 0-indexed |
+| `sets` | INTEGER | NOT NULL | `3` | |
+| `reps` | INTEGER | NOT NULL | `10` | |
+| `weight_kg` | DECIMAL(6,2) | YES | — | |
+| `rest_secs` | INTEGER | NOT NULL | `60` | |
+| `notes` | TEXT | YES | — | |
+| `created_at` | TIMESTAMP | YES | `now()` | |
+| `superset_group_id` | INTEGER | YES | — | FK → `superset_groups.id` ON DELETE SET NULL; NULL = regular exercise |
+| `rir` | INTEGER | YES | — | CHECK (0–20); Reps In Reserve |
 
-Index on `workout_id`.
+**Indexes:** `idx_workout_items_workout_id` on `workout_id`
+
+---
+
+### `superset_groups`
+Created by `migration_supersets.sql`. One row per superset within a routine.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | SERIAL | NOT NULL | auto | PK |
+| `workout_id` | INTEGER | NOT NULL | — | FK → `user_workouts.id` ON DELETE CASCADE |
+| `rest_secs` | INTEGER | NOT NULL | `60` | |
+| `created_at` | TIMESTAMP | NOT NULL | `now()` | |
+
+**Indexes:** `superset_groups_workout_id_idx` on `workout_id`
+
+---
 
 ### `user_goals`
-One row per user — their weekly session target. Added by `migration_progress.sql`.
+Created by `migration_progress.sql`. One row per user — weekly session target.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | SERIAL PK | |
-| `user_id` | UUID FK → users ON DELETE CASCADE | unique |
-| `sessions_per_week` | INTEGER | default 3 |
-| `created_at` | TIMESTAMP | |
-| `updated_at` | TIMESTAMP | |
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | SERIAL | NOT NULL | auto | PK |
+| `user_id` | UUID | YES | — | FK → `users.id` ON DELETE CASCADE; UNIQUE |
+| `sessions_per_week` | INTEGER | NOT NULL | `3` | |
+| `created_at` | TIMESTAMP | YES | `now()` | |
+| `updated_at` | TIMESTAMP | YES | `now()` | |
+
+**Constraints:** `user_goals_user_id_key` UNIQUE on `user_id`  
+**Indexes:** `idx_user_goals_user` on `user_id`
+
+---
 
 ### `user_exercise_targets`
-Per-user, per-exercise weight targets. Added by `migration_progress.sql`.
+Created by `migration_progress.sql`. Per-user, per-exercise weight targets.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | SERIAL PK | |
-| `user_id` | UUID FK → users ON DELETE CASCADE | |
-| `exercise_id` | INTEGER FK → exercises ON DELETE CASCADE | |
-| `target_weight_kg` | DECIMAL(6,2) | |
-| `created_at` | TIMESTAMP | |
-| `updated_at` | TIMESTAMP | |
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | SERIAL | NOT NULL | auto | PK |
+| `user_id` | UUID | YES | — | FK → `users.id` ON DELETE CASCADE |
+| `exercise_id` | INTEGER | YES | — | FK → `exercises.id` ON DELETE CASCADE |
+| `target_weight_kg` | DECIMAL(6,2) | NOT NULL | — | |
+| `created_at` | TIMESTAMP | YES | `now()` | |
+| `updated_at` | TIMESTAMP | YES | `now()` | |
 
-Unique on `(user_id, exercise_id)`.
+**Constraints:** `user_exercise_targets_user_id_exercise_id_key` UNIQUE on `(user_id, exercise_id)`  
+**Indexes:** `idx_user_exercise_targets_user` on `user_id`
+
+---
+
+## Relationship Map
+
+```
+users
+ ├── workout_sessions   (user_id → CASCADE)
+ │    └── workout_sets  (session_id → CASCADE)
+ ├── workout_sets       (user_id → CASCADE, denormalized)
+ ├── user_workouts      (user_id → CASCADE)
+ │    ├── user_workout_items  (workout_id → CASCADE)
+ │    │    └── superset_groups (superset_group_id → SET NULL)
+ │    └── superset_groups     (workout_id → CASCADE)
+ ├── user_goals         (user_id → CASCADE)
+ └── user_exercise_targets (user_id → CASCADE)
+
+exercises
+ ├── workout_sets           (exercise_id → CASCADE)
+ ├── user_workout_items     (exercise_id → CASCADE)
+ └── user_exercise_targets  (exercise_id → CASCADE)
+```
