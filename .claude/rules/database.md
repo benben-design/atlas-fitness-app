@@ -2,17 +2,18 @@
 
 PostgreSQL. Run migrations in order:
 1. `database/init.sql`
-2. `database/migration_subgroups.sql`
-3. `database/migration_routines.sql`
-4. `database/migration_supersets.sql`
-5. `database/migration_rir.sql`
-6. `database/migration_progress.sql`
-7. `database/migration_onboarding.sql`
+2. `database/migration_users_sessions.sql`
+3. `database/migration_subgroups.sql`
+4. `database/migration_routines.sql`
+5. `database/migration_supersets.sql`
+6. `database/migration_rir.sql`
+7. `database/migration_progress.sql`
+8. `database/migration_onboarding.sql`
 
 ## Schema
 
 ### `users`
-Created by `init.sql`.
+Created by `migration_users_sessions.sql`.
 
 | Column | Type | Notes |
 |---|---|---|

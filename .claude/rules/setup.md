@@ -29,10 +29,11 @@ cd client && npm run preview
 Note: `VITE_API_URL` is an absolute URL. Auth and workout API calls use it directly (bypassing the Vite proxy) — CORS on the server allows `http://localhost:5173`.
 
 Initialize the database in order:
-1. `database/init.sql` — creates `users`, `exercises`, `workout_sessions`, `workout_sets` and seeds 12 base exercise rows
-2. `database/migration_subgroups.sql` — adds `muscle_subgroup` column to `exercises` and inserts ~100 rich exercise rows
-3. `database/migration_routines.sql` — adds `user_workouts` and `user_workout_items` tables
-4. `database/migration_supersets.sql` — adds `superset_groups` table and `superset_group_id` FK on `user_workout_items`
-5. `database/migration_rir.sql` — adds nullable `rir` column to `user_workout_items`
-6. `database/migration_progress.sql` — adds `user_goals` and `user_exercise_targets` tables
-7. `database/migration_onboarding.sql` — adds `goal`, `experience`, `equipment`, `onboarding_completed` columns to `users`
+1. `database/init.sql` — creates `exercises` table and seeds 12 base exercise rows
+2. `database/migration_users_sessions.sql` — creates `users`, `workout_sessions`, `workout_sets`
+3. `database/migration_subgroups.sql` — adds `muscle_subgroup` column to `exercises` and inserts ~100 rich exercise rows
+4. `database/migration_routines.sql` — adds `user_workouts` and `user_workout_items` tables
+5. `database/migration_supersets.sql` — adds `superset_groups` table and `superset_group_id` FK on `user_workout_items`
+6. `database/migration_rir.sql` — adds nullable `rir` column to `user_workout_items`
+7. `database/migration_progress.sql` — adds `user_goals` and `user_exercise_targets` tables
+8. `database/migration_onboarding.sql` — adds `goal`, `experience`, `equipment`, `onboarding_completed` columns to `users`
