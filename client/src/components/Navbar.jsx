@@ -48,12 +48,21 @@ function IconProgress({ active }) {
   );
 }
 
+function IconCoach({ active }) {
+  const c = active ? 'var(--color-accent)' : 'var(--color-text-muted)';
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+}
+
 // ─────────────────────────────────────────────────────────────
 // Navbar
 // ─────────────────────────────────────────────────────────────
 
 // Must match TAB_ROUTES order in App.jsx
-const TAB_PATHS = ['/workouts', '/', '/history', '/progress'];
+const TAB_PATHS = ['/workouts', '/', '/history', '/progress', '/coach'];
 
 export default function Navbar() {
   const { user, signOut } = useAuth();
@@ -98,6 +107,9 @@ export default function Navbar() {
             <button className={styles.historyBtn} onClick={() => navigate('/progress')}>
               Progress
             </button>
+            <button className={styles.historyBtn} onClick={() => navigate('/coach')}>
+              Coach
+            </button>
             <button className={styles.signOutBtn} onClick={signOut}>Sign out</button>
           </div>
         )}
@@ -117,7 +129,7 @@ export default function Navbar() {
           {/* Single indicator that slides between tabs */}
           <span
             className={styles.tabIndicator}
-            style={{ left: `calc(${indicatorIndex} * 25% + 4.5%)` }}
+            style={{ left: `calc(${indicatorIndex} * 20% + 3.5%)` }}
           />
 
           <button
@@ -150,6 +162,14 @@ export default function Navbar() {
           >
             <IconProgress active={at('/progress')} />
             <span className={styles.tabLabel}>Progress</span>
+          </button>
+
+          <button
+            className={`${styles.tabBtn} ${at('/coach') ? styles.tabBtnActive : ''}`}
+            onClick={() => navigate('/coach')}
+          >
+            <IconCoach active={at('/coach')} />
+            <span className={styles.tabLabel}>Coach</span>
           </button>
         </nav>
       )}

@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useWorkout }              from '../hooks/useWorkout.js';
+import { authFetch }               from '../lib/api.js';
 import QuickLogPicker              from '../components/QuickLogPicker.jsx';
 import WorkoutSummaryOverlay       from '../components/WorkoutSummaryOverlay.jsx';
 import styles from './ActiveWorkoutPage.module.css';
@@ -20,14 +21,17 @@ function formatTime(seconds) {
 // ExerciseBlock
 // ─────────────────────────────────────────────────────────────
 
-function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRemaining, onSkipRest, onNextExercise }) {
+function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRemaining, onSkipRest, onNextExercise, suggestion }) {
   const setsForThis = loggedSets.filter(s => s.exercise_id === item.exercise_id);
   const isOpen      = item._open;
   const hasNext     = item._hasNext;
 
-  const [reps,   setReps]   = useState(String(item.reps ?? 10));
-  const [weight, setWeight] = useState(String(item.weight_kg ?? 0));
-  const [err,    setErr]    = useState(null);
+  const [reps,      setReps]      = useState(String(item.reps ?? 10));
+  const [weight,    setWeight]    = useState(String(item.weight_kg ?? 0));
+  const [err,       setErr]       = useState(null);
+  const [dismissed, setDismissed] = useState(false);
+
+  const showPill = suggestion && !dismissed && (weight === '' || weight === '0');
 
   // Sync reps + weight from last logged set when form opens
   useEffect(() => {
@@ -96,6 +100,22 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
       {/* ── Inline log form ───────────────────────────────────── */}
       {isOpen && (
         <div className={styles.logForm}>
+          {showPill && (
+            <button
+              className={styles.suggestionPill}
+              onClick={() => setWeight(String(suggestion.suggested_weight_kg))}
+            >
+              ↑ {suggestion.suggested_weight_kg} kg suggested
+              <span
+                className={styles.suggestionDismiss}
+                role="button"
+                aria-label="Dismiss suggestion"
+                onClick={e => { e.stopPropagation(); setDismissed(true); }}
+              >
+                ×
+              </span>
+            </button>
+          )}
           <div className={styles.logInputs}>
             <div className={styles.logInputGroup}>
               <label className={styles.logLabel}>REPS</label>
@@ -172,13 +192,27 @@ export default function ActiveWorkoutPage() {
 
   const { activeSession, loggedSets, isLogging, logSet, finishSession, discardSession, deleteSet } = useWorkout();
 
-  const [openId,      setOpenId]      = useState(routine?.items?.[0]?.exercise_id ?? null);
-  const [restTimers,  setRestTimers]  = useState({});
-  const [exitSheet,   setExitSheet]   = useState(false);
-  const [pickerOpen,  setPickerOpen]  = useState(false);
-  const [summary,     setSummary]     = useState(null); // { sets, duration }
+  const [openId,        setOpenId]        = useState(routine?.items?.[0]?.exercise_id ?? null);
+  const [restTimers,    setRestTimers]    = useState({});
+  const [exitSheet,     setExitSheet]     = useState(false);
+  const [pickerOpen,    setPickerOpen]    = useState(false);
+  const [summary,       setSummary]       = useState(null); // { sets, duration }
   // Quick workout: exercises added on-the-fly (empty routine only)
-  const [quickItems,  setQuickItems]  = useState([]);
+  const [quickItems,    setQuickItems]    = useState([]);
+  const [suggestionsMap, setSuggestionsMap] = useState(new Map());
+
+  // Fetch weight suggestions once on mount
+  useEffect(() => {
+    authFetch('/api/coach/suggestions')
+      .then(r => r.json())
+      .then(json => {
+        if (!json.success) return;
+        const map = new Map();
+        for (const s of json.suggestions) map.set(s.exercise_id, s);
+        setSuggestionsMap(map);
+      })
+      .catch(() => {});
+  }, []);
 
   // ── Pause tracking (shared by exit sheet + save-and-continue) ─
   const pauseStartRef  = useRef(null);
@@ -367,6 +401,7 @@ export default function ActiveWorkoutPage() {
                 onNextExercise={() => {
                   if (idx < quickItems.length - 1) setOpenId(quickItems[idx + 1].exercise_id);
                 }}
+                suggestion={suggestionsMap.get(item.exercise_id)}
               />
             ))}
 
@@ -400,6 +435,7 @@ export default function ActiveWorkoutPage() {
             restRemaining={restTimers[item.exercise_id] ?? 0}
             onSkipRest={() => handleSkipRest(item.exercise_id)}
             onNextExercise={() => handleNextExercise(item.exercise_id)}
+            suggestion={suggestionsMap.get(item.exercise_id)}
           />
         ))}
 

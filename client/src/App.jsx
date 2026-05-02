@@ -10,6 +10,7 @@ import MyWorkoutsPage    from './pages/MyWorkoutsPage.jsx';
 import WorkoutDetailPage from './pages/WorkoutDetailPage.jsx';
 import ActiveWorkoutPage from './pages/ActiveWorkoutPage.jsx';
 import ProgressPage      from './pages/ProgressPage.jsx';
+import CoachPage         from './pages/CoachPage.jsx';
 import OnboardingPage    from './pages/OnboardingPage.jsx';
 import { useAuth }       from './hooks/useAuth.jsx';
 import styles            from './App.module.css';
@@ -75,8 +76,8 @@ function PublicRoute({ children }) {
 // Tab configuration — order matches bottom bar
 // ─────────────────────────────────────────────────────────────
 
-const TAB_ROUTES = ['/workouts', '/', '/history', '/progress'];
-const TAB_PAGES  = [MyWorkoutsPage, HomePage, WorkoutHistory, ProgressPage];
+const TAB_ROUTES = ['/workouts', '/', '/history', '/progress', '/coach'];
+const TAB_PAGES  = [MyWorkoutsPage, HomePage, WorkoutHistory, ProgressPage, CoachPage];
 
 // ─────────────────────────────────────────────────────────────
 // AppLayout — single persistent instance

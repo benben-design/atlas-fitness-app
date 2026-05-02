@@ -196,7 +196,7 @@
 .tabIndicator {
   position: absolute;
   top: 0;
-  width: 16%;
+  width: 13%;
   height: 2px;
   background: var(--color-accent);
   border-radius: 0 0 2px 2px;
