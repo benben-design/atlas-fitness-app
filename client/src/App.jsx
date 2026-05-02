@@ -80,6 +80,32 @@ const TAB_ROUTES = ['/workouts', '/', '/history', '/progress', '/coach'];
 const TAB_PAGES  = [MyWorkoutsPage, HomePage, WorkoutHistory, ProgressPage, CoachPage];
 
 // ─────────────────────────────────────────────────────────────
+// AppStart — redirects to /workouts on every fresh page load.
+//
+// Module-level flag: resets on every page refresh (JS module is
+// re-evaluated), but stays true during in-session navigations so
+// the tab bar can freely navigate to /coach, /progress, etc.
+// ─────────────────────────────────────────────────────────────
+
+let appSessionStarted = false;
+
+function AppStart() {
+  const location = useLocation();
+  const isDetail = /^\/workouts\/.+/.test(location.pathname);
+
+  if (!appSessionStarted) {
+    if (!isDetail && location.pathname !== '/') {
+      // Don't set the flag yet — let the Navigate commit first.
+      // Setting it here would cause React 18 concurrent renders to skip the redirect.
+      return <Navigate to="/" replace />;
+    }
+    appSessionStarted = true;
+  }
+
+  return <AppLayout />;
+}
+
+// ─────────────────────────────────────────────────────────────
 // AppLayout — single persistent instance
 //
 // All four tab pages are always mounted. CSS transforms slide
@@ -154,7 +180,7 @@ function AppLayout() {
             style={{ '--tab-offset': i - safeIndex }}
             aria-hidden={i !== activeIndex || isDetail}
           >
-            <Page />
+            <Page isTabActive={i === activeIndex && !isDetail} />
           </div>
         ))}
 
@@ -181,7 +207,7 @@ export default function App() {
       <Route path="/signup" element={<PublicRoute><AuthPage initialMode="signup" /></PublicRoute>} />
       <Route path="/onboarding" element={<OnboardingRoute><OnboardingPage /></OnboardingRoute>} />
       <Route path="/workout/active" element={<ProtectedRoute><ActiveWorkoutPage /></ProtectedRoute>} />
-      <Route path="/*" element={<ProtectedRoute><AppLayout /></ProtectedRoute>} />
+      <Route path="/*" element={<ProtectedRoute><AppStart /></ProtectedRoute>} />
     </Routes>
   );
 }
