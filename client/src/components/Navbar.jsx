@@ -1,9 +1,7 @@
 // client/src/components/Navbar.jsx
-import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import styles          from './Navbar.module.css';
 import { useAuth }     from '../hooks/useAuth.jsx';
-import ProfileSheet    from './ProfileSheet.jsx';
 import AvatarCharacter from './AvatarCharacter.jsx';
 
 // ── SVG icons for the bottom tab bar ────────────────────────
@@ -57,59 +55,23 @@ function IconCoach({ active }) {
   );
 }
 
-// ── Avatar + dropdown ─────────────────────────────────────────
+// ── Avatar button (navigates to /profile) ────────────────────
 
-function AvatarMenu({ user, onSignOut, onEditProfile, mobile = false }) {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function close(e) {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
-    }
-    document.addEventListener('mousedown', close);
-    document.addEventListener('touchstart', close);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('touchstart', close);
-    };
-  }, [open]);
-
+function AvatarBtn({ user, mobile = false }) {
+  const navigate = useNavigate();
   const color  = user?.avatar_color ?? '#e8ff47';
   const gender = user?.gender ?? null;
   const size   = mobile ? 32 : 34;
 
   return (
-    <div
-      ref={wrapRef}
-      className={`${styles.avatarWrap} ${mobile ? styles.avatarWrapMobile : ''}`}
-    >
+    <div className={`${styles.avatarWrap} ${mobile ? styles.avatarWrapMobile : ''}`}>
       <button
         className={styles.avatarBtn}
-        onClick={() => setOpen(o => !o)}
-        aria-label="Account menu"
+        onClick={() => navigate('/profile')}
+        aria-label="Edit profile"
       >
         <AvatarCharacter gender={gender} color={color} size={size} className={styles.avatar} />
       </button>
-
-      {open && (
-        <div className={`${styles.dropdown} ${mobile ? styles.dropdownMobile : ''}`}>
-          <button
-            className={styles.dropdownProfile}
-            onClick={() => { setOpen(false); onEditProfile(); }}
-          >
-            <span className={styles.dropdownUsername}>{user?.username ?? user?.email}</span>
-            <span className={styles.dropdownProfileHint}>Edit profile →</span>
-          </button>
-          <button
-            className={styles.dropdownSignOut}
-            onClick={() => { setOpen(false); onSignOut(); }}
-          >
-            Sign out
-          </button>
-        </div>
-      )}
     </div>
   );
 }
@@ -121,10 +83,9 @@ function AvatarMenu({ user, onSignOut, onEditProfile, mobile = false }) {
 const TAB_PATHS = ['/workouts', '/', '/history', '/progress', '/coach'];
 
 export default function Navbar() {
-  const { user, signOut }   = useAuth();
-  const navigate            = useNavigate();
-  const location            = useLocation();
-  const [profileOpen, setProfileOpen] = useState(false);
+  const { user }  = useAuth();
+  const navigate  = useNavigate();
+  const location  = useLocation();
 
   const at = (path) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
@@ -159,16 +120,14 @@ export default function Navbar() {
             <button className={styles.historyBtn} onClick={() => navigate('/history')}>History</button>
             <button className={styles.historyBtn} onClick={() => navigate('/progress')}>Progress</button>
             <button className={styles.historyBtn} onClick={() => navigate('/coach')}>Coach</button>
-            <AvatarMenu user={user} onSignOut={signOut} onEditProfile={() => setProfileOpen(true)} />
+            <AvatarBtn user={user} />
           </div>
         )}
 
         {/* ── Mobile: avatar only (top-right) ──────────────── */}
-        {user && <AvatarMenu user={user} onSignOut={signOut} onEditProfile={() => setProfileOpen(true)} mobile />}
+        {user && <AvatarBtn user={user} mobile />}
 
       </header>
-
-      {profileOpen && <ProfileSheet onClose={() => setProfileOpen(false)} />}
 
       {/* ── Bottom tab bar (mobile only) ─────────────────────── */}
       {user && (

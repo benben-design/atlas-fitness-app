@@ -10,13 +10,13 @@
   flex-shrink: 0;
 }
 
-/* ── SVG fills the circle ───────────────────────────────────── */
+/* ── SVG fills the circle (generic) ────────────────────────────── */
 .svg {
   display: block;
-  /* 80% width lets the 36×44 viewBox fit snugly in any circle size */
-  width: 80%;
-  height: auto;
+  width: 100%;
+  height: 100%;
 }
+
 
 /* ── Idle bob ───────────────────────────────────────────────── */
 .characterGroup {

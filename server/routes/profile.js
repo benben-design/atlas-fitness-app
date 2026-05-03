@@ -17,7 +17,8 @@ const ALLOWED_COLORS  = [
 router.get('/', async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT gender, body_weight_kg, height_cm, date_of_birth,
+      `SELECT gender, body_weight_kg, height_cm,
+              date_of_birth::text AS date_of_birth,
               weight_unit, avatar_color
          FROM users WHERE id = $1`,
       [req.user.id],
@@ -76,7 +77,8 @@ router.put('/', async (req, res) => {
   try {
     const { rows } = await pool.query(
       `UPDATE users SET ${sets.join(', ')} WHERE id = $${idx}
-       RETURNING gender, body_weight_kg, height_cm, date_of_birth,
+       RETURNING gender, body_weight_kg, height_cm,
+                 date_of_birth::text AS date_of_birth,
                  weight_unit, avatar_color`,
       values,
     );

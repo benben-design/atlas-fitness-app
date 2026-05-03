@@ -9,6 +9,7 @@ import WorkoutHistory    from './pages/WorkoutHistory.jsx';
 import MyWorkoutsPage    from './pages/MyWorkoutsPage.jsx';
 import WorkoutDetailPage from './pages/WorkoutDetailPage.jsx';
 import ActiveWorkoutPage from './pages/ActiveWorkoutPage.jsx';
+import ProfilePage       from './pages/ProfilePage.jsx';
 import ProgressPage      from './pages/ProgressPage.jsx';
 import CoachPage         from './pages/CoachPage.jsx';
 import OnboardingPage    from './pages/OnboardingPage.jsx';
@@ -207,6 +208,7 @@ export default function App() {
       <Route path="/signup" element={<PublicRoute><AuthPage initialMode="signup" /></PublicRoute>} />
       <Route path="/onboarding" element={<OnboardingRoute><OnboardingPage /></OnboardingRoute>} />
       <Route path="/workout/active" element={<ProtectedRoute><ActiveWorkoutPage /></ProtectedRoute>} />
+      <Route path="/profile"        element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
       <Route path="/*" element={<ProtectedRoute><AppStart /></ProtectedRoute>} />
     </Routes>
   );
