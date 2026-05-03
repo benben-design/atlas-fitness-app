@@ -2,7 +2,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useWorkout }              from '../hooks/useWorkout.js';
+import { useAuth }                 from '../hooks/useAuth.jsx';
 import { authFetch }               from '../lib/api.js';
+import { displayWeight, toKg, formatWeight } from '../lib/units.js';
 import QuickLogPicker              from '../components/QuickLogPicker.jsx';
 import WorkoutSummaryOverlay       from '../components/WorkoutSummaryOverlay.jsx';
 import styles from './ActiveWorkoutPage.module.css';
@@ -21,13 +23,15 @@ function formatTime(seconds) {
 // ExerciseBlock
 // ─────────────────────────────────────────────────────────────
 
-function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRemaining, onSkipRest, onNextExercise, suggestion }) {
+function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRemaining, onSkipRest, onNextExercise, suggestion, weightUnit }) {
   const setsForThis = loggedSets.filter(s => s.exercise_id === item.exercise_id);
   const isOpen      = item._open;
   const hasNext     = item._hasNext;
 
   const [reps,      setReps]      = useState(String(item.reps ?? 10));
-  const [weight,    setWeight]    = useState(String(item.weight_kg ?? 0));
+  const [weight,    setWeight]    = useState(
+    item.weight_kg ? String(displayWeight(item.weight_kg, weightUnit)) : '0'
+  );
   const [err,       setErr]       = useState(null);
   const [dismissed, setDismissed] = useState(false);
 
@@ -37,7 +41,7 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
   useEffect(() => {
     if (!isOpen) return;
     const last = setsForThis[setsForThis.length - 1];
-    if (last?.weight_kg != null) setWeight(String(last.weight_kg));
+    if (last?.weight_kg != null) setWeight(String(displayWeight(last.weight_kg, weightUnit)));
     if (last?.reps      != null) setReps(String(last.reps));
   }, [isOpen]);
 
@@ -45,7 +49,7 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
     setErr(null);
     const result = await onLog(item, {
       reps:       parseInt(reps, 10) || 1,
-      weight_kg:  parseFloat(weight) || null,
+      weight_kg:  parseFloat(weight) > 0 ? toKg(weight, weightUnit) : null,
       set_number: setsForThis.length + 1,
     });
     if (result?.error) setErr(result.error);
@@ -60,7 +64,7 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
           <span className={styles.blockMuscle}>{item.muscle_group?.toUpperCase()}</span>
           <span className={styles.blockName}>{item.exercise_name}</span>
           <span className={styles.blockPlan}>
-            {item.sets}×{item.reps}{item.weight_kg ? ` · ${item.weight_kg}kg` : ''}
+            {item.sets}×{item.reps}{item.weight_kg ? ` · ${displayWeight(item.weight_kg, weightUnit)}${weightUnit}` : ''}
           </span>
         </div>
         <div className={styles.blockRight}>
@@ -81,7 +85,7 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
             <div key={set.set_id ?? i} className={styles.setRow}>
               <span className={styles.setNum}>SET {i + 1}</span>
               <span className={styles.setVal}>{set.reps} reps</span>
-              <span className={styles.setVal}>{set.weight_kg ? `${set.weight_kg} kg` : 'bw'}</span>
+              <span className={styles.setVal}>{set.weight_kg ? formatWeight(set.weight_kg, weightUnit) : 'bw'}</span>
               <button className={styles.deleteSetBtn} onClick={() => onDeleteSet(set.set_id)} aria-label="Delete set">✕</button>
             </div>
           ))}
@@ -103,9 +107,9 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
           {showPill && (
             <button
               className={styles.suggestionPill}
-              onClick={() => setWeight(String(suggestion.suggested_weight_kg))}
+              onClick={() => setWeight(String(displayWeight(suggestion.suggested_weight_kg, weightUnit)))}
             >
-              ↑ {suggestion.suggested_weight_kg} kg suggested
+              ↑ {displayWeight(suggestion.suggested_weight_kg, weightUnit)} {weightUnit} suggested
               <span
                 className={styles.suggestionDismiss}
                 role="button"
@@ -132,7 +136,7 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
             </div>
             <div className={styles.logInputSep} />
             <div className={styles.logInputGroup}>
-              <label className={styles.logLabel}>KG</label>
+              <label className={styles.logLabel}>{weightUnit.toUpperCase()}</label>
               <input
                 className={styles.logInput}
                 type="number"
@@ -179,8 +183,10 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
 const ROUTINE_KEY = 'fitcore_active_routine';
 
 export default function ActiveWorkoutPage() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const navigate   = useNavigate();
+  const location   = useLocation();
+  const { user }   = useAuth();
+  const weightUnit = user?.weight_unit ?? 'kg';
 
   // Prefer location.state (fresh nav), fall back to localStorage (page refresh / continue)
   const routine = location.state?.routine ?? (() => {
@@ -402,6 +408,7 @@ export default function ActiveWorkoutPage() {
                   if (idx < quickItems.length - 1) setOpenId(quickItems[idx + 1].exercise_id);
                 }}
                 suggestion={suggestionsMap.get(item.exercise_id)}
+                weightUnit={weightUnit}
               />
             ))}
 

@@ -1,0 +1,400 @@
+/* client/src/components/ProfileSheet.module.css */
+
+/* ── Backdrop ───────────────────────────────────────────────── */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  z-index: 200;
+  animation: fadeIn 180ms ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Sheet ──────────────────────────────────────────────────── */
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  z-index: 201;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: slideUp 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 -16px 64px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+/* ── Drag zone ──────────────────────────────────────────────── */
+.dragZone {
+  flex-shrink: 0;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.dragZone:active { cursor: grabbing; }
+
+.handle {
+  width: 40px;
+  height: 4px;
+  background: var(--color-border);
+  border-radius: 2px;
+  margin: 12px auto 0;
+}
+
+/* ── Header ─────────────────────────────────────────────────── */
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px var(--space-lg) 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sheetLabel {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: 3px;
+}
+
+.sheetTitle {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--color-accent);
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.closeBtn {
+  background: none;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.closeBtn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* ── Body ───────────────────────────────────────────────────── */
+.sheetBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-lg) var(--space-lg) calc(var(--space-xl) + var(--safe-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+/* ── Loading ────────────────────────────────────────────────── */
+.loadingRow {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-xl) 0;
+}
+
+/* ── Avatar preview row ─────────────────────────────────────── */
+.avatarPreviewRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.avatarPreview {
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+
+.avatarInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.avatarUsername {
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.avatarSub {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* ── Section ────────────────────────────────────────────────── */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sectionLabel {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* ── Colour grid ────────────────────────────────────────────── */
+.colorGrid {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.colorCircle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.colorCircle:hover {
+  transform: scale(1.08);
+}
+
+.colorCircleActive {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4);
+  transform: scale(1.1);
+}
+
+/* ── Gender pills ───────────────────────────────────────────── */
+.pillRow {
+  display: flex;
+  gap: 8px;
+}
+
+.pill {
+  flex: 1;
+  height: 40px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+}
+
+.pill:hover {
+  border-color: rgba(232, 255, 71, 0.4);
+  color: var(--color-text);
+}
+
+.pillActive {
+  background: rgba(232, 255, 71, 0.1);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* ── Date input ─────────────────────────────────────────────── */
+.dateInput {
+  height: 44px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  padding: 0 14px;
+  outline: none;
+  transition: border-color var(--transition-fast);
+  color-scheme: dark;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dateInput:focus { border-color: var(--color-accent); }
+
+/* ── Number input + unit toggle ─────────────────────────────── */
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.numberInput {
+  flex: 1;
+  height: 44px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  padding: 0 14px;
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.numberInput:focus { border-color: var(--color-accent); }
+
+.numberInput::placeholder {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-text-muted);
+  opacity: 0.5;
+}
+
+.numberInput::-webkit-inner-spin-button,
+.numberInput::-webkit-outer-spin-button { -webkit-appearance: none; }
+.numberInput[type=number] { -moz-appearance: textfield; }
+
+/* ── ft / in row ────────────────────────────────────────────── */
+.ftInRow {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.numberInputSm {
+  width: 64px;
+  height: 44px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  padding: 0 10px;
+  outline: none;
+  text-align: center;
+  transition: border-color var(--transition-fast);
+}
+
+.numberInputSm:focus { border-color: var(--color-accent); }
+
+.numberInputSm::-webkit-inner-spin-button,
+.numberInputSm::-webkit-outer-spin-button { -webkit-appearance: none; }
+.numberInputSm[type=number] { -moz-appearance: textfield; }
+
+.ftInSep {
+  font-size: 18px;
+  color: var(--color-text-muted);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* ── Unit toggle ────────────────────────────────────────────── */
+.unitToggle {
+  display: flex;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.unitBtn {
+  padding: 0 12px;
+  height: 44px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.unitBtnActive {
+  background: rgba(232, 255, 71, 0.12);
+  color: var(--color-accent);
+}
+
+/* ── Error ──────────────────────────────────────────────────── */
+.errorMsg {
+  font-size: 0.8rem;
+  color: #ff4d4d;
+  text-align: center;
+  margin: 0;
+}
+
+/* ── Save button ────────────────────────────────────────────── */
+.saveBtn {
+  width: 100%;
+  height: 48px;
+  background: var(--color-accent);
+  color: #0a0a0f;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: filter var(--transition-fast), opacity var(--transition-fast);
+  margin-top: var(--space-sm);
+}
+
+.saveBtn:hover:not(:disabled) { filter: brightness(1.08); }
+.saveBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Spinner ────────────────────────────────────────────────── */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(10, 10, 15, 0.3);
+  border-top-color: #0a0a0f;
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+  display: block;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }

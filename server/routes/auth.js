@@ -58,9 +58,11 @@ function safeUser(row) {
     email:                row.email,
     username:             row.username,
     onboarding_completed: row.onboarding_completed ?? false,
-    goal:                 row.goal       ?? null,
-    experience:           row.experience ?? null,
-    equipment:            row.equipment  ?? null,
+    goal:                 row.goal         ?? null,
+    experience:           row.experience   ?? null,
+    equipment:            row.equipment    ?? null,
+    weight_unit:          row.weight_unit  ?? 'kg',
+    avatar_color:         row.avatar_color ?? '#e8ff47',
   };
 }
 
@@ -83,7 +85,8 @@ router.post('/register', async (req, res) => {
     const { rows } = await pool.query(
       `INSERT INTO users (email, password, username)
        VALUES ($1, $2, $3)
-       RETURNING id, email, username, onboarding_completed, goal, experience, equipment`,
+       RETURNING id, email, username, onboarding_completed, goal, experience, equipment,
+                 weight_unit, avatar_color`,
       [email.toLowerCase().trim(), hash, username.trim()],
     );
     const user = rows[0];
@@ -112,7 +115,8 @@ router.post('/login', async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      `SELECT id, email, password, username, onboarding_completed, goal, experience, equipment
+      `SELECT id, email, password, username, onboarding_completed, goal, experience, equipment,
+              weight_unit, avatar_color
          FROM users WHERE email = $1`,
       [email.toLowerCase().trim()],
     );
@@ -183,7 +187,8 @@ router.get('/me', async (req, res) => {
   try {
     const payload  = jwt.verify(token, process.env.JWT_SECRET);
     const { rows } = await pool.query(
-      `SELECT id, email, username, onboarding_completed, goal, experience, equipment
+      `SELECT id, email, username, onboarding_completed, goal, experience, equipment,
+              weight_unit, avatar_color
          FROM users WHERE id = $1`,
       [payload.id],
     );

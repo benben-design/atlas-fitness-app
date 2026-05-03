@@ -1,8 +1,9 @@
 // client/src/pages/WorkoutHistory.jsx
 import { useState, useEffect } from 'react';
-import { useAuth }   from '../hooks/useAuth.jsx';
-import { authFetch } from '../lib/api.js';
-import styles        from './WorkoutHistory.module.css';
+import { useAuth }        from '../hooks/useAuth.jsx';
+import { authFetch }      from '../lib/api.js';
+import { formatWeight }   from '../lib/units.js';
+import styles             from './WorkoutHistory.module.css';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -71,7 +72,7 @@ function Skeleton() {
 // SessionCard
 // ─────────────────────────────────────────────────────────────────────────────
 
-function SessionCard({ session, onDelete }) {
+function SessionCard({ session, onDelete, weightUnit }) {
   const [expanded, setExpanded] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -156,7 +157,7 @@ function SessionCard({ session, onDelete }) {
                 <tr>
                   <th>Exercise</th>
                   <th>Reps</th>
-                  <th>Weight</th>
+                  <th>Weight ({weightUnit})</th>
                 </tr>
               </thead>
               <tbody>
@@ -164,7 +165,7 @@ function SessionCard({ session, onDelete }) {
                   <tr key={i}>
                     <td>{set.exercise_name}</td>
                     <td>{set.reps}</td>
-                    <td>{set.weight_kg != null ? `${set.weight_kg} kg` : '—'}</td>
+                    <td>{set.weight_kg != null ? formatWeight(set.weight_kg, weightUnit) : '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -182,7 +183,8 @@ function SessionCard({ session, onDelete }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function WorkoutHistory() {
-  const { user } = useAuth();
+  const { user }     = useAuth();
+  const weightUnit   = user?.weight_unit ?? 'kg';
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
@@ -265,6 +267,7 @@ export default function WorkoutHistory() {
         <SessionCard
           key={s.session_id}
           session={s}
+          weightUnit={weightUnit}
           onDelete={id => setSessions(prev => prev.filter(s => s.session_id !== id))}
         />
       ))}

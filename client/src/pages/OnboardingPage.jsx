@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { authFetch } from '../lib/api.js';
+import { ftInToCm } from '../lib/units.js';
 import styles from './OnboardingPage.module.css';
 
 // ── Option data ──────────────────────────────────────────────
@@ -25,8 +26,18 @@ const EQUIPMENT = [
   { value: 'bodyweight', label: 'Bodyweight',     sub: 'No equipment needed'                    },
 ];
 
-// ── Program configs — drives the generate-step preview ──────
-// Each entry tells the user exactly what they'll get and why.
+const GENDERS = [
+  { value: 'male',   label: 'Male'   },
+  { value: 'female', label: 'Female' },
+  { value: 'other',  label: 'Other'  },
+];
+
+const AVATAR_COLORS = [
+  '#e8ff47', '#00e5ff', '#ff4d94', '#b14dff',
+  '#ff7a00', '#00e676', '#ff3d3d', '#4d94ff',
+];
+
+// ── Program configs ──────────────────────────────────────────
 const PLAN_CONFIGS = {
   beginner: {
     split:    'Full Body Program',
@@ -72,18 +83,30 @@ const PLAN_CONFIGS = {
   },
 };
 
-const PROGRESS_STEPS = ['goal', 'experience', 'equipment', 'generate'];
+const PROGRESS_STEPS = ['goal', 'experience', 'equipment', 'profile', 'generate'];
 
 // ── Component ────────────────────────────────────────────────
 
 export default function OnboardingPage() {
-  const { user, markOnboardingComplete } = useAuth();
+  const { user, markOnboardingComplete, patchUser } = useAuth();
   const navigate = useNavigate();
 
   const [step, setStep]       = useState('welcome');
   const [answers, setAnswers] = useState({ goal: null, experience: null, equipment: null });
   const [flash, setFlash]     = useState(null);
   const [error, setError]     = useState(null);
+
+  // ── Profile step state ───────────────────────────────────
+  const [gender,      setGender]      = useState(null);
+  const [dob,         setDob]         = useState('');
+  const [weightVal,   setWeightVal]   = useState('');
+  const [weightUnit,  setWeightUnit]  = useState('kg');
+  const [heightVal,   setHeightVal]   = useState('');
+  const [heightFt,    setHeightFt]    = useState('');
+  const [heightIn,    setHeightIn]    = useState('');
+  const [heightUnit,  setHeightUnit]  = useState('cm');
+  const [avatarColor, setAvatarColor] = useState('#e8ff47');
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const progressIdx = PROGRESS_STEPS.indexOf(step);
   const progressPct = progressIdx >= 0 ? (progressIdx / (PROGRESS_STEPS.length - 1)) * 100 : 0;
@@ -96,6 +119,49 @@ export default function OnboardingPage() {
       setFlash(null);
       setStep(nextStep);
     }, 200);
+  }
+
+  // ── Profile step: switch height unit with conversion ────
+  function switchHeightUnit(newUnit) {
+    if (newUnit === heightUnit) return;
+    if (newUnit === 'ft') {
+      const cm = parseFloat(heightVal);
+      if (!isNaN(cm) && cm > 0) {
+        const { ft, in: ins } = { ft: Math.floor(cm / 2.54 / 12), in: Math.round((cm / 2.54) % 12) };
+        setHeightFt(String(ft));
+        setHeightIn(String(ins));
+      }
+    } else {
+      const cm = ftInToCm(heightFt, heightIn);
+      if (cm > 0) setHeightVal(String(cm));
+    }
+    setHeightUnit(newUnit);
+  }
+
+  async function saveProfile() {
+    setSavingProfile(true);
+    try {
+      const body = { avatar_color: avatarColor, weight_unit: weightUnit };
+      if (gender)              body.gender = gender;
+      if (dob)                 body.date_of_birth = dob;
+      if (weightVal)           body.body_weight_kg = weightUnit === 'lbs'
+        ? parseFloat(weightVal) / 2.20462
+        : parseFloat(weightVal);
+      if (heightUnit === 'cm' && heightVal)
+        body.height_cm = parseFloat(heightVal);
+      if (heightUnit === 'ft' && (heightFt || heightIn))
+        body.height_cm = ftInToCm(heightFt, heightIn);
+
+      const res = await authFetch('/api/profile', {
+        method: 'PUT',
+        body:   JSON.stringify(body),
+      });
+      if (res.ok) {
+        patchUser({ avatar_color: avatarColor, weight_unit: weightUnit });
+      }
+    } catch { /* non-critical — continue regardless */ }
+    setSavingProfile(false);
+    setStep('generate');
   }
 
   async function finalize(generatePlan) {
@@ -119,10 +185,9 @@ export default function OnboardingPage() {
     }
   }
 
-  // Derive current program config from answers
-  const config  = PLAN_CONFIGS[answers.experience];
-  const scheme  = config?.scheme[answers.goal];
-  const bio     = config?.bio[answers.goal];
+  const config = PLAN_CONFIGS[answers.experience];
+  const scheme = config?.scheme[answers.goal];
+  const bio    = config?.bio[answers.goal];
 
   return (
     <div className={styles.page}>
@@ -152,7 +217,7 @@ export default function OnboardingPage() {
         {/* ── Goal ── */}
         {step === 'goal' && (
           <div className={styles.step}>
-            <div className={styles.eyebrow}>Step 1 of 3</div>
+            <div className={styles.eyebrow}>Step 1 of 4</div>
             <h2 className={styles.heading}>What are we<br />training for?</h2>
             <div className={styles.cards}>
               {GOALS.map(opt => (
@@ -176,7 +241,7 @@ export default function OnboardingPage() {
         {/* ── Experience ── */}
         {step === 'experience' && (
           <div className={styles.step}>
-            <div className={styles.eyebrow}>Step 2 of 3</div>
+            <div className={styles.eyebrow}>Step 2 of 4</div>
             <h2 className={styles.heading}>How long have you<br />been lifting?</h2>
             <div className={styles.cards}>
               {EXPERIENCE.map(opt => (
@@ -199,14 +264,14 @@ export default function OnboardingPage() {
         {/* ── Equipment ── */}
         {step === 'equipment' && (
           <div className={styles.step}>
-            <div className={styles.eyebrow}>Step 3 of 3</div>
+            <div className={styles.eyebrow}>Step 3 of 4</div>
             <h2 className={styles.heading}>What are we<br />working with?</h2>
             <div className={styles.cards}>
               {EQUIPMENT.map(opt => (
                 <button
                   key={opt.value}
                   className={`${styles.card} ${flash === opt.value ? styles.cardFlash : ''}`}
-                  onClick={() => choose('equipment', opt.value, 'generate')}
+                  onClick={() => choose('equipment', opt.value, 'profile')}
                 >
                   <div className={styles.cardText}>
                     <span className={styles.cardLabel}>{opt.label}</span>
@@ -219,6 +284,165 @@ export default function OnboardingPage() {
           </div>
         )}
 
+        {/* ── Profile ── */}
+        {step === 'profile' && (
+          <div className={styles.step}>
+            <div className={styles.eyebrow}>Step 4 of 4</div>
+            <h2 className={styles.heading}>One last thing.</h2>
+            <p className={styles.subtext}>Help us personalise your experience.</p>
+
+            <div className={styles.profileForm}>
+
+              {/* Avatar colour */}
+              <div className={styles.profileSection}>
+                <span className={styles.profileLabel}>Avatar colour</span>
+                <div className={styles.colorGrid}>
+                  {AVATAR_COLORS.map(c => (
+                    <button
+                      key={c}
+                      type="button"
+                      className={`${styles.colorCircle} ${avatarColor === c ? styles.colorCircleActive : ''}`}
+                      style={{ background: c }}
+                      onClick={() => setAvatarColor(c)}
+                      aria-label={c}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Gender */}
+              <div className={styles.profileSection}>
+                <span className={styles.profileLabel}>Gender</span>
+                <div className={styles.genderRow}>
+                  {GENDERS.map(g => (
+                    <button
+                      key={g.value}
+                      type="button"
+                      className={`${styles.genderBtn} ${gender === g.value ? styles.genderBtnActive : ''}`}
+                      onClick={() => setGender(prev => prev === g.value ? null : g.value)}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Date of birth */}
+              <div className={styles.profileSection}>
+                <span className={styles.profileLabel}>Date of birth</span>
+                <input
+                  className={styles.profileDateInput}
+                  type="date"
+                  value={dob}
+                  max={new Date().toISOString().slice(0, 10)}
+                  onChange={e => setDob(e.target.value)}
+                />
+              </div>
+
+              {/* Body weight */}
+              <div className={styles.profileSection}>
+                <span className={styles.profileLabel}>Body weight</span>
+                <div className={styles.profileInputRow}>
+                  <input
+                    className={styles.profileNumberInput}
+                    type="number"
+                    inputMode="decimal"
+                    min="20"
+                    max="600"
+                    step="0.5"
+                    placeholder="—"
+                    value={weightVal}
+                    onChange={e => setWeightVal(e.target.value)}
+                  />
+                  <div className={styles.unitToggle}>
+                    <button
+                      type="button"
+                      className={`${styles.unitBtn} ${weightUnit === 'kg' ? styles.unitBtnActive : ''}`}
+                      onClick={() => setWeightUnit('kg')}
+                    >kg</button>
+                    <button
+                      type="button"
+                      className={`${styles.unitBtn} ${weightUnit === 'lbs' ? styles.unitBtnActive : ''}`}
+                      onClick={() => setWeightUnit('lbs')}
+                    >lbs</button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Height */}
+              <div className={styles.profileSection}>
+                <span className={styles.profileLabel}>Height</span>
+                <div className={styles.profileInputRow}>
+                  {heightUnit === 'cm' ? (
+                    <input
+                      className={styles.profileNumberInput}
+                      type="number"
+                      inputMode="decimal"
+                      min="50"
+                      max="300"
+                      step="1"
+                      placeholder="—"
+                      value={heightVal}
+                      onChange={e => setHeightVal(e.target.value)}
+                    />
+                  ) : (
+                    <div className={styles.ftInRow}>
+                      <input
+                        className={styles.profileNumberInputSm}
+                        type="number"
+                        inputMode="numeric"
+                        min="1"
+                        max="9"
+                        placeholder="ft"
+                        value={heightFt}
+                        onChange={e => setHeightFt(e.target.value)}
+                      />
+                      <span className={styles.ftInSep}>ft</span>
+                      <input
+                        className={styles.profileNumberInputSm}
+                        type="number"
+                        inputMode="numeric"
+                        min="0"
+                        max="11"
+                        placeholder="in"
+                        value={heightIn}
+                        onChange={e => setHeightIn(e.target.value)}
+                      />
+                      <span className={styles.ftInSep}>in</span>
+                    </div>
+                  )}
+                  <div className={styles.unitToggle}>
+                    <button
+                      type="button"
+                      className={`${styles.unitBtn} ${heightUnit === 'cm' ? styles.unitBtnActive : ''}`}
+                      onClick={() => switchHeightUnit('cm')}
+                    >cm</button>
+                    <button
+                      type="button"
+                      className={`${styles.unitBtn} ${heightUnit === 'ft' ? styles.unitBtnActive : ''}`}
+                      onClick={() => switchHeightUnit('ft')}
+                    >ft</button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <div className={styles.generateBtns}>
+              <button
+                className={styles.primaryBtn}
+                onClick={saveProfile}
+                disabled={savingProfile}
+              >
+                {savingProfile ? 'Saving…' : 'Continue →'}
+              </button>
+              <button className={styles.ghostBtn} onClick={() => setStep('generate')}>
+                Skip for now
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* ── Generate plan ── */}
         {step === 'generate' && config && (
           <div className={styles.step}>
@@ -227,13 +451,11 @@ export default function OnboardingPage() {
 
             <div className={styles.programCard}>
               <div className={styles.programSplit}>{config.split}</div>
-
               <div className={styles.routineChips}>
                 {config.routines.map(r => (
                   <span key={r} className={styles.routineChip}>{r}</span>
                 ))}
               </div>
-
               <div className={styles.programScheme}>{scheme}</div>
               <p className={styles.programBio}>{bio}</p>
             </div>
