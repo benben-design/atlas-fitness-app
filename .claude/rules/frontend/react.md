@@ -6,10 +6,11 @@ React Router v6. All routes are in `App.jsx`:
 
 - `/signin`, `/signup` — `PublicRoute` (redirects to `/` if already signed in)
 - `/onboarding` — `ProtectedRoute` (shown to new users before they reach the main app)
-- `/`, `/history`, `/workouts`, `/workouts/:id`, `/progress` — `ProtectedRoute` inside `AppLayout` (Navbar + swipe handler)
+- `/`, `/history`, `/workouts`, `/workouts/:id`, `/progress`, `/coach` — `ProtectedRoute` inside `AppLayout` (Navbar + swipe handler)
 - `/workout/active` — `ProtectedRoute` but **no** `AppLayout` (full-screen, Navbar hidden)
+- `/profile` — `ProtectedRoute` but **no** `AppLayout` (standalone page, has its own back button)
 
-`AppLayout` handles left/right swipe navigation between the four tab pages in order: `/workouts` → `/` → `/history` → `/progress`. Touches starting on `<canvas>` are ignored.
+`AppLayout` handles left/right swipe navigation between the five tab pages in order: `/workouts` → `/` → `/history` → `/progress` → `/coach`. Touches starting on `<canvas>` are ignored.
 
 ## Component Tree
 
@@ -23,6 +24,7 @@ main.jsx
         │   ├── ExerciseBlock.jsx
         │   ├── QuickLogPicker.jsx
         │   └── WorkoutSummaryOverlay.jsx
+        ├── ProfilePage.jsx           (protected, no AppLayout — standalone page)
         └── AppLayout (Navbar + swipe)
             ├── HomePage.jsx
             │   ├── MuscleModel.jsx
@@ -32,11 +34,14 @@ main.jsx
             │   └── StartWorkoutSheet.jsx
             ├── WorkoutHistory.jsx
             ├── MyWorkoutsPage.jsx
+            │   └── GenerateRoutineSheet.jsx  (PRO)
             ├── WorkoutDetailPage.jsx
             │   ├── ExercisePicker.jsx
             │   ├── ExerciseConfigSheet.jsx
             │   └── SupersetConfigSheet.jsx
-            └── ProgressPage.jsx
+            ├── ProgressPage.jsx
+            └── CoachPage.jsx
+                └── PaywallSheet.jsx  (shown to non-PRO users)
 ```
 
 ## State Ownership
@@ -53,10 +58,11 @@ main.jsx
 
 `useAuth.jsx` is both a context provider and a hook:
 - `AuthProvider` wraps the whole app in `main.jsx`
-- Exposes `{ user, loading, signIn, signUp, signOut, markOnboardingComplete }`
+- Exposes `{ user, loading, signIn, signUp, signOut, markOnboardingComplete, patchUser }`
 - On mount, restores session via `GET /api/auth/me` (httpOnly cookie sent automatically)
 - Auth uses two httpOnly cookies: access token (15m) and refresh token (7d) — no tokens in `localStorage`
 - `markOnboardingComplete` updates the local `user` object after the onboarding flow finishes
+- `patchUser(patch)` merges a partial object into `user` — used by ProfilePage after saving to sync avatar/unit changes without a full re-fetch
 
 All auth actions return `{ error }` — `null` means success, otherwise an object with a `message`.
 

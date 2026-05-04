@@ -11,6 +11,6 @@ At the very beginning of every conversation, before doing anything else, ask:
 
 ## Current Branch
 
-Active branch: `01-05-26_react-native`
+Active branch: `03-05-26_profile-page`
 
 Do not skip this step, even for small tasks or quick questions.

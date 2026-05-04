@@ -12,13 +12,16 @@ PostgreSQL. All data verified live against the running `fitness_app` database.
 6. `database/migration_rir.sql` — adds `rir` column to `user_workout_items`
 7. `database/migration_progress.sql` — creates `user_goals`, `user_exercise_targets`
 8. `database/migration_onboarding.sql` — adds onboarding columns to `users`
+9. `database/migration_profile.sql` — adds `gender`, `body_weight_kg`, `height_cm`, `date_of_birth`, `weight_unit`, `avatar_color` to `users`
+10. `database/migration_performance.sql` — adds compound/partial indexes for analytics queries (all `CONCURRENTLY`, safe to run on live DB)
+11. `database/migration_pro.sql` — adds `is_pro BOOLEAN DEFAULT false` to `users`
 
 ---
 
 ## Schema
 
 ### `users`
-Created by `migration_users_sessions.sql`.
+Created by `migration_users_sessions.sql`. Extended by multiple migrations.
 
 | Column | Type | Nullable | Default | Notes |
 |---|---|---|---|---|
@@ -31,6 +34,13 @@ Created by `migration_users_sessions.sql`.
 | `experience` | VARCHAR(50) | YES | — | `'beginner'` \| `'intermediate'` \| `'advanced'` |
 | `equipment` | VARCHAR(50) | YES | — | `'full_gym'` \| `'dumbbells'` \| `'bodyweight'` |
 | `onboarding_completed` | BOOLEAN | NOT NULL | `false` | |
+| `gender` | VARCHAR(20) | YES | — | `'male'` \| `'female'` \| `'other'` |
+| `body_weight_kg` | DECIMAL(5,1) | YES | — | stored in kg regardless of user's display unit |
+| `height_cm` | DECIMAL(5,1) | YES | — | stored in cm regardless of user's display unit |
+| `date_of_birth` | DATE | YES | — | always return as `::text` to avoid timezone shifting |
+| `weight_unit` | VARCHAR(3) | NOT NULL | `'kg'` | `'kg'` \| `'lbs'` — user's preferred display unit |
+| `avatar_color` | VARCHAR(7) | NOT NULL | `'#e8ff47'` | hex color for avatar circle background |
+| `is_pro` | BOOLEAN | NOT NULL | `false` | PRO feature gate — checked by `requirePro` middleware |
 
 **Constraints:** `users_email_key` UNIQUE on `email`  
 **Indexes:** `idx_users_email` on `email`; `idx_users_username` UNIQUE on `username`
