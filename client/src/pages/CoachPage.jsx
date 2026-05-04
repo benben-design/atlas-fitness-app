@@ -1,6 +1,7 @@
 // client/src/pages/CoachPage.jsx
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import ReactMarkdown from 'react-markdown';
 import { authFetch } from '../lib/api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import GenerateRoutineSheet from '../components/GenerateRoutineSheet.jsx';
@@ -30,6 +31,7 @@ export default function CoachPage({ isTabActive = false }) {
   const [showGenerate, setShowGenerate] = useState(false);
   const [showPaywall, setShowPaywall]   = useState(false);
   const [paywallFeature, setPaywallFeature] = useState('AI Coach');
+  const [historyLoaded, setHistoryLoaded]   = useState(false);
 
   function openPaywall(feature) {
     setPaywallFeature(feature);
@@ -38,7 +40,18 @@ export default function CoachPage({ isTabActive = false }) {
   const bottomRef = useRef(null);
   const inputRef  = useRef(null);
 
-  // Auto-scroll to bottom whenever messages update (skip on mount — no messages yet)
+  // Load persisted conversation history on mount
+  useEffect(() => {
+    authFetch('/api/coach/messages')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data?.messages?.length) setMessages(data.messages);
+      })
+      .catch(() => {})
+      .finally(() => setHistoryLoaded(true));
+  }, []);
+
+  // Auto-scroll to bottom whenever messages update
   useEffect(() => {
     if (messages.length > 0) {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -67,7 +80,7 @@ export default function CoachPage({ isTabActive = false }) {
           let body = {};
           try { body = await res.json(); } catch {}
           if (body.error === 'PRO_REQUIRED') {
-            setMessages(prev => prev.slice(0, -1)); // remove empty assistant placeholder
+            setMessages(prev => prev.slice(0, -1));
             openPaywall('AI Coach');
             return;
           }
@@ -131,6 +144,12 @@ export default function CoachPage({ isTabActive = false }) {
     inputRef.current?.focus();
   }
 
+  async function handleClearHistory() {
+    if (streaming) return;
+    await authFetch('/api/coach/messages', { method: 'DELETE' }).catch(() => {});
+    setMessages([]);
+  }
+
   function handleRoutineGenerated() {
     setMessages(prev => [...prev, {
       role: 'assistant',
@@ -160,6 +179,11 @@ export default function CoachPage({ isTabActive = false }) {
             >
               ✦ Generate Routine
             </button>
+            {messages.length > 0 && !streaming && (
+              <button className={styles.clearBtn} onClick={handleClearHistory}>
+                Clear chat
+              </button>
+            )}
             {user?.email === PRO_EMAIL && (
               <button className={styles.proBadge}>
                 PRO — $12/mo
@@ -170,7 +194,13 @@ export default function CoachPage({ isTabActive = false }) {
 
         {/* ── Message list ───────────────────────────────────── */}
         <div className={styles.messages}>
-          {messages.length === 0 ? (
+          {!historyLoaded ? (
+            <div className={styles.empty}>
+              <div className={styles.loadingDots}>
+                <span /><span /><span />
+              </div>
+            </div>
+          ) : messages.length === 0 ? (
             <div className={styles.empty}>
               <div className={styles.emptyIcon}>✦</div>
               <h2 className={styles.emptyHeading}>Ask your coach anything</h2>
@@ -193,6 +223,10 @@ export default function CoachPage({ isTabActive = false }) {
                 {msg.role === 'assistant' && i === messages.length - 1 && isTyping ? (
                   <div className={styles.typingDots}>
                     <span /><span /><span />
+                  </div>
+                ) : msg.role === 'assistant' ? (
+                  <div className={styles.bubbleText}>
+                    <ReactMarkdown>{msg.content}</ReactMarkdown>
                   </div>
                 ) : (
                   <p className={styles.bubbleText}>{msg.content}</p>
@@ -220,8 +254,7 @@ export default function CoachPage({ isTabActive = false }) {
 
       </div>
 
-      {/* ── Input bar — portalled to body so it's never inside a
-           translated tab pane; only rendered when coach is active ── */}
+      {/* ── Input bar — portalled to body ──────────────────────── */}
       {isTabActive && createPortal(
         <div className={styles.inputBar}>
           <div className={styles.inputBarInner}>

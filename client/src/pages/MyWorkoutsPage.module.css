@@ -597,6 +597,16 @@
 }
 
 /* ── Mobile ─────────────────────────────────────────────────── */
+@media (max-width: 705px) {
+  /* Toast: sit above the tab bar — must match tab bar breakpoint */
+  .toast {
+    bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + 12px);
+    max-width: calc(100vw - 48px);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 @media (max-width: 600px) {
   .page {
     padding: 96px var(--space-md) calc(var(--tab-bar-height) + var(--safe-bottom) + var(--space-lg));
@@ -637,14 +647,6 @@
   /* Template grid: single column on phones */
   .templateGrid {
     grid-template-columns: 1fr;
-  }
-
-  /* Toast: sit above the tab bar */
-  .toast {
-    bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + 12px);
-    max-width: calc(100vw - 48px);
-    white-space: normal;
-    text-align: center;
   }
 
   /* Modal padding on small screens */

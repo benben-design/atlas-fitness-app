@@ -66,8 +66,8 @@ export default function HomePage() {
 
   async function handleDiscard() {
     await discardSession();
-    sessionStorage.removeItem('fitcore_active_routine');
-    sessionStorage.removeItem('fitcore_workout_meta');
+    localStorage.removeItem('fitcore_active_routine');
+    localStorage.removeItem('fitcore_workout_meta');
     setConfirmOpen(false);
   }
 

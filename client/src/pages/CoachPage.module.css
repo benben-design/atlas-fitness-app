@@ -72,6 +72,28 @@
   border-color: rgba(232, 255, 71, 0.55);
 }
 
+.clearBtn {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 100px;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  padding: 6px 13px;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    color        var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.clearBtn:hover {
+  border-color: rgba(255, 80, 80, 0.5);
+  color: #ff6b6b;
+}
+
 .proBadge {
   background: none;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -134,6 +156,24 @@
   color: var(--color-text);
   letter-spacing: 0.04em;
 }
+
+/* ── Page-level loading dots (history fetch) ────────────────── */
+.loadingDots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.loadingDots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  animation: dotBounce 1.2s ease-in-out infinite;
+}
+
+.loadingDots span:nth-child(2) { animation-delay: 0.18s; }
+.loadingDots span:nth-child(3) { animation-delay: 0.36s; }
 
 /* ── Suggestion chips ───────────────────────────────────────── */
 .chips {
@@ -198,12 +238,60 @@
 
 .bubbleText {
   font-size: 0.9rem;
-  white-space: pre-wrap;
   word-break: break-word;
 }
 
 .bubbleUser .bubbleText {
   font-weight: 500;
+  white-space: pre-wrap;
+}
+
+/* Markdown content inside assistant bubbles */
+.bubbleText p {
+  margin: 0 0 0.55em;
+}
+.bubbleText p:last-child {
+  margin-bottom: 0;
+}
+.bubbleText strong {
+  font-weight: 700;
+  color: var(--color-text);
+}
+.bubbleText em {
+  font-style: italic;
+}
+.bubbleText ul,
+.bubbleText ol {
+  margin: 0.4em 0 0.55em 1.2em;
+  padding: 0;
+}
+.bubbleText li {
+  margin-bottom: 0.25em;
+  line-height: 1.5;
+}
+.bubbleText h1,
+.bubbleText h2,
+.bubbleText h3 {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+  margin: 0.6em 0 0.3em;
+  line-height: 1.1;
+  color: var(--color-text);
+}
+.bubbleText h1 { font-size: 1.15rem; }
+.bubbleText h2 { font-size: 1rem; }
+.bubbleText h3 { font-size: 0.95rem; }
+.bubbleText code {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.82rem;
+  font-family: monospace;
+}
+.bubbleText hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 0.6em 0;
 }
 
 /* ── Typing indicator ───────────────────────────────────────── */
@@ -313,4 +401,3 @@
     padding-bottom: 80px;
   }
 }
-

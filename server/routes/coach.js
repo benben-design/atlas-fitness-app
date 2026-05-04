@@ -23,10 +23,13 @@ router.post('/chat', requirePro, async (req, res) => {
 
   // ── Build context from DB (all queries in parallel) ─────────
   try {
-    const [profileRes, sessionsRes, prsRes, volumeRes] = await Promise.all([
-      // User profile
+    const [profileRes, sessionsRes, prsRes, volumeRes, goalRes] = await Promise.all([
+      // User profile (full)
       pool.query(
-        `SELECT goal, experience, equipment FROM users WHERE id = $1`,
+        `SELECT goal, experience, equipment,
+                gender, body_weight_kg, height_cm,
+                date_of_birth::text AS date_of_birth, weight_unit
+         FROM users WHERE id = $1`,
         [userId]
       ),
 
@@ -84,20 +87,57 @@ router.post('/chat', requirePro, async (req, res) => {
          ORDER BY total_volume DESC`,
         [userId]
       ),
+
+      // Weekly session goal
+      pool.query(
+        `SELECT sessions_per_week FROM user_goals WHERE user_id = $1`,
+        [userId]
+      ),
     ]);
 
     const profile  = profileRes.rows[0] || {};
     const sessions = sessionsRes.rows;
     const prs      = prsRes.rows;
     const volume   = volumeRes.rows;
+    const weeklyGoal = goalRes.rows[0]?.sessions_per_week ?? null;
 
     // ── System prompt ────────────────────────────────────────
-    const systemPrompt = buildSystemPrompt(profile, sessions, prs, volume);
+    const systemPrompt = buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal);
 
     // ── Stream from Claude ───────────────────────────────────
     res.setHeader('Content-Type',  'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection',    'keep-alive');
+
+    // Resolve or create conversation
+    const { conversation_id } = req.body;
+    let convId = conversation_id ?? null;
+
+    const lastUserMsg = messages[messages.length - 1];
+    const titleSnippet = lastUserMsg.content.slice(0, 60);
+
+    if (!convId) {
+      const { rows: [conv] } = await pool.query(
+        `INSERT INTO coach_conversations (user_id, title, last_message_at)
+         VALUES ($1, $2, now()) RETURNING id`,
+        [userId, titleSnippet]
+      );
+      convId = conv.id;
+    } else {
+      await pool.query(
+        `UPDATE coach_conversations SET last_message_at = now() WHERE id = $1 AND user_id = $2`,
+        [convId, userId]
+      );
+    }
+
+    // Broadcast the conversation id so the client can persist it
+    res.setHeader('X-Conversation-Id', convId);
+
+    // Save the incoming user message before streaming
+    await pool.query(
+      `INSERT INTO coach_messages (user_id, conversation_id, role, content) VALUES ($1, $2, $3, $4)`,
+      [userId, convId, lastUserMsg.role, lastUserMsg.content]
+    );
 
     const stream = anthropic.messages.stream({
       model:      'claude-haiku-4-5',
@@ -106,13 +146,23 @@ router.post('/chat', requirePro, async (req, res) => {
       messages,
     });
 
+    let assistantContent = '';
     for await (const event of stream) {
       if (
         event.type === 'content_block_delta' &&
         event.delta.type === 'text_delta'
       ) {
+        assistantContent += event.delta.text;
         res.write(`data: ${JSON.stringify({ text: event.delta.text })}\n\n`);
       }
+    }
+
+    if (assistantContent) {
+      await pool.query(
+        `INSERT INTO coach_messages (user_id, conversation_id, role, content)
+         VALUES ($1, $2, 'assistant', $3)`,
+        [userId, convId, assistantContent]
+      );
     }
 
     res.write('data: [DONE]\n\n');
@@ -126,6 +176,68 @@ router.post('/chat', requirePro, async (req, res) => {
       res.write(`data: ${JSON.stringify({ error: 'Stream error' })}\n\n`);
       res.end();
     }
+  }
+});
+
+// ── GET /api/coach/conversations ─────────────────────────────
+// Returns the user's conversations, newest first.
+router.get('/conversations', requirePro, async (req, res) => {
+  const userId = req.user.id;
+  try {
+    const { rows } = await pool.query(
+      `SELECT c.id, c.title, c.last_message_at,
+              COUNT(m.id)::int AS message_count
+       FROM coach_conversations c
+       LEFT JOIN coach_messages m ON m.conversation_id = c.id
+       WHERE c.user_id = $1
+       GROUP BY c.id
+       ORDER BY c.last_message_at DESC
+       LIMIT 30`,
+      [userId]
+    );
+    res.json({ success: true, conversations: rows });
+  } catch (err) {
+    console.error('coach conversations error:', err);
+    res.status(500).json({ success: false, error: 'Could not load conversations' });
+  }
+});
+
+// ── GET /api/coach/messages?conversation_id=xxx ──────────────
+// Returns messages for a specific conversation (oldest first).
+router.get('/messages', requirePro, async (req, res) => {
+  const userId         = req.user.id;
+  const { conversation_id } = req.query;
+  if (!conversation_id) {
+    return res.status(400).json({ success: false, error: 'conversation_id is required' });
+  }
+  try {
+    const { rows } = await pool.query(
+      `SELECT role, content
+       FROM coach_messages
+       WHERE user_id = $1 AND conversation_id = $2
+       ORDER BY created_at ASC`,
+      [userId, conversation_id]
+    );
+    res.json({ success: true, messages: rows });
+  } catch (err) {
+    console.error('coach messages fetch error:', err);
+    res.status(500).json({ success: false, error: 'Could not load messages' });
+  }
+});
+
+// ── DELETE /api/coach/conversations/:id ──────────────────────
+router.delete('/conversations/:id', requirePro, async (req, res) => {
+  const userId = req.user.id;
+  const { id } = req.params;
+  try {
+    await pool.query(
+      `DELETE FROM coach_conversations WHERE id = $1 AND user_id = $2`,
+      [id, userId]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error('coach conversation delete error:', err);
+    res.status(500).json({ success: false, error: 'Could not delete conversation' });
   }
 });
 
@@ -361,10 +473,29 @@ Rules:
 
 // ── Helpers ──────────────────────────────────────────────────
 
-function buildSystemPrompt(profile, sessions, prs, volume) {
+function buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal) {
   const goal       = profile.goal       || 'not set';
   const experience = profile.experience || 'not set';
   const equipment  = profile.equipment  || 'not set';
+  const unit       = profile.weight_unit || 'kg';
+
+  // Body stats
+  const bodyParts = [];
+  if (profile.body_weight_kg) {
+    const bw = unit === 'lbs'
+      ? `${(profile.body_weight_kg * 2.20462).toFixed(1)} lbs`
+      : `${profile.body_weight_kg} kg`;
+    bodyParts.push(`Body weight: ${bw}`);
+  }
+  if (profile.height_cm) {
+    bodyParts.push(`Height: ${profile.height_cm} cm`);
+  }
+  if (profile.date_of_birth) {
+    const age = Math.floor((Date.now() - new Date(profile.date_of_birth)) / (365.25 * 24 * 3600 * 1000));
+    bodyParts.push(`Age: ${age}`);
+  }
+  if (profile.gender) bodyParts.push(`Gender: ${profile.gender}`);
+  const bodyStats = bodyParts.length ? bodyParts.join(' · ') : 'Not provided';
 
   const sessionSummary = sessions.length === 0
     ? 'No recent sessions logged.'
@@ -379,23 +510,38 @@ function buildSystemPrompt(profile, sessions, prs, volume) {
 
   const prSummary = prs.length === 0
     ? 'No PRs recorded yet.'
-    : prs.map(p =>
-        `- ${p.exercise_name}: ${p.max_weight_kg} kg × ${p.total_reps} total reps`
-      ).join('\n');
+    : prs.map(p => {
+        const w = unit === 'lbs'
+          ? `${(p.max_weight_kg * 2.20462).toFixed(1)} lbs`
+          : `${p.max_weight_kg} kg`;
+        return `- ${p.exercise_name}: ${w} × ${p.total_reps} total reps`;
+      }).join('\n');
 
   const volumeSummary = volume.length === 0
     ? 'No volume data for the last 30 days.'
     : volume.map(v =>
-        `- ${v.muscle_group}: ${Math.round(v.total_volume)} kg·reps (${v.total_sets} sets)`
+        `- ${v.muscle_group}: ${Math.round(v.total_volume)} kg·reps over ${v.total_sets} sets`
       ).join('\n');
 
-  return `You are a knowledgeable, supportive personal fitness coach inside the FitCore app. \
-Be concise, practical, and encouraging. Use the user's training data to give personalised advice.
+  const goalLine = weeklyGoal
+    ? `Weekly session target: ${weeklyGoal} sessions/week`
+    : 'Weekly session target: not set';
+
+  return `You are an expert personal fitness coach inside the FitCore app. You have full access to the user's training history, body stats, and goals — use them to give specific, data-driven advice rather than generic tips.
+
+## Coaching style
+- Be direct and confident. Don't hedge everything with "it depends" — give a concrete recommendation, then briefly explain why.
+- Use the user's actual numbers. If they ask about bench press, reference their PR. If they ask what to train, look at their recent sessions and volume gaps.
+- Call out imbalances. If their volume data shows they're hammering chest but neglecting back, say so.
+- Be encouraging but honest. If their frequency is low, tell them — don't sugarcoat it.
+- Use markdown formatting: **bold** for key numbers or exercise names, bullet lists for multi-step advice, headers for structured plans.
 
 ## User Profile
 - Goal: ${goal}
-- Experience level: ${experience}
-- Available equipment: ${equipment}
+- Experience: ${experience}
+- Equipment: ${equipment}
+- ${goalLine}
+- ${bodyStats}
 
 ## Recent Workouts (last 10 sessions)
 ${sessionSummary}
@@ -406,8 +552,7 @@ ${prSummary}
 ## Muscle Group Volume — Last 30 Days
 ${volumeSummary}
 
-Use this context to give targeted advice. If the user asks about an exercise or muscle group, \
-cross-reference their history. Keep responses under 300 words unless a detailed plan is requested.`;
+Always cross-reference the user's data when answering. If they haven't logged enough data to answer properly, say so and ask what you need.`;
 }
 
 export default router;

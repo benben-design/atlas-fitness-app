@@ -443,6 +443,7 @@ export default function ActiveWorkoutPage() {
             onSkipRest={() => handleSkipRest(item.exercise_id)}
             onNextExercise={() => handleNextExercise(item.exercise_id)}
             suggestion={suggestionsMap.get(item.exercise_id)}
+            weightUnit={weightUnit}
           />
         ))}
 
