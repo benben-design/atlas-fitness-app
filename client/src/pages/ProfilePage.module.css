@@ -228,22 +228,23 @@
   gap: 10px;
 }
 
-.numberInput {
-  flex: 1;
+.numberInput,
+.numberInputSm {
   height: 44px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: 18px;
   letter-spacing: 0.04em;
-  padding: 0 14px;
   outline: none;
   transition: border-color var(--transition-fast);
 }
+.numberInput { flex: 1; font-size: 18px; padding: 0 14px; }
+.numberInputSm { width: 64px; font-size: 17px; padding: 0 10px; text-align: center; }
 
-.numberInput:focus { border-color: var(--color-accent); }
+.numberInput:focus,
+.numberInputSm:focus { border-color: var(--color-accent); }
 
 .numberInput::placeholder {
   font-family: var(--font-body);
@@ -253,8 +254,11 @@
 }
 
 .numberInput::-webkit-inner-spin-button,
-.numberInput::-webkit-outer-spin-button { -webkit-appearance: none; }
-.numberInput[type=number] { -moz-appearance: textfield; }
+.numberInput::-webkit-outer-spin-button,
+.numberInputSm::-webkit-inner-spin-button,
+.numberInputSm::-webkit-outer-spin-button { -webkit-appearance: none; }
+.numberInput[type=number],
+.numberInputSm[type=number] { -moz-appearance: textfield; }
 
 /* ── ft / in ─────────────────────────────────────────────────── */
 .ftInRow {
@@ -263,28 +267,6 @@
   align-items: center;
   gap: 6px;
 }
-
-.numberInputSm {
-  width: 64px;
-  height: 44px;
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: 17px;
-  letter-spacing: 0.04em;
-  padding: 0 10px;
-  outline: none;
-  text-align: center;
-  transition: border-color var(--transition-fast);
-}
-
-.numberInputSm:focus { border-color: var(--color-accent); }
-
-.numberInputSm::-webkit-inner-spin-button,
-.numberInputSm::-webkit-outer-spin-button { -webkit-appearance: none; }
-.numberInputSm[type=number] { -moz-appearance: textfield; }
 
 .ftInSep {
   font-size: 18px;

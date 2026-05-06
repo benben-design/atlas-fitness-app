@@ -85,6 +85,33 @@ const PLAN_CONFIGS = {
 
 const PROGRESS_STEPS = ['goal', 'experience', 'equipment', 'profile', 'generate'];
 
+// ── Shared choice step (goal / experience / equipment) ───────
+
+function ChoiceStep({ eyebrow, heading, options, field, nextStep, flash, onChoose }) {
+  return (
+    <div className={styles.step}>
+      <div className={styles.eyebrow}>{eyebrow}</div>
+      <h2 className={styles.heading}>{heading}</h2>
+      <div className={styles.cards}>
+        {options.map(opt => (
+          <button
+            key={opt.value}
+            className={`${styles.card} ${flash === opt.value ? styles.cardFlash : ''}`}
+            onClick={() => onChoose(field, opt.value, nextStep)}
+          >
+            {opt.icon && <span className={styles.cardIcon}>{opt.icon}</span>}
+            <div className={styles.cardText}>
+              <span className={styles.cardLabel}>{opt.label}</span>
+              <span className={styles.cardSub}>{opt.sub}</span>
+            </div>
+            <span className={styles.cardArrow}>›</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ── Component ────────────────────────────────────────────────
 
 export default function OnboardingPage() {
@@ -216,72 +243,41 @@ export default function OnboardingPage() {
 
         {/* ── Goal ── */}
         {step === 'goal' && (
-          <div className={styles.step}>
-            <div className={styles.eyebrow}>Step 1 of 4</div>
-            <h2 className={styles.heading}>What are we<br />training for?</h2>
-            <div className={styles.cards}>
-              {GOALS.map(opt => (
-                <button
-                  key={opt.value}
-                  className={`${styles.card} ${flash === opt.value ? styles.cardFlash : ''}`}
-                  onClick={() => choose('goal', opt.value, 'experience')}
-                >
-                  <span className={styles.cardIcon}>{opt.icon}</span>
-                  <div className={styles.cardText}>
-                    <span className={styles.cardLabel}>{opt.label}</span>
-                    <span className={styles.cardSub}>{opt.sub}</span>
-                  </div>
-                  <span className={styles.cardArrow}>›</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <ChoiceStep
+            eyebrow="Step 1 of 4"
+            heading={<>What are we<br />training for?</>}
+            options={GOALS}
+            field="goal"
+            nextStep="experience"
+            flash={flash}
+            onChoose={choose}
+          />
         )}
 
         {/* ── Experience ── */}
         {step === 'experience' && (
-          <div className={styles.step}>
-            <div className={styles.eyebrow}>Step 2 of 4</div>
-            <h2 className={styles.heading}>How long have you<br />been lifting?</h2>
-            <div className={styles.cards}>
-              {EXPERIENCE.map(opt => (
-                <button
-                  key={opt.value}
-                  className={`${styles.card} ${flash === opt.value ? styles.cardFlash : ''}`}
-                  onClick={() => choose('experience', opt.value, 'equipment')}
-                >
-                  <div className={styles.cardText}>
-                    <span className={styles.cardLabel}>{opt.label}</span>
-                    <span className={styles.cardSub}>{opt.sub}</span>
-                  </div>
-                  <span className={styles.cardArrow}>›</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <ChoiceStep
+            eyebrow="Step 2 of 4"
+            heading={<>How long have you<br />been lifting?</>}
+            options={EXPERIENCE}
+            field="experience"
+            nextStep="equipment"
+            flash={flash}
+            onChoose={choose}
+          />
         )}
 
         {/* ── Equipment ── */}
         {step === 'equipment' && (
-          <div className={styles.step}>
-            <div className={styles.eyebrow}>Step 3 of 4</div>
-            <h2 className={styles.heading}>What are we<br />working with?</h2>
-            <div className={styles.cards}>
-              {EQUIPMENT.map(opt => (
-                <button
-                  key={opt.value}
-                  className={`${styles.card} ${flash === opt.value ? styles.cardFlash : ''}`}
-                  onClick={() => choose('equipment', opt.value, 'profile')}
-                >
-                  <div className={styles.cardText}>
-                    <span className={styles.cardLabel}>{opt.label}</span>
-                    <span className={styles.cardSub}>{opt.sub}</span>
-                  </div>
-                  <span className={styles.cardArrow}>›</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <ChoiceStep
+            eyebrow="Step 3 of 4"
+            heading={<>What are we<br />working with?</>}
+            options={EQUIPMENT}
+            field="equipment"
+            nextStep="profile"
+            flash={flash}
+            onChoose={choose}
+          />
         )}
 
         {/* ── Profile ── */}

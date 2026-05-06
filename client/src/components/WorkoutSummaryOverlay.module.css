@@ -126,7 +126,8 @@
 }
 
 /* ── Exercise list ──────────────────────────────────────────── */
-.exerciseList {
+.exerciseList,
+.prList {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -152,12 +153,6 @@
 }
 
 /* ── PRs ────────────────────────────────────────────────────── */
-.prList {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 .prRow {
   display: flex;
   align-items: center;

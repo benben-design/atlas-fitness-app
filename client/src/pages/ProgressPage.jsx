@@ -75,35 +75,14 @@ function heatmapCellStyle({ count, isFuture }) {
   };
 }
 
-// ── Custom Tooltips ───────────────────────────────────────────
+// ── Custom Tooltip ────────────────────────────────────────────
 
-function FreqTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-  const v = payload[0].value;
-  return (
-    <div className={styles.tooltip}>
-      <p className={styles.tooltipLabel}>{fmtDate(label)}</p>
-      <p className={styles.tooltipValue}>{v} session{v !== 1 ? 's' : ''}</p>
-    </div>
-  );
-}
-
-function StrengthTooltip({ active, payload, label, unit }) {
+function ChartTooltip({ active, payload, label, format }) {
   if (!active || !payload?.length) return null;
   return (
     <div className={styles.tooltip}>
       <p className={styles.tooltipLabel}>{fmtDate(label)}</p>
-      <p className={styles.tooltipValue}>{payload[0].value} {unit}</p>
-    </div>
-  );
-}
-
-function VolumeTooltip({ active, payload, label, unit }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className={styles.tooltip}>
-      <p className={styles.tooltipLabel}>{fmtDate(label)}</p>
-      <p className={styles.tooltipValue}>{payload[0].value.toLocaleString()} {unit}</p>
+      <p className={styles.tooltipValue}>{format(payload[0].value)}</p>
     </div>
   );
 }
@@ -577,7 +556,7 @@ export default function ProgressPage() {
                 tickLine={false}
                 width={36}
               />
-              <Tooltip content={<FreqTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+              <Tooltip content={<ChartTooltip format={v => `${v} session${v !== 1 ? 's' : ''}`} />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
               <ReferenceLine
                 y={spw}
                 stroke="#e8ff47"
@@ -674,7 +653,7 @@ export default function ProgressPage() {
                     width={36}
                     unit={` ${weightUnit}`}
                   />
-                  <Tooltip content={<StrengthTooltip unit={weightUnit} />} />
+                  <Tooltip content={<ChartTooltip format={v => `${v} ${weightUnit}`} />} />
                   {currentTarget && (
                     <ReferenceLine
                       y={displayWeight(currentTarget.target_weight_kg, weightUnit)}
@@ -769,7 +748,7 @@ export default function ProgressPage() {
                 width={44}
                 tickFormatter={v => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}
               />
-              <Tooltip content={<VolumeTooltip unit={weightUnit} />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+              <Tooltip content={<ChartTooltip format={v => `${v.toLocaleString()} ${weightUnit}`} />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
               <Bar dataKey="value" radius={[4, 4, 0, 0]}>
                 {volumeGrid.map((entry, i) => (
                   <Cell

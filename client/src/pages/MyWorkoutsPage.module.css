@@ -548,7 +548,8 @@
   gap: 10px;
 }
 
-.skeletonLine {
+.skeletonLine,
+.skeletonLineShort {
   height: 11px;
   border-radius: 3px;
   background: var(--color-surface-2);
@@ -556,11 +557,7 @@
 }
 
 .skeletonLineShort {
-  height: 11px;
   width: 45%;
-  border-radius: 3px;
-  background: var(--color-surface-2);
-  animation: shimmer 1.4s ease infinite;
   animation-delay: 0.2s;
 }
 

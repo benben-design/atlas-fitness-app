@@ -209,67 +209,48 @@
   margin-top: 2px;
 }
 
-/* ── Add button ─────────────────────────────────────────────── */
-.addBtn {
+/* ── Add / Added / Remove / Dots buttons ────────────────────── */
+.addBtn,
+.addedBtn,
+.removeBtn,
+.dotsBtn {
   flex-shrink: 0;
   width: 34px;
   height: 34px;
   border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.addBtn {
   border: 1px solid var(--color-border);
   background: none;
   color: var(--color-text-muted);
   font-size: 18px;
-  display: grid;
-  place-items: center;
   cursor: pointer;
   transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
 }
-
-.addBtn:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  background: rgba(232, 255, 71, 0.06);
-}
-
+.addBtn:hover:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent); background: rgba(232, 255, 71, 0.06); }
 .addBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* ── Added indicator (Quick Workout picker) ─────────────────── */
 .addedBtn {
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
   border: 1px solid rgba(46, 204, 113, 0.5);
   background: rgba(46, 204, 113, 0.1);
   color: var(--color-success);
   font-size: 16px;
-  display: grid;
-  place-items: center;
   cursor: default;
   pointer-events: none;
 }
 
-/* ── Remove button (shown after adding) ─────────────────────── */
 .removeBtn {
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
   border: 1px solid rgba(255, 71, 71, 0.5);
   background: rgba(255, 71, 71, 0.08);
   color: var(--color-danger);
   font-size: 20px;
-  display: grid;
-  place-items: center;
   cursor: pointer;
   transition: border-color var(--transition-fast), background var(--transition-fast);
 }
-
-.removeBtn:hover:not(:disabled) {
-  border-color: var(--color-danger);
-  background: rgba(255, 71, 71, 0.18);
-}
-
+.removeBtn:hover:not(:disabled) { border-color: var(--color-danger); background: rgba(255, 71, 71, 0.18); }
 .removeBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ── States ─────────────────────────────────────────────────── */
@@ -407,24 +388,14 @@
 
 /* ── Three-dots button ──────────────────────────────────────── */
 .dotsBtn {
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
   border: 1px solid var(--color-border);
   background: none;
   color: var(--color-text-muted);
   font-size: 16px;
-  display: grid;
-  place-items: center;
   cursor: pointer;
   transition: border-color var(--transition-fast), color var(--transition-fast);
 }
-
-.dotsBtn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
+.dotsBtn:hover { border-color: var(--color-accent); color: var(--color-accent); }
 
 /* ── Exercise detail sheet ──────────────────────────────────── */
 .detailBackdrop {

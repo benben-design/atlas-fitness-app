@@ -390,8 +390,8 @@
   gap: 10px;
 }
 
-.profileNumberInput {
-  flex: 1;
+.profileNumberInput,
+.profileNumberInputSm {
   height: 44px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -400,19 +400,15 @@
   font-family: var(--font-body);
   font-size: 16px;
   font-weight: 500;
-  padding: 0 14px;
-  min-width: 0;
   transition: border-color 0.15s;
 }
+.profileNumberInput { flex: 1; padding: 0 14px; min-width: 0; }
+.profileNumberInputSm { width: 56px; padding: 0 10px; text-align: center; }
 
-.profileNumberInput:focus {
-  outline: none;
-  border-color: rgba(232, 255, 71, 0.5);
-}
+.profileNumberInput:focus,
+.profileNumberInputSm:focus { outline: none; border-color: rgba(232, 255, 71, 0.5); }
 
-.profileNumberInput::placeholder {
-  color: var(--color-text-muted);
-}
+.profileNumberInput::placeholder { color: var(--color-text-muted); }
 
 /* ft + in side-by-side inputs */
 .ftInRow {
@@ -421,26 +417,6 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-}
-
-.profileNumberInputSm {
-  width: 56px;
-  height: 44px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: 16px;
-  font-weight: 500;
-  padding: 0 10px;
-  text-align: center;
-  transition: border-color 0.15s;
-}
-
-.profileNumberInputSm:focus {
-  outline: none;
-  border-color: rgba(232, 255, 71, 0.5);
 }
 
 .ftInSep {

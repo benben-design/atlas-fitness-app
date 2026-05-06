@@ -67,15 +67,8 @@
   flex-shrink: 0;
 }
 
-.continueBtn:hover {
-  background: rgba(232, 255, 71, 0.14);
-  border-color: rgba(232, 255, 71, 0.5);
-  box-shadow: 0 0 20px rgba(232, 255, 71, 0.12);
-}
-
-.continueBtn:active {
-  background: rgba(232, 255, 71, 0.2);
-}
+.continueBtn:hover { background: rgba(232, 255, 71, 0.14); border-color: rgba(232, 255, 71, 0.5); box-shadow: 0 0 20px rgba(232, 255, 71, 0.12); }
+.continueBtn:active { background: rgba(232, 255, 71, 0.2); }
 
 .continueDot {
   width: 8px;
@@ -109,15 +102,8 @@
   text-align: left;
   flex-shrink: 0;
 }
-
-.emptyBtn:hover {
-  border-color: rgba(232, 255, 71, 0.25);
-  background: rgba(28, 28, 40, 0.8);
-}
-
-.emptyBtn:active {
-  background: rgba(232, 255, 71, 0.05);
-}
+.emptyBtn:hover { border-color: rgba(232, 255, 71, 0.25); background: rgba(28, 28, 40, 0.8); }
+.emptyBtn:active { background: rgba(232, 255, 71, 0.05); }
 
 .emptyIcon {
   width: 36px;

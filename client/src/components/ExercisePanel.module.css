@@ -78,27 +78,27 @@
 }
 
 /* Circular close button */
-.closeBtn {
-  background: none;
-  border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  width: 34px;
-  height: 34px;
+.closeBtn,
+.addToWorkoutBtn {
   border-radius: 50%;
-  cursor: pointer;
-  font-size: 0.8rem;
-  flex-shrink: 0;
-  margin-top: 4px;
+  border: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text-muted);
   display: grid;
   place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
   transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
 }
 
-.closeBtn:hover {
+.closeBtn:hover,
+.addToWorkoutBtn:hover {
   border-color: var(--color-accent);
   color: var(--color-accent);
   background: rgba(232, 255, 71, 0.06);
 }
+
+.closeBtn { width: 34px; height: 34px; font-size: 0.8rem; margin-top: 4px; }
 
 /* ── Scrollable content ─────────────────────────────────── */
 .content {
@@ -193,27 +193,7 @@
 }
 
 /* ── Add to workout "+" button ───────────────────────────── */
-.addToWorkoutBtn {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 1px solid var(--color-border);
-  background: none;
-  color: var(--color-text-muted);
-  font-size: 16px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  line-height: 1;
-  flex-shrink: 0;
-  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
-}
-
-.addToWorkoutBtn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  background: rgba(232, 255, 71, 0.06);
-}
+.addToWorkoutBtn { width: 30px; height: 30px; font-size: 16px; line-height: 1; }
 
 .exerciseName {
   font-family: var(--font-display);
