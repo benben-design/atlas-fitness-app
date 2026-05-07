@@ -100,8 +100,13 @@ export function AuthProvider({ children }) {
     setUser(prev => prev ? { ...prev, onboarding_completed: true } : prev);
   };
 
+  // Merge arbitrary fields into the cached user object without a round-trip.
+  const patchUser = (updates) => {
+    setUser(prev => prev ? { ...prev, ...updates } : prev);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut, markOnboardingComplete }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut, markOnboardingComplete, patchUser }}>
       {children}
     </AuthContext.Provider>
   );

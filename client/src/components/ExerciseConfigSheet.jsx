@@ -5,8 +5,10 @@
 // Pattern mirrors AddToWorkoutSheet's config step.
 // ─────────────────────────────────────────────────────────────
 import { useState } from 'react';
-import styles from './ExerciseConfigSheet.module.css';
+import styles          from './ExerciseConfigSheet.module.css';
 import { useDragDismiss } from '../hooks/useDragDismiss.js';
+import { useAuth }     from '../hooks/useAuth.jsx';
+import { toKg }        from '../lib/units.js';
 
 const DISMISS_THRESHOLD = 80;
 const DEFAULT_CONFIG = { sets: 3, reps: 10, rir: 2, weight: '', rest: 60 };
@@ -41,6 +43,9 @@ function Stepper({ value, onChange, min = 1, max = 99, step = 1, suffix = '' }) 
 //   onClose       — called on dismiss
 //   confirmLabel  — text on the confirm button (default: 'Add to Workout')
 export default function ExerciseConfigSheet({ exercise, onConfirm, onClose, confirmLabel = 'Add to Workout' }) {
+  const { user }   = useAuth();
+  const weightUnit = user?.weight_unit ?? 'kg';
+
   const [config,   setConfig]   = useState({ ...DEFAULT_CONFIG });
   const [repMode,  setRepMode]  = useState('reps'); // 'reps' | 'rir'
   const [busy,     setBusy]     = useState(false);
@@ -58,7 +63,7 @@ export default function ExerciseConfigSheet({ exercise, onConfirm, onClose, conf
       reps:      repMode === 'rir' ? 10 : config.reps,
       rest_secs: config.rest,
       ...(repMode === 'rir' ? { rir: config.rir } : {}),
-      ...(config.weight !== '' ? { weight_kg: parseFloat(config.weight) } : {}),
+      ...(config.weight !== '' ? { weight_kg: toKg(config.weight, weightUnit) } : {}),
     };
     await onConfirm(built);
     setBusy(false);
@@ -124,7 +129,7 @@ export default function ExerciseConfigSheet({ exercise, onConfirm, onClose, conf
                   value={config.weight}
                   onChange={e => cfgSet('weight', e.target.value)}
                 />
-                {config.weight !== '' && <span className={styles.weightUnit}>kg</span>}
+                {config.weight !== '' && <span className={styles.weightUnit}>{weightUnit}</span>}
               </div>
             </div>
 

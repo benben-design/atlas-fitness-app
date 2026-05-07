@@ -21,6 +21,8 @@ import {
   addItem, createSupersetGroup, updateSupersetGroup, deleteSupersetGroup,
 } from '../api/routines.js';
 import ExercisePicker from '../components/ExercisePicker.jsx';
+import { useAuth }   from '../hooks/useAuth.jsx';
+import { displayWeight, toKg } from '../lib/units.js';
 import styles         from './WorkoutDetailPage.module.css';
 
 // ─────────────────────────────────────────────────────────────
@@ -179,6 +181,9 @@ function SupersetGroup({ segment, onUpdate, onDelete, onDissolve, onUpdateRest }
 // ─────────────────────────────────────────────────────────────
 
 function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
+  const { user }   = useAuth();
+  const weightUnit = user?.weight_unit ?? 'kg';
+
   const {
     attributes,
     listeners,
@@ -201,7 +206,7 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
   const [reps,     setReps]     = useState(String(item.reps));
   const [rir,      setRir]      = useState(item.rir != null ? item.rir : 2);
   const [repMode,  setRepMode]  = useState(item.rir != null ? 'rir' : 'reps');
-  const [weight,   setWeight]   = useState(item.weight_kg != null ? String(item.weight_kg) : '');
+  const [weight,   setWeight]   = useState(item.weight_kg != null ? String(displayWeight(item.weight_kg, weightUnit)) : '');
   const [rest,     setRest]     = useState(String(item.rest_secs));
   const [notes,    setNotes]    = useState(item.notes ?? '');
   const [saving,   setSaving]   = useState(false);
@@ -213,7 +218,7 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
       sets:      Number(sets)  || 3,
       reps:      Number(reps)  || 10,
       rir:       repMode === 'rir' ? rir : null,
-      weight_kg: weight ? Number(weight) : null,
+      weight_kg: weight ? toKg(weight, weightUnit) : null,
       rest_secs: Number(rest)  || 60,
       notes:     notes.trim() || null,
     });
@@ -239,7 +244,7 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
             {item.rir != null
               ? `${item.sets} sets · RIR ${item.rir}`
               : `${item.sets}×${item.reps}`}
-            {item.weight_kg != null && ` · ${item.weight_kg} kg`}
+            {item.weight_kg != null && ` · ${displayWeight(item.weight_kg, weightUnit)} ${weightUnit}`}
             {!inSuperset && ` · ${item.rest_secs}s rest`}
           </span>
         </div>
@@ -301,7 +306,7 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
               )}
             </label>
             <label className={styles.editorLabel}>
-              Weight (kg)
+              Weight ({weightUnit})
               <input
                 className={styles.editorInput}
                 type="number"

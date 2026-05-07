@@ -17,6 +17,8 @@ import routinesRouter   from './routes/routines.js';
 import authRouter       from './routes/auth.js';
 import progressRouter   from './routes/progress.js';
 import onboardingRouter from './routes/onboarding.js';
+import coachRouter      from './routes/coach.js';
+import profileRouter    from './routes/profile.js';
 
 dotenv.config();
 
@@ -85,6 +87,8 @@ app.use('/api/workouts',   workoutsRouter);
 app.use('/api/routines',   routinesRouter);
 app.use('/api/progress',   progressRouter);
 app.use('/api/onboarding', onboardingRouter);
+app.use('/api/coach',     coachRouter);
+app.use('/api/profile',   profileRouter);
 
 // ── Health check ─────────────────────────────────────────────
 // Pings the DB and reports pool stats — useful for uptime monitors

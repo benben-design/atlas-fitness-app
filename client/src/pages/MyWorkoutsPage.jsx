@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useRoutines }         from '../hooks/useRoutines.js';
 import { fetchTemplates, fetchRoutine } from '../api/routines.js';
+import GenerateRoutineSheet    from '../components/GenerateRoutineSheet.jsx';
+import PaywallSheet            from '../components/PaywallSheet.jsx';
 import styles                  from './MyWorkoutsPage.module.css';
 
 // ─────────────────────────────────────────────────────────────
@@ -187,7 +189,10 @@ export default function MyWorkoutsPage() {
   const location = useLocation();
   const { routines, loading, error, create, remove, duplicate, fromTemplate } = useRoutines();
 
-  const [showCreate,   setShowCreate]   = useState(false);
+  const [showCreate,    setShowCreate]    = useState(false);
+  const [showGenerate,  setShowGenerate]  = useState(false);
+  const [showPaywall,   setShowPaywall]   = useState(false);
+  const [paywallFeature, setPaywallFeature] = useState('Workout Generator');
   const [templates,    setTemplates]    = useState([]);
   const [tplLoading,   setTplLoading]   = useState(false);
   const [toast,        setToast]        = useState('');
@@ -250,6 +255,17 @@ export default function MyWorkoutsPage() {
       <div className={styles.pageHeader}>
         <h1 className={styles.title}>My Workouts</h1>
         <p className={styles.subtitle}>Your saved routines</p>
+        <div className={styles.headerBtns}>
+          <button className={styles.headerNewBtn} onClick={() => setShowCreate(true)}>
+            + New
+          </button>
+          <button className={styles.headerAiBtn} onClick={() => setShowGenerate(true)}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
+            </svg>
+            AI Generate
+          </button>
+        </div>
       </div>
 
       {/* ── New plan banner ─────────────────────────────────── */}
@@ -326,6 +342,21 @@ export default function MyWorkoutsPage() {
           </div>
         </div>
       )}
+
+      {/* ── Generate Routine sheet ──────────────────────────── */}
+      <GenerateRoutineSheet
+        isOpen={showGenerate}
+        onClose={() => setShowGenerate(false)}
+        onGenerated={id => { setShowGenerate(false); navigate(`/workouts/${id}`); }}
+        onShowPaywall={feature => { setPaywallFeature(feature); setShowPaywall(true); }}
+      />
+
+      {/* ── Paywall sheet ───────────────────────────────────── */}
+      <PaywallSheet
+        isOpen={showPaywall}
+        onClose={() => setShowPaywall(false)}
+        feature={paywallFeature}
+      />
 
       {/* ── Create modal ────────────────────────────────────── */}
       {showCreate && (

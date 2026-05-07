@@ -1,5 +1,7 @@
 // client/src/pages/ProgressPage.jsx
 import { useState, useEffect, useMemo, memo } from 'react';
+import { useAuth }   from '../hooks/useAuth.jsx';
+import { displayWeight, toKg } from '../lib/units.js';
 import {
   BarChart, Bar, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip,
@@ -73,35 +75,14 @@ function heatmapCellStyle({ count, isFuture }) {
   };
 }
 
-// ── Custom Tooltips ───────────────────────────────────────────
+// ── Custom Tooltip ────────────────────────────────────────────
 
-function FreqTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-  const v = payload[0].value;
-  return (
-    <div className={styles.tooltip}>
-      <p className={styles.tooltipLabel}>{fmtDate(label)}</p>
-      <p className={styles.tooltipValue}>{v} session{v !== 1 ? 's' : ''}</p>
-    </div>
-  );
-}
-
-function StrengthTooltip({ active, payload, label }) {
+function ChartTooltip({ active, payload, label, format }) {
   if (!active || !payload?.length) return null;
   return (
     <div className={styles.tooltip}>
       <p className={styles.tooltipLabel}>{fmtDate(label)}</p>
-      <p className={styles.tooltipValue}>{payload[0].value} kg</p>
-    </div>
-  );
-}
-
-function VolumeTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className={styles.tooltip}>
-      <p className={styles.tooltipLabel}>{fmtDate(label)}</p>
-      <p className={styles.tooltipValue}>{payload[0].value.toLocaleString()} kg</p>
+      <p className={styles.tooltipValue}>{format(payload[0].value)}</p>
     </div>
   );
 }
@@ -293,6 +274,9 @@ function Skeleton() {
 // ── Main page ─────────────────────────────────────────────────
 
 export default function ProgressPage() {
+  const { user }   = useAuth();
+  const weightUnit = user?.weight_unit ?? 'kg';
+
   const [stats,         setStats]         = useState(null);
   const [goals,         setGoals]         = useState({ sessionsPerWeek: 3, exerciseTargets: [] });
   const [exercises,     setExercises]     = useState([]);
@@ -346,13 +330,13 @@ export default function ProgressPage() {
     return () => { cancelled = true; };
   }, [selectedEx]);
 
-  // Sync target draft when exercise or goals change
+  // Sync target draft when exercise or goals change (show in user's display unit)
   useEffect(() => {
     if (!selectedEx) return;
     const t = goals.exerciseTargets.find(t => t.exercise_id === selectedEx.id);
-    setTargetDraft(t ? String(t.target_weight_kg) : '');
+    setTargetDraft(t ? String(displayWeight(t.target_weight_kg, weightUnit)) : '');
     setEditingTarget(false);
-  }, [selectedEx, goals.exerciseTargets]);
+  }, [selectedEx, goals.exerciseTargets, weightUnit]);
 
   // ── Actions ──────────────────────────────────────────────────
 
@@ -373,7 +357,7 @@ export default function ProgressPage() {
   async function handleTargetSave() {
     const w = parseFloat(targetDraft);
     if (isNaN(w) || w <= 0 || !selectedEx) return;
-    const r = await updateExerciseTarget(selectedEx.id, w);
+    const r = await updateExerciseTarget(selectedEx.id, toKg(w, weightUnit));
     const j = await r.json();
     if (j.success) {
       setGoals(g => {
@@ -414,10 +398,11 @@ export default function ProgressPage() {
   );
 
   const volumeWeeks = volumeRange === '4w' ? 4 : volumeRange === '12w' ? 12 : 8;
-  const volumeGrid  = useMemo(
-    () => buildWeekGrid(volume, volumeWeeks, 'week_start', 'total_volume'),
-    [volume, volumeWeeks],
-  );
+  const volumeGrid  = useMemo(() => {
+    const grid = buildWeekGrid(volume, volumeWeeks, 'week_start', 'total_volume');
+    if (weightUnit === 'lbs') return grid.map(r => ({ ...r, value: Math.round(r.value * 2.20462) }));
+    return grid;
+  }, [volume, volumeWeeks, weightUnit]);
   const maxVol = useMemo(
     () => Math.max(0, ...volumeGrid.map(r => r.value)),
     [volumeGrid],
@@ -428,9 +413,9 @@ export default function ProgressPage() {
     : null;
 
   const strengthHistory = useMemo(() => (strength?.history ?? [])
-    .map(r => ({ date: r.date, weight: r.max_weight_kg != null ? parseFloat(r.max_weight_kg) : null }))
+    .map(r => ({ date: r.date, weight: r.max_weight_kg != null ? displayWeight(r.max_weight_kg, weightUnit) : null }))
     .filter(r => r.weight !== null),
-    [strength],
+    [strength, weightUnit],
   );
 
   const filteredStrength = useMemo(
@@ -438,7 +423,7 @@ export default function ProgressPage() {
     [strengthHistory, strengthRange],
   );
 
-  const pr = strength?.pr != null ? parseFloat(strength.pr) : null;
+  const pr = strength?.pr != null ? displayWeight(strength.pr, weightUnit) : null;
 
   const strengthDot = useMemo(() => ({ cx, cy, payload }) => {
     const isPR = pr !== null && Math.abs(payload.weight - pr) < 0.001;
@@ -469,7 +454,7 @@ export default function ProgressPage() {
     const label = strengthRange === '30d' ? '30 days' : strengthRange === '90d' ? '90 days' : 'all time';
     if (diff === 0) return { text: `No change in ${label}`, positive: null };
     const sign = diff > 0 ? '+' : '';
-    return { text: `${sign}${diff} kg in ${label}`, positive: diff > 0 };
+    return { text: `${sign}${diff} ${weightUnit} in ${label}`, positive: diff > 0 };
   }, [filteredStrength, strengthRange]);
 
   const volumeInsight = useMemo(() => {
@@ -571,7 +556,7 @@ export default function ProgressPage() {
                 tickLine={false}
                 width={36}
               />
-              <Tooltip content={<FreqTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+              <Tooltip content={<ChartTooltip format={v => `${v} session${v !== 1 ? 's' : ''}`} />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
               <ReferenceLine
                 y={spw}
                 stroke="#e8ff47"
@@ -628,11 +613,11 @@ export default function ProgressPage() {
             {pr != null && (
               <div className={styles.prRow}>
                 <span className={styles.prBadge}>PR</span>
-                <span className={styles.prValue}>{pr} kg</span>
+                <span className={styles.prValue}>{pr} {weightUnit}</span>
                 {currentTarget && (
                   <span className={styles.prTarget}>
-                    Target: {currentTarget.target_weight_kg} kg
-                    {parseFloat(currentTarget.target_weight_kg) <= pr && (
+                    Target: {displayWeight(currentTarget.target_weight_kg, weightUnit)} {weightUnit}
+                    {displayWeight(currentTarget.target_weight_kg, weightUnit) <= pr && (
                       <span className={styles.prAchieved}> ✓</span>
                     )}
                   </span>
@@ -666,12 +651,12 @@ export default function ProgressPage() {
                     axisLine={false}
                     tickLine={false}
                     width={36}
-                    unit=" kg"
+                    unit={` ${weightUnit}`}
                   />
-                  <Tooltip content={<StrengthTooltip />} />
+                  <Tooltip content={<ChartTooltip format={v => `${v} ${weightUnit}`} />} />
                   {currentTarget && (
                     <ReferenceLine
-                      y={parseFloat(currentTarget.target_weight_kg)}
+                      y={displayWeight(currentTarget.target_weight_kg, weightUnit)}
                       stroke="#e8ff47"
                       strokeDasharray="4 4"
                       strokeOpacity={0.5}
@@ -706,7 +691,7 @@ export default function ProgressPage() {
                     onKeyDown={e => { if (e.key === 'Enter') handleTargetSave(); if (e.key === 'Escape') setEditingTarget(false); }}
                     autoFocus
                   />
-                  <span className={styles.targetUnit}>kg</span>
+                  <span className={styles.targetUnit}>{weightUnit}</span>
                   <button className={styles.targetSaveBtn} onClick={handleTargetSave} disabled={!targetDraft}>Save</button>
                   {currentTarget && (
                     <button className={styles.targetDeleteBtn} onClick={handleTargetDelete}>Remove</button>
@@ -715,7 +700,9 @@ export default function ProgressPage() {
                 </div>
               ) : (
                 <button className={styles.targetSetBtn} onClick={() => setEditingTarget(true)}>
-                  {currentTarget ? `Target: ${currentTarget.target_weight_kg} kg — edit` : '+ Set target weight'}
+                  {currentTarget
+                    ? `Target: ${displayWeight(currentTarget.target_weight_kg, weightUnit)} ${weightUnit} — edit`
+                    : '+ Set target weight'}
                 </button>
               )}
             </div>
@@ -761,7 +748,7 @@ export default function ProgressPage() {
                 width={44}
                 tickFormatter={v => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}
               />
-              <Tooltip content={<VolumeTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+              <Tooltip content={<ChartTooltip format={v => `${v.toLocaleString()} ${weightUnit}`} />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
               <Bar dataKey="value" radius={[4, 4, 0, 0]}>
                 {volumeGrid.map((entry, i) => (
                   <Cell

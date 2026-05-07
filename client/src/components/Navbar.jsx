@@ -1,16 +1,15 @@
 // client/src/components/Navbar.jsx
 import { useNavigate, useLocation } from 'react-router-dom';
-import styles from './Navbar.module.css';
-import { useAuth } from '../hooks/useAuth.jsx';
+import styles          from './Navbar.module.css';
+import { useAuth }     from '../hooks/useAuth.jsx';
+import AvatarCharacter from './AvatarCharacter.jsx';
 
 // ── SVG icons for the bottom tab bar ────────────────────────
 function IconHome({ active }) {
   const c = active ? 'var(--color-accent)' : 'var(--color-text-muted)';
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 12L12 3l9 9" />
-      <path d="M9 21V12h6v9" />
-      <path d="M3 12v9h18V12" />
+      <path d="M3 12L12 3l9 9" /><path d="M9 21V12h6v9" /><path d="M3 12v9h18V12" />
     </svg>
   );
 }
@@ -19,8 +18,7 @@ function IconHistory({ active }) {
   const c = active ? 'var(--color-accent)' : 'var(--color-text-muted)';
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" />
-      <polyline points="12 7 12 12 15 15" />
+      <circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 15" />
     </svg>
   );
 }
@@ -48,15 +46,44 @@ function IconProgress({ active }) {
   );
 }
 
+function IconCoach({ active }) {
+  const c = active ? 'var(--color-accent)' : 'var(--color-text-muted)';
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+}
+
+// ── Avatar button (navigates to /profile) ────────────────────
+
+function AvatarBtn({ user, mobile = false }) {
+  const navigate = useNavigate();
+  const color  = user?.avatar_color ?? '#e8ff47';
+  const gender = user?.gender ?? null;
+  const size   = mobile ? 32 : 34;
+
+  return (
+    <div className={`${styles.avatarWrap} ${mobile ? styles.avatarWrapMobile : ''}`}>
+      <button
+        className={styles.avatarBtn}
+        onClick={() => navigate('/profile')}
+        aria-label="Edit profile"
+      >
+        <AvatarCharacter gender={gender} color={color} size={size} className={styles.avatar} />
+      </button>
+    </div>
+  );
+}
+
 // ─────────────────────────────────────────────────────────────
 // Navbar
 // ─────────────────────────────────────────────────────────────
 
-// Must match TAB_ROUTES order in App.jsx
-const TAB_PATHS = ['/workouts', '/', '/history', '/progress'];
+const TAB_PATHS = ['/workouts', '/', '/history', '/progress', '/coach'];
 
 export default function Navbar() {
-  const { user, signOut } = useAuth();
+  const { user }  = useAuth();
   const navigate  = useNavigate();
   const location  = useLocation();
 
@@ -86,70 +113,49 @@ export default function Navbar() {
           <a href="#muscle-model" className={styles.navLink}>Muscles</a>
         </nav>
 
+        {/* ── Desktop: nav links + avatar ──────────────────── */}
         {user && (
           <div className={styles.userSlot}>
-            <span className={styles.userEmail}>{user.username ?? user.email}</span>
-            <button className={styles.historyBtn} onClick={() => navigate('/workouts')}>
-              My Workouts
-            </button>
-            <button className={styles.historyBtn} onClick={() => navigate('/history')}>
-              History
-            </button>
-            <button className={styles.historyBtn} onClick={() => navigate('/progress')}>
-              Progress
-            </button>
-            <button className={styles.signOutBtn} onClick={signOut}>Sign out</button>
+            <button className={styles.historyBtn} onClick={() => navigate('/workouts')}>My Workouts</button>
+            <button className={styles.historyBtn} onClick={() => navigate('/history')}>History</button>
+            <button className={styles.historyBtn} onClick={() => navigate('/progress')}>Progress</button>
+            <button className={styles.historyBtn} onClick={() => navigate('/coach')}>Coach</button>
+            <AvatarBtn user={user} />
           </div>
         )}
 
-        {/* ── Mobile: compact sign-out ──────────────────────── */}
-        {user && (
-          <button className={styles.mobileSignOut} onClick={signOut}>
-            Sign out
-          </button>
-        )}
+        {/* ── Mobile: avatar only (top-right) ──────────────── */}
+        {user && <AvatarBtn user={user} mobile />}
 
       </header>
 
       {/* ── Bottom tab bar (mobile only) ─────────────────────── */}
       {user && (
         <nav className={styles.tabBar}>
-          {/* Single indicator that slides between tabs */}
           <span
             className={styles.tabIndicator}
-            style={{ left: `calc(${indicatorIndex} * 25% + 4.5%)` }}
+            style={{ left: `calc(${indicatorIndex} * 20% + 3.5%)` }}
           />
 
-          <button
-            className={`${styles.tabBtn} ${at('/workouts') ? styles.tabBtnActive : ''}`}
-            onClick={() => navigate('/workouts')}
-          >
+          <button className={`${styles.tabBtn} ${at('/workouts') ? styles.tabBtnActive : ''}`} onClick={() => navigate('/workouts')}>
             <IconWorkouts active={at('/workouts')} />
             <span className={styles.tabLabel}>Workouts</span>
           </button>
-
-          <button
-            className={`${styles.tabBtn} ${at('/') ? styles.tabBtnActive : ''}`}
-            onClick={() => navigate('/')}
-          >
+          <button className={`${styles.tabBtn} ${at('/') ? styles.tabBtnActive : ''}`} onClick={() => navigate('/')}>
             <IconHome active={at('/')} />
             <span className={styles.tabLabel}>Home</span>
           </button>
-
-          <button
-            className={`${styles.tabBtn} ${at('/history') ? styles.tabBtnActive : ''}`}
-            onClick={() => navigate('/history')}
-          >
+          <button className={`${styles.tabBtn} ${at('/history') ? styles.tabBtnActive : ''}`} onClick={() => navigate('/history')}>
             <IconHistory active={at('/history')} />
             <span className={styles.tabLabel}>History</span>
           </button>
-
-          <button
-            className={`${styles.tabBtn} ${at('/progress') ? styles.tabBtnActive : ''}`}
-            onClick={() => navigate('/progress')}
-          >
+          <button className={`${styles.tabBtn} ${at('/progress') ? styles.tabBtnActive : ''}`} onClick={() => navigate('/progress')}>
             <IconProgress active={at('/progress')} />
             <span className={styles.tabLabel}>Progress</span>
+          </button>
+          <button className={`${styles.tabBtn} ${at('/coach') ? styles.tabBtnActive : ''}`} onClick={() => navigate('/coach')}>
+            <IconCoach active={at('/coach')} />
+            <span className={styles.tabLabel}>Coach</span>
           </button>
         </nav>
       )}

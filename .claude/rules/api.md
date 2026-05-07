@@ -14,7 +14,7 @@ Auth-required routes read `req.user.id` from the JWT cookie — never from the r
 | GET | `/api/auth/me` | — (reads cookie automatically) | `{ user }` |
 | POST | `/api/auth/refresh` | — (reads refresh cookie) | `{ success: true }` — issues new access token cookie |
 
-`user` shape: `{ id, email, username, onboarding_completed }`
+`user` shape: `{ id, email, username, onboarding_completed, goal, experience, equipment, weight_unit, avatar_color, gender }`
 
 ## Onboarding — `/api/onboarding`  (auth required)
 
@@ -87,9 +87,31 @@ Template IDs: `'push'`, `'pull'`, `'legs'`, `'full-body'`
 
 `stats.weekly` shape: `[{ week_start: 'YYYY-MM-DD', session_count: number }]`
 
+## Profile — `/api/profile`  (auth required)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/api/profile` | — | `{ success: true, data: { gender, body_weight_kg, height_cm, date_of_birth, weight_unit, avatar_color } }` |
+| PUT | `/api/profile` | `{ gender?, body_weight_kg?, height_cm?, date_of_birth?, weight_unit?, avatar_color? }` | `{ success: true, data: { ...updated fields } }` |
+
+- `date_of_birth` is returned as a plain string (`YYYY-MM-DD`) via `::text` SQL cast — never a JS Date object
+- `avatar_color` must be one of the 8 allowed hex values; `weight_unit` must be `'kg'` or `'lbs'`
+- Send only the fields you want to update; omitted fields are unchanged
+
+## Coach — `/api/coach`  (auth required + PRO required)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST | `/api/coach/chat` | `{ messages: [{ role, content }] }` | SSE stream — `data: JSON` lines ending with `data: [DONE]` |
+
+- Non-PRO users receive `403 { error: 'PRO_REQUIRED' }` — client shows `PaywallSheet`
+- The server builds context (user profile, last 10 sessions, PRs, weekly volume) from the DB before calling Claude
+- Uses Anthropic SDK with streaming; client reads via `EventSource`-style fetch with `ReadableStream`
+
 ## Client-side API helpers
 
 - **`client/src/lib/api.js`** — `authFetch(path, options)`: sends `credentials: 'include'` so httpOnly cookies are attached automatically; handles 401 by queuing a token refresh before retrying. Use for all auth-required calls.
+- **`client/src/lib/units.js`** — unit conversion helpers (`displayWeight`, `formatWeight`, `toKg`, `cmToFtIn`, `ftInToCm`); all DB values are metric.
 - **`client/src/api/exercises.js`** — raw fetch for exercise endpoints (no auth, uses Vite proxy `/api/*`).
 - **`client/src/api/routines.js`** — all routines CRUD calls, wraps `authFetch`.
 - **`client/src/api/progress.js`** — all progress API calls, wraps `authFetch`.

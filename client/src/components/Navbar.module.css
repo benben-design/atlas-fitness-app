@@ -121,58 +121,122 @@
   flex-shrink: 0;
 }
 
-.userEmail {
+/* ── Avatar + dropdown ──────────────────────────────────────── */
+.avatarWrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Hidden on mobile — the mobile version is shown instead */
+.avatarWrapMobile {
+  display: none;
+  margin-left: auto;
+}
+
+.avatarBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  border-radius: 50%;
+  transition: opacity var(--transition-fast);
+}
+
+.avatarBtn:hover {
+  opacity: 0.85;
+}
+
+.avatar {
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.3);
+  transition: box-shadow var(--transition-fast);
+}
+
+.avatarBtn:hover .avatar {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+}
+
+.dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 170px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  z-index: 300;
+  animation: dropIn 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+
+.dropdownMobile {
+  right: 0;
+}
+
+.dropdownProfile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 10px 14px 10px;
+  text-align: left;
+  cursor: pointer;
+  border-bottom: 1px solid var(--color-border);
+  transition: background var(--transition-fast);
+}
+
+.dropdownProfile:hover {
+  background: var(--color-surface-2);
+}
+
+.dropdownUsername {
   font-family: var(--font-body);
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
-  max-width: 10rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text);
+  letter-spacing: 0.02em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  letter-spacing: 0.02em;
+  display: block;
 }
 
-.signOutBtn {
-  background: none;
-  border: 1px solid var(--color-border);
-  box-shadow: none;
-  font-family: var(--font-body);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: 5px 12px;
-  border-radius: 100px;
-  transition: border-color var(--transition-fast), color var(--transition-fast);
-}
-
-.signOutBtn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-/* ── Mobile compact sign-out (top-right, hidden on desktop) ─── */
-.mobileSignOut {
-  display: none;
-  background: none;
-  border: none;
+.dropdownProfileHint {
   font-family: var(--font-body);
   font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: 0 2px;
-  min-height: 44px;
-  margin-left: auto;
-  transition: color var(--transition-fast);
+  font-weight: 500;
+  color: var(--color-accent);
+  letter-spacing: 0.04em;
+  display: block;
 }
 
-.mobileSignOut:hover {
-  color: var(--color-accent);
+.dropdownSignOut {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 10px 14px;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.dropdownSignOut:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
 }
 
 /* ── Bottom tab bar (mobile only) ───────────────────────────── */
@@ -196,7 +260,7 @@
 .tabIndicator {
   position: absolute;
   top: 0;
-  width: 16%;
+  width: 13%;
   height: 2px;
   background: var(--color-accent);
   border-radius: 0 0 2px 2px;
@@ -253,8 +317,8 @@
     display: none;
   }
 
-  .mobileSignOut {
-    display: block;
+  .avatarWrapMobile {
+    display: flex;
   }
 
   .tabBar {

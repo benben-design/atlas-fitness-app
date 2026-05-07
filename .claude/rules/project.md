@@ -13,6 +13,7 @@
 | Database | PostgreSQL via `pg` |
 | Auth | JWT httpOnly cookies — access token (15m) + refresh token (7d), bcrypt |
 | 3D model | Three.js / React Three Fiber + `@react-three/drei` |
+| AI Coach | Anthropic SDK (`@anthropic-ai/sdk`) — SSE streaming |
 | Fonts | Bebas Neue (display), DM Sans (body) — Google Fonts |
 
 ## Monorepo Layout
@@ -21,8 +22,8 @@
 fitness-app/
 ├── client/          Vite + React frontend (port 5173 in dev)
 ├── server/          Express API (port 3001 in dev)
-│   ├── routes/      exercises.js, auth.js, workouts.js, routines.js, progress.js, onboarding.js
-│   ├── middleware/  auth.js (requireAuth)
+│   ├── routes/      exercises.js, auth.js, workouts.js, routines.js, progress.js, onboarding.js, profile.js, coach.js
+│   ├── middleware/  auth.js (requireAuth), requirePro.js (is_pro gate)
 │   └── db/pool.js  pg connection pool
 ├── database/        SQL scripts (run in order — see setup.md)
 └── .claude/rules/   ← you are here
@@ -48,6 +49,11 @@ fitness-app/
 | Mobile responsiveness + swipe navigation between tab pages | ✅ Done |
 | Progress page — frequency chart, strength tracker, volume chart, heatmap | ✅ Done |
 | Weekly session goal + per-exercise weight targets | ✅ Done |
+| User profile page — avatar color, gender, DOB, weight, height, sign out | ✅ Done |
+| Photo avatars (boy/girl PNG cutouts) — user picks background color | ✅ Done |
+| AI Coach page (`/coach`) — streaming chat, PRO-gated via `is_pro` flag | ✅ Done |
+| PRO paywall sheet — shown to non-pro users who access coach | ✅ Done |
+| Generate routine from AI — PRO feature, sheet in MyWorkoutsPage | ✅ Done |
 
 ## Design System
 
@@ -67,7 +73,13 @@ fitness-app/
 - Auth uses httpOnly cookies — access token 15m, refresh token 7d; `authFetch` auto-refreshes on 401 with a queue to prevent race conditions
 - Session is restored on mount via `GET /api/auth/me` (reads the httpOnly cookie automatically)
 - All routes under `requireAuth` get `req.user.id` from the JWT — never trust user-supplied IDs for ownership
-- `AppLayout` handles horizontal swipe-to-navigate between the four tab pages (`/workouts`, `/`, `/history`, `/progress`) — touches on the canvas are excluded
+- `AppLayout` handles horizontal swipe-to-navigate between the five tab pages (`/workouts`, `/`, `/history`, `/progress`, `/coach`) — touches on the canvas are excluded
 - `ActiveWorkoutPage` is intentionally rendered outside `AppLayout` (no Navbar, full-screen)
 - `requireAuth` in `server/middleware/auth.js` is a **named export** — always import as `{ requireAuth }`
-- `useAuth` exposes `markOnboardingComplete` to update the user object after the onboarding flow finishes
+- `requirePro` in `server/middleware/requirePro.js` is a **named export** — checks `users.is_pro`; returns `403 { error: 'PRO_REQUIRED' }` for non-pro users
+- `useAuth` exposes `markOnboardingComplete` and `patchUser` to update the local user object without a full re-fetch
+- Profile data (gender, weight, height, DOB, avatar_color, weight_unit) is stored in the `users` table and fetched/updated via `/api/profile`
+- All DB values are stored in metric (kg, cm); `client/src/lib/units.js` handles conversion for display
+- Avatar images are static PNGs at `client/public/assets/avatar-male.png` and `avatar-female.png`; null/other gender defaults to male
+- `safeUser()` in `server/routes/auth.js` must include every field that components read on mount — if you add a new user field to the profile, add it here too
+- `date_of_birth` is always returned as `date_of_birth::text` (SQL cast) to prevent node-postgres timezone conversion from shifting the date

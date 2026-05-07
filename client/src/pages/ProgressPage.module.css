@@ -35,16 +35,9 @@
   to   { opacity: 1; transform: translateY(0);    }
 }
 
-.statStrip {
-  animation: fadeInUp 420ms ease backwards;
-}
-
-.chartCard {
-  animation: fadeInUp 420ms ease backwards;
-}
-
 /* ── Stat strip ─────────────────────────────────────────────── */
 .statStrip {
+  animation: fadeInUp 420ms ease backwards;
   display: flex;
   align-items: center;
   background: var(--color-surface);
@@ -209,6 +202,7 @@
 
 /* ── Chart card ─────────────────────────────────────────────── */
 .chartCard {
+  animation: fadeInUp 420ms ease backwards;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -720,6 +714,16 @@
 }
 
 /* ── Mobile ─────────────────────────────────────────────────── */
+@media (max-width: 705px) {
+  /* Toast: sit above the tab bar — must match tab bar breakpoint */
+  .toast {
+    bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + 12px);
+    max-width: calc(100vw - 48px);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 @media (max-width: 600px) {
   .page {
     padding: 96px var(--space-md) calc(var(--tab-bar-height) + var(--safe-bottom) + var(--space-lg));
@@ -743,11 +747,4 @@
 
   .targetEditRow { flex-wrap: wrap; }
   .targetSaveBtn { flex: 1; }
-
-  .toast {
-    bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + 12px);
-    max-width: calc(100vw - 48px);
-    white-space: normal;
-    text-align: center;
-  }
 }

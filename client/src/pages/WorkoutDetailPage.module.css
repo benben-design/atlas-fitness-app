@@ -218,9 +218,8 @@
   border-radius: var(--radius-sm);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: 14px;
-  padding: 0 4px;
   font-size: 13px;
+  padding: 0 4px;
   outline: none;
   transition: border-color var(--transition-fast);
   -moz-appearance: textfield;
@@ -475,7 +474,8 @@
   gap: 8px;
 }
 
-.skeletonLine {
+.skeletonLine,
+.skeletonLineShort {
   height: 11px;
   border-radius: 3px;
   background: var(--color-surface-2);
@@ -483,11 +483,7 @@
 }
 
 .skeletonLineShort {
-  height: 11px;
   width: 40%;
-  border-radius: 3px;
-  background: var(--color-surface-2);
-  animation: shimmer 1.4s ease infinite;
   animation-delay: 0.2s;
 }
 

@@ -98,30 +98,8 @@
   text-overflow: ellipsis;
 }
 
-/* ── Back button ────────────────────────────────────────────── */
-.backBtn {
-  background: none;
-  border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  cursor: pointer;
-  font-size: 20px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  transition: border-color var(--transition-fast), color var(--transition-fast);
-  padding-bottom: 1px;
-}
-
-.backBtn:hover {
-  border-color: var(--color-text-muted);
-  color: var(--color-text);
-}
-
-/* ── Close button ───────────────────────────────────────────── */
+/* ── Back / Close buttons ───────────────────────────────────── */
+.backBtn,
 .closeBtn {
   background: none;
   border: 1px solid var(--color-border);
@@ -130,17 +108,17 @@
   height: 44px;
   border-radius: 50%;
   cursor: pointer;
-  font-size: 12px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 
-.closeBtn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
+.backBtn { font-size: 20px; line-height: 1; padding-bottom: 1px; }
+.backBtn:hover { border-color: var(--color-text-muted); color: var(--color-text); }
+
+.closeBtn { font-size: 12px; }
+.closeBtn:hover { border-color: var(--color-accent); color: var(--color-accent); }
 
 /* ── Body ───────────────────────────────────────────────────── */
 .sheetBody {
