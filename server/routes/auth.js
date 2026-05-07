@@ -15,7 +15,10 @@ const IS_PROD     = process.env.NODE_ENV === 'production';
 const COOKIE_BASE = {
   httpOnly: true,
   secure:   IS_PROD,
-  sameSite: IS_PROD ? 'strict' : 'lax',
+  // 'none' is required in production because the frontend and backend are on
+  // different origins (e.g. separate Railway subdomains). 'none' only works
+  // over HTTPS, which is guaranteed by secure: IS_PROD above.
+  sameSite: IS_PROD ? 'none' : 'lax',
   path:     '/',
 };
 

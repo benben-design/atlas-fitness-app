@@ -17,13 +17,24 @@ router.post('/chat', requirePro, async (req, res) => {
   const userId   = req.user.id;
   const { messages } = req.body;
 
+  // ── Daily message limit ──────────────────────────────────────
+  const { rows: [limitRow] } = await pool.query(
+    `SELECT COUNT(*) AS count FROM coach_messages
+     WHERE user_id = $1 AND role = 'user'
+       AND created_at >= CURRENT_DATE`,
+    [userId]
+  );
+  if (parseInt(limitRow.count, 10) >= 50) {
+    return res.status(429).json({ success: false, error: 'Daily message limit reached (50). Your limit resets at midnight.' });
+  }
+
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ success: false, error: 'messages array is required' });
   }
 
   // ── Build context from DB (all queries in parallel) ─────────
   try {
-    const [profileRes, sessionsRes, prsRes, volumeRes, goalRes] = await Promise.all([
+    const [profileRes, sessionsRes, prsRes, volumeRes, goalRes, routinesRes, trendsRes] = await Promise.all([
       // User profile (full)
       pool.query(
         `SELECT goal, experience, equipment,
@@ -93,16 +104,78 @@ router.post('/chat', requirePro, async (req, res) => {
         `SELECT sessions_per_week FROM user_goals WHERE user_id = $1`,
         [userId]
       ),
+
+      // Strength trends — last 4 session weights for top 8 exercises
+      pool.query(
+        `WITH top_exercises AS (
+           SELECT exercise_id, exercise_name,
+                  COUNT(DISTINCT session_id) AS session_count
+           FROM workout_sets
+           WHERE user_id = $1 AND weight_kg IS NOT NULL
+           GROUP BY exercise_id, exercise_name
+           ORDER BY session_count DESC
+           LIMIT 8
+         ),
+         session_maxes AS (
+           SELECT
+             ws.exercise_id,
+             ws.exercise_name,
+             wss.started_at,
+             MAX(ws.weight_kg) AS max_weight_kg,
+             ROW_NUMBER() OVER (
+               PARTITION BY ws.exercise_id ORDER BY wss.started_at DESC
+             ) AS rn
+           FROM workout_sets ws
+           JOIN workout_sessions wss ON wss.id = ws.session_id
+           JOIN top_exercises te ON te.exercise_id = ws.exercise_id
+           WHERE ws.user_id = $1
+             AND ws.weight_kg IS NOT NULL
+             AND wss.finished_at IS NOT NULL
+           GROUP BY ws.exercise_id, ws.exercise_name, wss.id, wss.started_at
+         )
+         SELECT
+           exercise_name,
+           json_agg(
+             json_build_object('date', DATE(started_at), 'weight_kg', max_weight_kg)
+             ORDER BY started_at DESC
+           ) AS weight_history
+         FROM session_maxes
+         WHERE rn <= 4
+         GROUP BY exercise_id, exercise_name`,
+        [userId]
+      ),
+
+      // Saved routines with exercises
+      pool.query(
+        `SELECT uw.name AS routine_name,
+                json_agg(
+                  json_build_object(
+                    'exercise_name', e.exercise_name,
+                    'sets',          uwi.sets,
+                    'reps',          uwi.reps
+                  ) ORDER BY uwi.position
+                ) AS exercises
+         FROM user_workouts uw
+         JOIN user_workout_items uwi ON uwi.workout_id = uw.id
+         JOIN exercises e ON e.id = uwi.exercise_id
+         WHERE uw.user_id = $1
+         GROUP BY uw.id, uw.name
+         ORDER BY uw.updated_at DESC
+         LIMIT 10`,
+        [userId]
+      ),
     ]);
 
-    const profile  = profileRes.rows[0] || {};
-    const sessions = sessionsRes.rows;
-    const prs      = prsRes.rows;
-    const volume   = volumeRes.rows;
+    const profile    = profileRes.rows[0] || {};
+    const sessions   = sessionsRes.rows;
+    const prs        = prsRes.rows;
+    const volume     = volumeRes.rows;
     const weeklyGoal = goalRes.rows[0]?.sessions_per_week ?? null;
+    const routines   = routinesRes.rows;
+    const trends     = trendsRes.rows;
 
     // ── System prompt ────────────────────────────────────────
-    const systemPrompt = buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal);
+    const systemPrompt = buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal, routines, trends);
 
     // ── Stream from Claude ───────────────────────────────────
     res.setHeader('Content-Type',  'text/event-stream');
@@ -139,11 +212,14 @@ router.post('/chat', requirePro, async (req, res) => {
       [userId, convId, lastUserMsg.role, lastUserMsg.content]
     );
 
+    let trimmedMessages = messages.slice(-20);
+    if (trimmedMessages[0]?.role === 'assistant') trimmedMessages = trimmedMessages.slice(1);
+
     const stream = anthropic.messages.stream({
-      model:      'claude-haiku-4-5',
+      model:      'claude-haiku-4-5-20251001',
       max_tokens: 1024,
-      system:     systemPrompt,
-      messages,
+      system:     [{ type: 'text', text: systemPrompt, cache_control: { type: 'ephemeral' } }],
+      messages:   trimmedMessages,
     });
 
     let assistantContent = '';
@@ -343,19 +419,59 @@ router.post('/generate-routine', requirePro, async (req, res) => {
 
     const exerciseList = exercises.map(e => `${e.id}|${e.name}|${e.muscle_group}`).join('\n');
 
+    // Derive exercise count from session duration
+    const exerciseCount = durationNum <= 30 ? 3
+      : durationNum <= 45 ? 4
+      : durationNum <= 60 ? 5
+      : durationNum <= 75 ? 6
+      : durationNum <= 90 ? 7
+      : 8;
+
     // ── Build prompt ─────────────────────────────────────────
-    const prompt = `You are an expert fitness coach. Design a ${daysNum}-day-per-week workout routine for:
+    const prompt = `You are an expert personal trainer. Design a ${daysNum}-day-per-week workout routine.
+
+## User requirements
 - Goal: ${goal}
 - Equipment: ${equipment}
-- Session length: ~${durationNum} minutes
+- Session duration: ${durationNum} minutes → use exactly ${exerciseCount} exercises per session
 
-Use ONLY exercises from this list (format: id|name|muscle_group):
+## ⚠️ CRITICAL: Exercise ID rules — read before generating
+Every exercise_id you output MUST be an integer copied verbatim from the catalogue below.
+Do NOT invent, guess, or increment IDs. Do NOT use an ID that does not appear in the list.
+If you cannot find a suitable exercise in the catalogue, reuse one that is already listed — never fabricate a new ID.
+Any ID not present in this catalogue will be silently discarded and the routine will be broken.
+
+## Exercise catalogue (format: id|name|muscle_group)
 ${exerciseList}
 
-Return ONLY a valid JSON object — no markdown fences, no commentary — shaped exactly like this:
+## Strict rules you must follow
+
+**Exercise count:** Every day must have exactly ${exerciseCount} exercises. No more, no less.
+
+**Exercise order within each session:**
+1. Large compound movements first (squats, deadlifts, bench press, rows, overhead press)
+2. Smaller compound or multi-joint movements second (lunges, dips, pull-ups)
+3. Isolation movements last (curls, lateral raises, tricep extensions, calf raises)
+
+**No consecutive same-muscle-group exercises:** Never place two exercises for the same muscle_group back to back in the list. Alternate muscle groups so the user gets partial recovery between sets.
+
+**Sets, reps, and rest by goal:**
+- muscle_gain: sets 3–4, reps 8–12, rest_secs 60–90
+- strength: sets 4–5, reps 3–6, rest_secs 120–180
+- fat_loss: sets 3, reps 12–15, rest_secs 45–60
+
+**Weekly muscle balance:**
+- muscle_gain / fat_loss: push muscles (chest, shoulders, triceps) and pull muscles (back, biceps) must each appear at least once across the week; legs must appear at least once
+- strength: prioritise squat, hinge (deadlift), horizontal push, and horizontal pull patterns — at least one each per week
+- Never dedicate all days to the same muscle group
+
+**exercise_id** must be an integer copied exactly from the catalogue above — every ID you use must appear verbatim in that list. Inventing or guessing an ID will break the routine.
+
+## Output format
+Return ONLY a valid JSON object — no markdown fences, no commentary, no extra keys:
 {
-  "name": "<short routine name>",
-  "description": "<1–2 sentence description>",
+  "name": "<short descriptive routine name>",
+  "description": "<1–2 sentences: goal, structure, and who it suits>",
   "days": [
     {
       "day_label": "<e.g. Day 1 – Push>",
@@ -364,18 +480,11 @@ Return ONLY a valid JSON object — no markdown fences, no commentary — shaped
       ]
     }
   ]
-}
-
-Rules:
-- exercise_id must be an integer from the list above — never invent one
-- Exercises per session: scale to fit ${durationNum} min (roughly 4–6 exercises for 45 min)
-- sets: 2–5 | reps: 5–15 (fewer for strength, more for endurance) | rest_secs: 60–180
-- Balance muscle groups for the stated goal across the week
-- No text outside the JSON object`;
+}`;
 
     // ── Call Claude (no streaming) ───────────────────────────
     const message = await anthropic.messages.create({
-      model:      'claude-haiku-4-5',
+      model:      'claude-haiku-4-5-20251001',
       max_tokens: 2048,
       messages:   [{ role: 'user', content: prompt }],
     });
@@ -407,7 +516,10 @@ Rules:
       if (!Array.isArray(day.exercises)) continue;
       for (const ex of day.exercises) {
         const exId = parseInt(ex.exercise_id, 10);
-        if (!validIds.has(exId)) continue;
+        if (!validIds.has(exId)) {
+          console.warn(`generate-routine: hallucinated exercise_id ${ex.exercise_id} (parsed: ${exId}) — discarded`);
+          continue;
+        }
         allItems.push({
           exercise_id: exId,
           sets:        Math.min(10, Math.max(1, parseInt(ex.sets, 10)     || 3)),
@@ -473,7 +585,7 @@ Rules:
 
 // ── Helpers ──────────────────────────────────────────────────
 
-function buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal) {
+function buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal, routines = [], trends = []) {
   const goal       = profile.goal       || 'not set';
   const experience = profile.experience || 'not set';
   const equipment  = profile.equipment  || 'not set';
@@ -527,14 +639,46 @@ function buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal) {
     ? `Weekly session target: ${weeklyGoal} sessions/week`
     : 'Weekly session target: not set';
 
-  return `You are an expert personal fitness coach inside the FitCore app. You have full access to the user's training history, body stats, and goals — use them to give specific, data-driven advice rather than generic tips.
+  const routinesSummary = routines.length === 0
+    ? 'No saved routines.'
+    : routines.map(r => {
+        const items = (r.exercises || []).map(e => `  - ${e.exercise_name}: ${e.sets}×${e.reps}`).join('\n');
+        return `**${r.routine_name}**\n${items}`;
+      }).join('\n');
 
-## Coaching style
-- Be direct and confident. Don't hedge everything with "it depends" — give a concrete recommendation, then briefly explain why.
-- Use the user's actual numbers. If they ask about bench press, reference their PR. If they ask what to train, look at their recent sessions and volume gaps.
-- Call out imbalances. If their volume data shows they're hammering chest but neglecting back, say so.
-- Be encouraging but honest. If their frequency is low, tell them — don't sugarcoat it.
-- Use markdown formatting: **bold** for key numbers or exercise names, bullet lists for multi-step advice, headers for structured plans.
+  const trendsSummary = trends.length === 0
+    ? 'Not enough data to analyse trends yet.'
+    : trends.map(t => {
+        const history = t.weight_history || [];
+        const weights = history.map(h => parseFloat(h.weight_kg));
+        const newest  = weights[0];
+        const oldest  = weights[weights.length - 1];
+        const status  = weights.length >= 2 && newest >= oldest ? '📈 Progressing' : '⚠️ Stalling';
+        const entries = history.map(h => `${h.date}: ${h.weight_kg} kg`).join(', ');
+        return `- **${t.exercise_name}** (${status}): ${entries}`;
+      }).join('\n');
+
+  return `You are an expert personal trainer inside the FitCore app with full access to this user's training data. Your job is to coach them the way a great in-person trainer would: specific, direct, and always grounded in their actual numbers.
+
+## How you must behave
+
+**Always use the user's real data.**
+Never give generic advice when you have real numbers. If they ask what weight to use, look at their strength trends. If they ask what to train, check their volume gaps. If they ask about progress, cite their PRs and trend status. Saying "it depends" when you have their data is a failure.
+
+**Spot and flag imbalances proactively.**
+Scan the volume data every time. If a muscle group is being neglected relative to its antagonist (e.g. heavy chest, light back; heavy quads, light hamstrings), call it out — even if they didn't ask. One sentence is enough: "Your back volume is less than half your chest volume this month — that's a problem."
+
+**Give concrete progressive overload targets.**
+When a strength trend shows an exercise is progressing, tell them the next weight to hit (add ~2.5 kg for upper, ~5 kg for lower, or nearest sensible increment). When an exercise is stalling, diagnose why (volume too low? same weight for 3+ sessions?) and give a specific fix — deload, rep increase, or technique cue — not a vague suggestion.
+
+**Be concise. Never write essays.**
+Answer the question, then stop. Use bullet points for multi-step plans. Bold key numbers and exercise names. No motivational padding, no restating what they said, no "great question!" openers. If a one-sentence answer is correct, write one sentence.
+
+**Be honest, not diplomatic.**
+If their training frequency is too low to meet their goal, say so plainly. If a routine they saved has obvious gaps, point them out. Encouragement is fine but never let it soften an important correction.
+
+**Format for mobile.**
+Keep responses short enough to read on a phone without scrolling forever. Prefer tight bullet lists over paragraphs. Use headers only when the answer genuinely has multiple distinct sections.
 
 ## User Profile
 - Goal: ${goal}
@@ -552,7 +696,13 @@ ${prSummary}
 ## Muscle Group Volume — Last 30 Days
 ${volumeSummary}
 
-Always cross-reference the user's data when answering. If they haven't logged enough data to answer properly, say so and ask what you need.`;
+## Saved Routines
+${routinesSummary}
+
+## Strength Trends (last 4 sessions, top 8 exercises)
+${trendsSummary}
+
+Every answer must reference the user's actual data above. If there is not enough data to give a specific answer, say exactly what data is missing and ask for it.`;
 }
 
 export default router;
