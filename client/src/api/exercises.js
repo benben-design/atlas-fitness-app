@@ -4,7 +4,7 @@
 // All components import from here — keeps API calls in one place.
 // ─────────────────────────────────────────────────────────────
 
-const BASE_URL = '/api'; // Vite proxies /api → http://localhost:3001
+const BASE_URL = import.meta.env.DEV ? '/api' : `${import.meta.env.VITE_API_URL}/api`;
 
 /**
  * Fetch exercises for a specific muscle group.
