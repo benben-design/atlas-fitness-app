@@ -10,26 +10,32 @@ dotenv.config();
 
 const { Pool } = pg;
 
-const pool = new Pool({
-  host:     process.env.DB_HOST     || 'localhost',
-  port:     parseInt(process.env.DB_PORT || '5432', 10),
-  database: process.env.DB_NAME     || 'fitness_app',
-  user:     process.env.DB_USER     || 'postgres',
-  password: process.env.DB_PASSWORD || '',
-
-  // ── Pool sizing ──────────────────────────────────────────
-  // 50 connections handles ~10k users comfortably.
-  // Raise DB_POOL_MAX if you add more server processes.
-  max: parseInt(process.env.DB_POOL_MAX || '50', 10),
-  min: parseInt(process.env.DB_POOL_MIN || '2',  10),
-
-  // ── Timeouts ─────────────────────────────────────────────
-  idleTimeoutMillis:       parseInt(process.env.DB_IDLE_TIMEOUT || '30000', 10),
-  connectionTimeoutMillis: parseInt(process.env.DB_CONN_TIMEOUT || '5000',  10),
-
-  // Kill any query that runs longer than 30 s (protects against runaway queries)
-  statement_timeout: parseInt(process.env.DB_STMT_TIMEOUT || '30000', 10),
-});
+// In serverless (Vercel + Neon) use a single DATABASE_URL connection string.
+// Locally fall back to individual DB_* vars.
+const pool = new Pool(
+  process.env.DATABASE_URL
+    ? {
+        connectionString: process.env.DATABASE_URL,
+        ssl: { rejectUnauthorized: false },
+        max: parseInt(process.env.DB_POOL_MAX || '5', 10),
+        min: 0,
+        idleTimeoutMillis:       10_000,
+        connectionTimeoutMillis:  5_000,
+        statement_timeout:       30_000,
+      }
+    : {
+        host:     process.env.DB_HOST     || 'localhost',
+        port:     parseInt(process.env.DB_PORT || '5432', 10),
+        database: process.env.DB_NAME     || 'fitness_app',
+        user:     process.env.DB_USER     || 'postgres',
+        password: process.env.DB_PASSWORD || '',
+        max: parseInt(process.env.DB_POOL_MAX || '50', 10),
+        min: parseInt(process.env.DB_POOL_MIN || '2',  10),
+        idleTimeoutMillis:       parseInt(process.env.DB_IDLE_TIMEOUT || '30000', 10),
+        connectionTimeoutMillis: parseInt(process.env.DB_CONN_TIMEOUT || '5000',  10),
+        statement_timeout:       parseInt(process.env.DB_STMT_TIMEOUT || '30000', 10),
+      }
+);
 
 // Surface idle-client errors so they don't crash the process silently
 pool.on('error', (err) => {

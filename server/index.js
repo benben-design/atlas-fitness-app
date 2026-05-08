@@ -28,6 +28,10 @@ const PORT = process.env.PORT || 3001;
 const IS_PROD        = process.env.NODE_ENV === 'production';
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',');
 
+// ── Trust Vercel / reverse-proxy headers ─────────────────────
+// Required so req.ip is the real client IP (rate-limiter, logging)
+app.set('trust proxy', 1);
+
 // ── Security headers (XSS, clickjacking, MIME sniffing…) ────
 app.use(helmet());
 
@@ -125,27 +129,28 @@ app.use((err, _req, res, _next) => {
   });
 });
 
-// ── Graceful shutdown ────────────────────────────────────────
-// Drain in-flight requests, then close the DB pool cleanly.
-function shutdown(signal) {
-  console.log(`${signal} — shutting down gracefully`);
-  server.close(async () => {
-    console.log('HTTP server closed');
-    await pool.end().catch(console.error);
-    console.log('PostgreSQL pool closed');
-    process.exit(0);
+// ── Local server (skipped in Vercel serverless) ─────────────
+if (!process.env.VERCEL) {
+  function shutdown(signal) {
+    console.log(`${signal} — shutting down gracefully`);
+    server.close(async () => {
+      console.log('HTTP server closed');
+      await pool.end().catch(console.error);
+      console.log('PostgreSQL pool closed');
+      process.exit(0);
+    });
+    setTimeout(() => {
+      console.error('Forced shutdown after timeout');
+      process.exit(1);
+    }, 10_000);
+  }
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT',  () => shutdown('SIGINT'));
+
+  const server = app.listen(PORT, () => {
+    console.log(`🚀  Server running at http://localhost:${PORT}`);
   });
-  // Force-exit if shutdown hangs past 10 s
-  setTimeout(() => {
-    console.error('Forced shutdown after timeout');
-    process.exit(1);
-  }, 10_000);
 }
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT',  () => shutdown('SIGINT'));
-
-// ── Start ────────────────────────────────────────────────────
-const server = app.listen(PORT, () => {
-  console.log(`🚀  Server running at http://localhost:${PORT}`);
-});
+export default app;
