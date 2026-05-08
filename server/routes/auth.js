@@ -51,8 +51,9 @@ function setAuthCookies(res, user) {
 }
 
 function clearAuthCookies(res) {
-  res.clearCookie('access_token',  { path: '/' });
-  res.clearCookie('refresh_token', { path: '/' });
+  const opts = { ...COOKIE_BASE, maxAge: 0 };
+  res.clearCookie('access_token',  opts);
+  res.clearCookie('refresh_token', opts);
 }
 
 function safeUser(row) {
