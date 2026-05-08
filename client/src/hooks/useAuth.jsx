@@ -62,29 +62,37 @@ export function AuthProvider({ children }) {
   // ─────────────────────────────────────────────────────────────────────────
 
   const signIn = async (email, password) => {
-    const res  = await fetch(`${API}/api/auth/login`, {
-      method:      'POST',
-      headers:     { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body:        JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) return { error: { message: data.error ?? 'Sign-in failed.' } };
-    setUser(data.user);
-    return { error: null };
+    try {
+      const res  = await fetch(`${API}/api/auth/login`, {
+        method:      'POST',
+        headers:     { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body:        JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { error: { message: data.error ?? 'Sign-in failed.' } };
+      setUser(data.user);
+      return { error: null };
+    } catch {
+      return { error: { message: 'Network error. Please check your connection and try again.' } };
+    }
   };
 
   const signUp = async (email, password, username) => {
-    const res  = await fetch(`${API}/api/auth/register`, {
-      method:      'POST',
-      headers:     { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body:        JSON.stringify({ email, password, username }),
-    });
-    const data = await res.json();
-    if (!res.ok) return { error: { message: data.error ?? 'Sign-up failed.' } };
-    setUser(data.user);
-    return { error: null };
+    try {
+      const res  = await fetch(`${API}/api/auth/register`, {
+        method:      'POST',
+        headers:     { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body:        JSON.stringify({ email, password, username }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { error: { message: data.error ?? 'Sign-up failed.' } };
+      setUser(data.user);
+      return { error: null };
+    } catch {
+      return { error: { message: 'Network error. Please check your connection and try again.' } };
+    }
   };
 
   const signOut = async () => {
