@@ -338,17 +338,7 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
         </div>
       )}
 
-      {/* ── Save Changes / Done footer ───────────────────── */}
-      {!supersetMode && (
-        <div className={styles.doneFooter}>
-          <button
-            className={`${styles.doneFooterBtn} ${hasChanges ? styles.doneFooterBtnActive : ''}`}
-            onClick={onClose}
-          >
-            {hasChanges ? 'Save Changes' : 'Done'}
-          </button>
-        </div>
-      )}
+
     </div>
   );
 }
