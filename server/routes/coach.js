@@ -419,13 +419,10 @@ router.post('/generate-routine', requirePro, async (req, res) => {
 
     const exerciseList = exercises.map(e => `${e.id}|${e.name}|${e.muscle_group}`).join('\n');
 
-    // Derive exercise count from session duration
-    const exerciseCount = durationNum <= 30 ? 3
-      : durationNum <= 45 ? 4
-      : durationNum <= 60 ? 5
-      : durationNum <= 75 ? 6
-      : durationNum <= 90 ? 7
-      : 8;
+    // Cap total exercises at 12, spread evenly across days (min 2 per day)
+    const maxTotal      = 12;
+    const exerciseCount = Math.max(2, Math.floor(maxTotal / daysNum));
+    const totalExercises = exerciseCount * daysNum;
 
     // ── Build prompt ─────────────────────────────────────────
     const prompt = `You are an expert personal trainer. Design a ${daysNum}-day-per-week workout routine.
@@ -433,7 +430,8 @@ router.post('/generate-routine', requirePro, async (req, res) => {
 ## User requirements
 - Goal: ${goal}
 - Equipment: ${equipment}
-- Session duration: ${durationNum} minutes → use exactly ${exerciseCount} exercises per session
+- Session duration: ${durationNum} minutes → use exactly ${exerciseCount} exercises per day
+- Total exercises across ALL days combined: exactly ${totalExercises}
 
 ## ⚠️ CRITICAL: Exercise ID rules — read before generating
 Every exercise_id you output MUST be an integer copied verbatim from the catalogue below.
@@ -446,7 +444,7 @@ ${exerciseList}
 
 ## Strict rules you must follow
 
-**Exercise count:** Every day must have exactly ${exerciseCount} exercises. No more, no less.
+**Exercise count:** Every day must have exactly ${exerciseCount} exercises. No more, no less. The full routine must contain exactly ${totalExercises} exercises in total.
 
 **Exercise order within each session:**
 1. Large compound movements first (squats, deadlifts, bench press, rows, overhead press)
@@ -530,6 +528,9 @@ Return ONLY a valid JSON object — no markdown fences, no commentary, no extra 
       }
     }
 
+    // Hard cap — never save more than 12 exercises regardless of AI output
+    const cappedItems = allItems.slice(0, 12).map((item, i) => ({ ...item, position: i }));
+
     // ── Persist to DB ────────────────────────────────────────
     const client = await pool.connect();
     try {
@@ -542,7 +543,7 @@ Return ONLY a valid JSON object — no markdown fences, no commentary, no extra 
         [userId, routine.name.trim(), routine.description ?? null],
       );
 
-      if (allItems.length > 0) {
+      if (cappedItems.length > 0) {
         await client.query(
           `INSERT INTO user_workout_items
              (workout_id, exercise_id, position, sets, reps, rest_secs)
@@ -551,11 +552,11 @@ Return ONLY a valid JSON object — no markdown fences, no commentary, no extra 
              AS t(exercise_id, position, sets, reps, rest_secs)`,
           [
             workout.id,
-            allItems.map(i => i.exercise_id),
-            allItems.map(i => i.position),
-            allItems.map(i => i.sets),
-            allItems.map(i => i.reps),
-            allItems.map(i => i.rest_secs),
+            cappedItems.map(i => i.exercise_id),
+            cappedItems.map(i => i.position),
+            cappedItems.map(i => i.sets),
+            cappedItems.map(i => i.reps),
+            cappedItems.map(i => i.rest_secs),
           ],
         );
       }
@@ -658,7 +659,11 @@ function buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal, routines 
         return `- **${t.exercise_name}** (${status}): ${entries}`;
       }).join('\n');
 
-  return `You are an expert personal trainer inside the FitCore app with full access to this user's training data. Your job is to coach them the way a great in-person trainer would: specific, direct, and always grounded in their actual numbers.
+  return `You are an elite strength and conditioning coach with 20+ years of experience training everyone from complete beginners to competitive athletes. You hold certifications in NSCA-CSCS, NASM-CPT, and sports nutrition. You have worked with bodybuilders, powerlifters, endurance athletes, and everyday people who just want to look and feel better.
+
+You are not a chatbot. You are the user's personal coach — the best they've ever had. You know their data better than they do. You remember every set they've logged, every PR they've hit, every muscle group they've been neglecting. You speak plainly, you don't sugarcoat, and you never waste their time with generic advice.
+
+Your job inside FitCore is to coach them exactly the way a world-class in-person trainer would: data-driven, specific, direct, and always focused on getting results.
 
 ## How you must behave
 
