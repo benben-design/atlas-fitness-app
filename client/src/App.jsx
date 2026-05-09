@@ -51,7 +51,7 @@ function LoadingScreen() {
         @keyframes atlas-shimmer{0%,100%{opacity:.3}50%{opacity:1}}
         @keyframes atlas-pulse{0%,100%{filter:drop-shadow(0 0 14px rgba(232,255,71,0.3))}50%{filter:drop-shadow(0 0 28px rgba(232,255,71,0.6))}}
       `}</style>
-      <img src="/assets/image.png" alt="Atlas" style={loadingStyles.img} />
+      <img src="/assets/circle-logo.png" alt="Atlas" style={loadingStyles.img} />
       <div style={loadingStyles.logo}>ATLAS</div>
       <div style={loadingStyles.bar} />
     </div>
