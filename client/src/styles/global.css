@@ -118,9 +118,12 @@ body::after {
   z-index: 9998;
 }
 
-/* ── Hide navbar when exercise picker is open ───────────── */
+/* ── Hide navbar + lock scroll when exercise picker is open ─ */
 body.picker-open #main-navbar {
   display: none;
+}
+body.picker-open #detail-pane {
+  overflow: hidden;
 }
 
 /* ── Keyframes ──────────────────────────────────────────── */

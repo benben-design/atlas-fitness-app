@@ -198,7 +198,7 @@ function AppLayout() {
           </div>
         ))}
 
-        <div className={`${styles.detailPane} ${isDetail ? styles.detailPaneOpen : ''}`}>
+        <div id="detail-pane" className={`${styles.detailPane} ${isDetail ? styles.detailPaneOpen : ''}`}>
           {detailMounted && (
             <Routes>
               <Route path="/workouts/:id" element={<WorkoutDetailPage />} />
