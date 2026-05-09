@@ -105,9 +105,8 @@ export default function AuthPage({ initialMode = 'signin' }) {
         {/* Logo */}
         <div className={styles.logoWrap}>
           <img src="/assets/circle-logo.png" alt="Atlas" className={styles.logoImg} />
-          <div className={styles.logoName}>ATLAS</div>
+          <div className={styles.tagline}>Train smarter. See the difference.</div>
         </div>
-        <div className={styles.tagline}>Train smarter. See the difference.</div>
 
         {/* Form */}
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
