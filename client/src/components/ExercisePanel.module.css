@@ -100,6 +100,14 @@
   background: rgba(232, 255, 71, 0.06);
 }
 
+.closeBtn:active,
+.addToWorkoutBtn:active,
+.infoBtn:active {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.18);
+}
+
 .closeBtn { width: 34px; height: 34px; font-size: 0.8rem; margin-top: 4px; }
 
 /* ── Scrollable content ─────────────────────────────────── */
@@ -234,11 +242,17 @@
 /* ── Subgroup tab bar ───────────────────────────────────── */
 .subgroupBar {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
   padding: var(--space-md) var(--space-lg);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+
+.subgroupBar::-webkit-scrollbar {
+  display: none;
 }
 
 .subgroupBtn {
@@ -252,6 +266,7 @@
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
+  flex-shrink: 0;
   transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
   white-space: nowrap;
 }
@@ -261,10 +276,16 @@
   color: var(--color-accent);
 }
 
-.subgroupBtn.subgroupActive {
-  background: var(--color-accent);
+.subgroupBtn:active {
   border-color: var(--color-accent);
-  color: #000;
+  color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.18);
+}
+
+.subgroupBtn.subgroupActive {
+  background: transparent;
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }
 
 /* Difficulty badge */

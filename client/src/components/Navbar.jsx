@@ -100,7 +100,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header className={styles.navbar}>
+      <header id="main-navbar" className={styles.navbar}>
 
         {/* Logo */}
         <button

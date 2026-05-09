@@ -32,12 +32,19 @@
   font-size: 0.8rem;
   display: grid;
   place-items: center;
-  transition: border-color var(--transition-fast), color var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
 }
 
 .closeBtn:hover {
   border-color: var(--color-accent);
   color: var(--color-accent);
+}
+
+.closeBtn:active {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.12);
 }
 
 /* ── Done button ─────────────────────────────────────────────── */
@@ -52,12 +59,19 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
 }
 
 .doneBtn:hover {
   border-color: var(--color-accent);
   color: var(--color-accent);
+}
+
+.doneBtn:active {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.12);
 }
 
 .doneBtnActive {
@@ -239,6 +253,7 @@
   transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
 }
 .addBtn:hover:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent); background: rgba(232, 255, 71, 0.06); }
+.addBtn:active:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent); background: rgba(232, 255, 71, 0.18); }
 .addBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .addedBtn {
@@ -259,6 +274,7 @@
   transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 .removeBtn:hover:not(:disabled) { border-color: var(--color-danger); background: rgba(255, 71, 71, 0.18); }
+.removeBtn:active:not(:disabled) { border-color: var(--color-danger); color: var(--color-danger); background: rgba(255, 71, 71, 0.28); }
 .removeBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ── States ─────────────────────────────────────────────────── */
@@ -316,9 +332,47 @@
   background: rgba(255, 71, 71, 0.12);
 }
 
-/* ── List extra padding when footer is shown ────────────────── */
+/* ── List extra padding when superset footer is shown ───────── */
 .listWithFooter {
   padding-bottom: 90px;
+}
+
+/* ── Done / Save Changes sticky footer ──────────────────────── */
+.doneFooter {
+  flex-shrink: 0;
+  padding: 12px var(--space-lg) calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.doneFooterBtn {
+  display: block;
+  width: 100%;
+  height: 48px;
+  border-radius: 100px;
+  border: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+}
+
+.doneFooterBtn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.doneFooterBtnActive {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #000;
+}
+
+.doneFooterBtnActive:hover {
+  filter: brightness(1.06);
 }
 
 /* ── Row states for superset mode ───────────────────────────── */
@@ -406,6 +460,7 @@
   transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 .dotsBtn:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.dotsBtn:active { border-color: var(--color-accent); color: var(--color-accent); background: rgba(232, 255, 71, 0.18); }
 
 /* ── Exercise detail sheet ──────────────────────────────────── */
 .detailBackdrop {

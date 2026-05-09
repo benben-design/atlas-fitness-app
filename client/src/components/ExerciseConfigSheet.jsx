@@ -146,7 +146,6 @@ export default function ExerciseConfigSheet({ exercise, onConfirm, onClose, conf
             </div>
 
           </div>
-
           <button
             className={styles.confirmBtn}
             onClick={handleConfirm}

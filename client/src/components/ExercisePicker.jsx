@@ -71,6 +71,11 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
   }
 
   useEffect(() => {
+    document.body.classList.add('picker-open');
+    return () => document.body.classList.remove('picker-open');
+  }, []);
+
+  useEffect(() => {
     authFetch('/api/exercises')
       .then(r => r.json())
       .then(json => { if (json.success) setAllExercises(json.data); else setLoadError(true); })
@@ -329,6 +334,18 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
             onClick={handleAddAsSuperset}
           >
             {ssAdding ? 'Adding…' : 'Add as Superset'}
+          </button>
+        </div>
+      )}
+
+      {/* ── Save Changes / Done footer ───────────────────── */}
+      {!supersetMode && (
+        <div className={styles.doneFooter}>
+          <button
+            className={`${styles.doneFooterBtn} ${hasChanges ? styles.doneFooterBtnActive : ''}`}
+            onClick={onClose}
+          >
+            {hasChanges ? 'Save Changes' : 'Done'}
           </button>
         </div>
       )}
