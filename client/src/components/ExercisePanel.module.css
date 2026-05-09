@@ -79,7 +79,8 @@
 
 /* Circular close button */
 .closeBtn,
-.addToWorkoutBtn {
+.addToWorkoutBtn,
+.infoBtn {
   border-radius: 50%;
   border: 1px solid var(--color-border);
   background: none;
@@ -92,7 +93,8 @@
 }
 
 .closeBtn:hover,
-.addToWorkoutBtn:hover {
+.addToWorkoutBtn:hover,
+.infoBtn:hover {
   border-color: var(--color-accent);
   color: var(--color-accent);
   background: rgba(232, 255, 71, 0.06);
@@ -191,6 +193,9 @@
   gap: 6px;
   flex-shrink: 0;
 }
+
+/* ── Info "ⓘ" button ─────────────────────────────────────── */
+.infoBtn { width: 26px; height: 26px; font-size: 16px; line-height: 1; padding-top: 2px; }
 
 /* ── Add to workout "+" button ───────────────────────────── */
 .addToWorkoutBtn { width: 30px; height: 30px; font-size: 16px; line-height: 1; }
@@ -343,10 +348,16 @@
     font-size: 1.35rem;
   }
 
-  /* Bigger "+" button for touch */
+  /* Bigger "+" and "ⓘ" buttons for touch */
   .addToWorkoutBtn {
     width: 34px;
     height: 34px;
+    font-size: 20px;
+  }
+
+  .infoBtn {
+    width: 30px;
+    height: 30px;
     font-size: 18px;
   }
 

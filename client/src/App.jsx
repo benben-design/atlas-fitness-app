@@ -155,6 +155,7 @@ function AppLayout() {
 
   function handleTouchStart(e) {
     if (e.target.closest('canvas')) return;
+    if (e.target.closest('[data-no-swipe]')) return;
     touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   }
 

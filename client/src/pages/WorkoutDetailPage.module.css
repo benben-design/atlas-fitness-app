@@ -26,7 +26,9 @@
   transition: color var(--transition-fast);
 }
 
-.backBtn:hover { color: var(--color-accent); }
+.backBtn:hover {
+  color: var(--color-accent);
+}
 
 /* ── Header ─────────────────────────────────────────────────── */
 .header {
@@ -62,7 +64,9 @@
   transition: opacity var(--transition-fast);
 }
 
-.workoutTitle:hover .editHint { opacity: 1; }
+.workoutTitle:hover .editHint {
+  opacity: 1;
+}
 
 .renameInput {
   font-family: var(--font-display);
@@ -109,7 +113,9 @@
   transition: border-left-color var(--transition-fast);
 }
 
-.itemRow:active { cursor: grabbing; }
+.itemRow:active {
+  cursor: grabbing;
+}
 
 .itemRowOpen {
   border-left-color: var(--color-accent);
@@ -160,6 +166,34 @@
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
 }
 
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+  margin-right: -10px;
+}
+
+.infoBtn {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--color-text-muted);
+  font-size: 22px;
+  width: 18px;
+  height: 44px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.infoBtn:hover {
+  border-color: rgba(232, 255, 71, 0.3);
+  color: var(--color-accent);
+}
+
 .deleteBtn {
   background: none;
   border: 1px solid transparent;
@@ -196,7 +230,9 @@
 }
 
 @media (max-width: 480px) {
-  .editorGrid { grid-template-columns: repeat(2, 1fr); }
+  .editorGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .editorLabel {
@@ -228,11 +264,17 @@
 }
 
 .editorInput::-webkit-inner-spin-button,
-.editorInput::-webkit-outer-spin-button { -webkit-appearance: none; }
+.editorInput::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
 
-.editorInput:focus { border-color: var(--color-accent); }
+.editorInput:focus {
+  border-color: var(--color-accent);
+}
 
-.editorInputFull { width: 100%; }
+.editorInputFull {
+  width: 100%;
+}
 
 /* ── Reps / RIR inline toggle ───────────────────────────────── */
 .repModeRow {
@@ -288,8 +330,14 @@
   transition: filter var(--transition-fast), background var(--transition-fast);
 }
 
-.saveBtn:hover:not(:disabled) { filter: brightness(1.08); }
-.saveBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+.saveBtn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.saveBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .saveBtnDone {
   background: var(--color-success);
@@ -358,7 +406,9 @@
 }
 
 .supersetRestInput::-webkit-inner-spin-button,
-.supersetRestInput::-webkit-outer-spin-button { -webkit-appearance: none; }
+.supersetRestInput::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
 
 .supersetDissolveBtn {
   font-size: 10px;
@@ -389,7 +439,9 @@
   border-bottom: 1px solid rgba(255, 159, 67, 0.1);
 }
 
-.itemRowInSuperset:last-child { border-bottom: none; }
+.itemRowInSuperset:last-child {
+  border-bottom: none;
+}
 
 /* Start Workout button ───────────────────────────────────── */
 .startWorkoutBtn {
@@ -407,7 +459,11 @@
   margin-bottom: var(--space-md);
   transition: opacity var(--transition-fast), transform var(--transition-fast);
 }
-.startWorkoutBtn:active { transform: scale(0.98); opacity: 0.9; }
+
+.startWorkoutBtn:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
 
 /* Add Exercise button ────────────────────────────────────── */
 .addExerciseBtn {
@@ -488,8 +544,15 @@
 }
 
 @keyframes shimmer {
-  0%, 100% { opacity: 0.3; }
-  50%       { opacity: 0.7; }
+
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+
+  50% {
+    opacity: 0.7;
+  }
 }
 
 /* ── Toast ──────────────────────────────────────────────────── */

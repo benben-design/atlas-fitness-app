@@ -119,12 +119,22 @@
 .avatarBtn {
   background: none;
   border: none;
-  padding: 0;
+  padding: 0 4px 0 0;
   cursor: pointer;
   display: flex;
   align-items: center;
-  border-radius: 50%;
+  gap: 8px;
+  border-radius: 100px;
   transition: opacity var(--transition-fast);
+}
+
+.navUsername {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .avatarBtn:hover {

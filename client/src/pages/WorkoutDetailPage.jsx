@@ -20,8 +20,9 @@ import {
   fetchRoutine, updateRoutine, updateItem, deleteItem, reorderItems,
   addItem, createSupersetGroup, updateSupersetGroup, deleteSupersetGroup,
 } from '../api/routines.js';
-import ExercisePicker from '../components/ExercisePicker.jsx';
-import { useAuth }   from '../hooks/useAuth.jsx';
+import ExercisePicker       from '../components/ExercisePicker.jsx';
+import ExerciseDetailSheet  from '../components/ExerciseDetailSheet.jsx';
+import { useAuth }          from '../hooks/useAuth.jsx';
 import { displayWeight, toKg } from '../lib/units.js';
 import styles         from './WorkoutDetailPage.module.css';
 
@@ -201,16 +202,17 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
     touchAction: isDragging ? 'none' : 'pan-y',
   };
 
-  const [expanded, setExpanded] = useState(false);
-  const [sets,     setSets]     = useState(String(item.sets));
-  const [reps,     setReps]     = useState(String(item.reps));
-  const [rir,      setRir]      = useState(item.rir != null ? item.rir : 2);
-  const [repMode,  setRepMode]  = useState(item.rir != null ? 'rir' : 'reps');
-  const [weight,   setWeight]   = useState(item.weight_kg != null ? String(displayWeight(item.weight_kg, weightUnit)) : '');
-  const [rest,     setRest]     = useState(String(item.rest_secs));
-  const [notes,    setNotes]    = useState(item.notes ?? '');
-  const [saving,   setSaving]   = useState(false);
-  const [saved,    setSaved]    = useState(false);
+  const [expanded,  setExpanded]  = useState(false);
+  const [detailEx,  setDetailEx]  = useState(null);
+  const [sets,      setSets]      = useState(String(item.sets));
+  const [reps,      setReps]      = useState(String(item.reps));
+  const [rir,       setRir]       = useState(item.rir != null ? item.rir : 2);
+  const [repMode,   setRepMode]   = useState(item.rir != null ? 'rir' : 'reps');
+  const [weight,    setWeight]    = useState(item.weight_kg != null ? String(displayWeight(item.weight_kg, weightUnit)) : '');
+  const [rest,      setRest]      = useState(String(item.rest_secs));
+  const [notes,     setNotes]     = useState(item.notes ?? '');
+  const [saving,    setSaving]    = useState(false);
+  const [saved,     setSaved]     = useState(false);
 
   async function handleSave() {
     setSaving(true);
@@ -249,12 +251,24 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
           </span>
         </div>
 
-        <button
-          className={styles.deleteBtn}
-          onClick={e => { e.stopPropagation(); onDelete(item.id); }}
-          aria-label="Remove exercise"
-        >✕</button>
+        <div className={styles.rowActions}>
+          <button
+            className={styles.infoBtn}
+            onClick={e => { e.stopPropagation(); setDetailEx(item); }}
+            aria-label="Exercise details"
+            title="View details"
+          >ⓘ</button>
+          <button
+            className={styles.deleteBtn}
+            onClick={e => { e.stopPropagation(); onDelete(item.id); }}
+            aria-label="Remove exercise"
+          >✕</button>
+        </div>
       </div>
+
+      {detailEx && (
+        <ExerciseDetailSheet exercise={detailEx} onClose={() => setDetailEx(null)} />
+      )}
 
       {/* ── Expanded editor ──────────────────────────────── */}
       {expanded && (

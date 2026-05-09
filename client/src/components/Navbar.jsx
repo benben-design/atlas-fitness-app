@@ -61,7 +61,7 @@ function AvatarBtn({ user, mobile = false }) {
   const navigate = useNavigate();
   const color  = user?.avatar_color ?? '#e8ff47';
   const gender = user?.gender ?? null;
-  const size   = mobile ? 32 : 34;
+  const size   = mobile ? 38 : 42;
 
   return (
     <div className={`${styles.avatarWrap} ${mobile ? styles.avatarWrapMobile : ''}`}>
@@ -70,6 +70,9 @@ function AvatarBtn({ user, mobile = false }) {
         onClick={() => navigate('/profile')}
         aria-label="Edit profile"
       >
+        <span className={styles.navUsername}>
+          {user?.username ?? user?.email?.split('@')[0] ?? ''}
+        </span>
         <AvatarCharacter gender={gender} color={color} size={size} className={styles.avatar} />
       </button>
     </div>

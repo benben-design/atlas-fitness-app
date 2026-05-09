@@ -10,6 +10,7 @@ import { authFetch }                   from '../lib/api.js';
 import { addItem, deleteItem }         from '../api/routines.js';
 import SupersetConfigSheet             from './SupersetConfigSheet.jsx';
 import ExerciseConfigSheet             from './ExerciseConfigSheet.jsx';
+import ExerciseDetailSheet             from './ExerciseDetailSheet.jsx';
 import styles                          from './ExercisePicker.module.css';
 
 const MUSCLE_ORDER = [
@@ -21,41 +22,6 @@ function capitalize(s) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-const DIFFICULTY_COLOR = {
-  beginner:     { bg: 'rgba(46,204,113,0.15)',  color: 'var(--color-beginner)' },
-  intermediate: { bg: 'rgba(232,255,71,0.15)',  color: 'var(--color-intermediate)' },
-  advanced:     { bg: 'rgba(231,76,60,0.15)',   color: 'var(--color-advanced)' },
-};
-
-// ── Exercise detail sheet ──────────────────────────────────────
-function ExerciseDetail({ ex, onClose }) {
-  const diff = DIFFICULTY_COLOR[ex.difficulty] ?? { bg: 'rgba(255,255,255,0.1)', color: '#fff' };
-  return (
-    <div className={styles.detailBackdrop} onClick={onClose}>
-      <div className={styles.detailSheet} onClick={e => e.stopPropagation()}>
-        <button className={styles.detailClose} onClick={onClose}>✕</button>
-
-        <p className={styles.detailMuscle}>
-          {ex.muscle_group}{ex.muscle_subgroup ? ` · ${ex.muscle_subgroup}` : ''}
-        </p>
-        <h3 className={styles.detailName}>{ex.exercise_name}</h3>
-
-        <div className={styles.detailBadges}>
-          <span className={styles.badge} style={{ background: diff.bg, color: diff.color }}>
-            {ex.difficulty}
-          </span>
-          {ex.equipment && (
-            <span className={styles.badge}>{ex.equipment}</span>
-          )}
-        </div>
-
-        {ex.description && (
-          <p className={styles.detailDesc}>{ex.description}</p>
-        )}
-      </div>
-    </div>
-  );
-}
 
 // ── Main component ─────────────────────────────────────────────
 export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSuperset, onClose }) {
@@ -201,8 +167,8 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
 
   // ──────────────────────────────────────────────────────────
   return (
-    <div className={styles.overlay}>
-      {detailEx    && <ExerciseDetail ex={detailEx} onClose={() => setDetailEx(null)} />}
+    <div className={styles.overlay} data-no-swipe="true">
+      {detailEx    && <ExerciseDetailSheet exercise={detailEx} onClose={() => setDetailEx(null)} />}
       {showConfirm && <ConfirmDiscard />}
       {ssConfigExs && (
         <SupersetConfigSheet
@@ -314,37 +280,35 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
                 <span className={styles.rowMuscle}>{ex.muscle_group}</span>
               </div>
 
-              {/* Info button — visible in both modes */}
+              {/* Info + Add/Remove — grouped close together */}
               {!supersetMode && (
-                <button
-                  className={styles.dotsBtn}
-                  onClick={e => { e.stopPropagation(); setDetailEx(ex); }}
-                  title="Exercise details"
-                >
-                  ⓘ
-                </button>
-              )}
-
-              {/* Add / Remove — normal mode only */}
-              {!supersetMode && (
-                isAdded ? (
+                <div className={styles.rowActions}>
                   <button
-                    className={styles.removeBtn}
-                    onClick={() => handleRemove(ex)}
-                    disabled={isRemoving}
-                    title="Remove"
+                    className={styles.dotsBtn}
+                    onClick={e => { e.stopPropagation(); setDetailEx(ex); }}
+                    title="Exercise details"
                   >
-                    {isRemoving ? '…' : '−'}
+                    ⓘ
                   </button>
-                ) : (
-                  <button
-                    className={styles.addBtn}
-                    onClick={() => handleAdd(ex)}
-                    disabled={isAdding}
-                  >
-                    {isAdding ? '…' : '+'}
-                  </button>
-                )
+                  {isAdded ? (
+                    <button
+                      className={styles.removeBtn}
+                      onClick={() => handleRemove(ex)}
+                      disabled={isRemoving}
+                      title="Remove"
+                    >
+                      {isRemoving ? '…' : '−'}
+                    </button>
+                  ) : (
+                    <button
+                      className={styles.addBtn}
+                      onClick={() => handleAdd(ex)}
+                      disabled={isAdding}
+                    >
+                      {isAdding ? '…' : '+'}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           );

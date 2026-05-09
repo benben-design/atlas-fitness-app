@@ -1,10 +1,11 @@
 // client/src/components/ExercisePanel.jsx
 import { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import styles            from './ExercisePanel.module.css';
-import MusclePreview     from './MusclePreview';
-import AddToWorkoutSheet from './AddToWorkoutSheet.jsx';
-import { useDragDismiss } from '../hooks/useDragDismiss.js';
+import { createPortal }        from 'react-dom';
+import styles                  from './ExercisePanel.module.css';
+import MusclePreview           from './MusclePreview';
+import AddToWorkoutSheet       from './AddToWorkoutSheet.jsx';
+import ExerciseDetailSheet     from './ExerciseDetailSheet.jsx';
+import { useDragDismiss }      from '../hooks/useDragDismiss.js';
 
 const DIFFICULTY_BADGE = {
   beginner:     { label: 'Beginner',     color: 'var(--color-beginner)' },
@@ -51,13 +52,19 @@ function DifficultyBadge({ level }) {
 // ExerciseCard
 // ─────────────────────────────────────────────────────────────────────────────
 
-function ExerciseCard({ exercise, onAddToWorkout }) {
+function ExerciseCard({ exercise, onAddToWorkout, onShowDetail }) {
   return (
     <article className={styles.card}>
       <div className={styles.cardHeader}>
         <h3 className={styles.exerciseName}>{exercise.exercise_name}</h3>
         <div className={styles.cardHeaderRight}>
           <DifficultyBadge level={exercise.difficulty} />
+          <button
+            className={styles.infoBtn}
+            onClick={() => onShowDetail(exercise)}
+            aria-label="Exercise details"
+            title="View details"
+          >ⓘ</button>
           <button
             className={styles.addToWorkoutBtn}
             onClick={() => onAddToWorkout(exercise)}
@@ -81,6 +88,7 @@ function ExerciseCard({ exercise, onAddToWorkout }) {
 export default function ExercisePanel({ muscle, exercises, loading, error, onClose }) {
   const [selectedSubgroup, setSelectedSubgroup] = useState(null);
   const [sheetExercise,    setSheetExercise]    = useState(null);
+  const [detailEx,         setDetailEx]         = useState(null);
   const isOpen = Boolean(muscle);
 
   const { elementRef: panelRef, handleRef: headerRef } = useDragDismiss({ onClose, threshold: 150 });
@@ -178,6 +186,7 @@ export default function ExercisePanel({ muscle, exercises, loading, error, onClo
             key={ex.id}
             exercise={ex}
             onAddToWorkout={setSheetExercise}
+            onShowDetail={setDetailEx}
           />
         ))}
       </div>
@@ -187,6 +196,14 @@ export default function ExercisePanel({ muscle, exercises, loading, error, onClo
         <AddToWorkoutSheet
           exercise={sheetExercise}
           onClose={() => setSheetExercise(null)}
+        />
+      )}
+
+      {/* ── Exercise detail sheet ────────────────────────────── */}
+      {detailEx && (
+        <ExerciseDetailSheet
+          exercise={detailEx}
+          onClose={() => setDetailEx(null)}
         />
       )}
     </aside>,
