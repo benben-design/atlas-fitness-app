@@ -7,7 +7,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { authFetch } from '../lib/api.js';
 
-const SESSION_KEY = 'fitcore_active_session';
+const SESSION_KEY = 'atlas_active_session';
 
 export function useWorkout() {
   const [activeSession, setActiveSession] = useState(null);

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchRoutines, fetchRoutine } from '../api/routines.js';
 import styles from './StartWorkoutSheet.module.css';
 
-const ROUTINE_KEY = 'fitcore_active_routine';
+const ROUTINE_KEY = 'atlas_active_routine';
 
 export default function StartWorkoutSheet({ onClose, onStartSession, hasActiveSession }) {
   const navigate = useNavigate();

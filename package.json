@@ -1,7 +1,7 @@
 {
   "name": "fitness-app",
   "version": "1.0.0",
-  "description": "FitCore — Full-stack fitness app with 3D muscle model",
+  "description": "Atlas — Full-stack fitness app with 3D muscle model",
   "private": true,
   "scripts": {
     "install:all": "npm install --prefix server && npm install --prefix client",

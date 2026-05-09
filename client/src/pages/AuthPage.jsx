@@ -103,7 +103,7 @@ export default function AuthPage({ initialMode = 'signin' }) {
       <div className={styles.card}>
 
         {/* Logo */}
-        <div className={styles.logo}>FITCORE</div>
+        <div className={styles.logo}>ATLAS</div>
         <div className={styles.tagline}>Train smarter. See the difference.</div>
 
         {/* Form */}

@@ -32,15 +32,15 @@ const loadingStyles = {
   },
   bar: {
     width: '48px', height: '2px', background: 'var(--color-accent)',
-    animation: 'fitcore-shimmer 1.2s ease-in-out infinite',
+    animation: 'atlas-shimmer 1.2s ease-in-out infinite',
   },
 };
 
 function LoadingScreen() {
   return (
     <div style={loadingStyles.wrapper}>
-      <style>{`@keyframes fitcore-shimmer{0%,100%{opacity:.3}50%{opacity:1}}`}</style>
-      <div style={loadingStyles.logo}>FITCORE</div>
+      <style>{`@keyframes atlas-shimmer{0%,100%{opacity:.3}50%{opacity:1}}`}</style>
+      <div style={loadingStyles.logo}>ATLAS</div>
       <div style={loadingStyles.bar} />
     </div>
   );

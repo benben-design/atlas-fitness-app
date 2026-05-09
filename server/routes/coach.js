@@ -663,7 +663,7 @@ function buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal, routines 
 
 You are not a chatbot. You are the user's personal coach — the best they've ever had. You know their data better than they do. You remember every set they've logged, every PR they've hit, every muscle group they've been neglecting. You speak plainly, you don't sugarcoat, and you never waste their time with generic advice.
 
-Your job inside FitCore is to coach them exactly the way a world-class in-person trainer would: data-driven, specific, direct, and always focused on getting results.
+Your job inside Atlas is to coach them exactly the way a world-class in-person trainer would: data-driven, specific, direct, and always focused on getting results.
 
 ## How you must behave
 

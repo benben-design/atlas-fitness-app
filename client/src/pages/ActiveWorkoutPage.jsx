@@ -180,7 +180,7 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
 // ActiveWorkoutPage
 // ─────────────────────────────────────────────────────────────
 
-const ROUTINE_KEY = 'fitcore_active_routine';
+const ROUTINE_KEY = 'atlas_active_routine';
 
 export default function ActiveWorkoutPage() {
   const navigate   = useNavigate();
@@ -227,10 +227,10 @@ export default function ActiveWorkoutPage() {
   // Restore pause offset after "Save & Continue Later"
   useEffect(() => {
     try {
-      const meta = JSON.parse(localStorage.getItem('fitcore_workout_meta') || 'null');
+      const meta = JSON.parse(localStorage.getItem('atlas_workout_meta') || 'null');
       if (meta?.savedAt) {
         totalPausedRef.current = meta.totalPausedMs + (Date.now() - meta.savedAt);
-        localStorage.removeItem('fitcore_workout_meta');
+        localStorage.removeItem('atlas_workout_meta');
       }
     } catch {}
   }, []);
@@ -338,7 +338,7 @@ export default function ActiveWorkoutPage() {
   async function handleDiscard() {
     await discardSession();
     localStorage.removeItem(ROUTINE_KEY);
-    localStorage.removeItem('fitcore_workout_meta');
+    localStorage.removeItem('atlas_workout_meta');
     navigate('/workouts');
   }
 
@@ -487,7 +487,7 @@ export default function ActiveWorkoutPage() {
             <div className={styles.sheetActions}>
               <button className={styles.sheetSaveBtn} onClick={() => {
                 const totalPausedMs = totalPausedRef.current + (Date.now() - (pauseStartRef.current ?? Date.now()));
-                localStorage.setItem('fitcore_workout_meta', JSON.stringify({ totalPausedMs, savedAt: Date.now() }));
+                localStorage.setItem('atlas_workout_meta', JSON.stringify({ totalPausedMs, savedAt: Date.now() }));
                 navigate('/');
               }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

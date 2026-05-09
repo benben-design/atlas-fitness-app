@@ -12,9 +12,9 @@
   overflow: hidden;
 }
 
-/* Ghosted giant "FC" typographic background element */
+/* Ghosted giant "AT" typographic background element */
 .page::before {
-  content: 'FC';
+  content: 'AT';
   position: absolute;
   font-family: var(--font-display);
   font-size: clamp(240px, 38vw, 520px);

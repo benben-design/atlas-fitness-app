@@ -29,34 +29,16 @@
   padding: 0;
 }
 
-.logoMark {
-  display: grid;
-  place-items: center;
-  width: 2.4rem;
-  height: 2.1rem;
-  background: var(--color-accent);
-  color: #000;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  letter-spacing: 0.05em;
-  clip-path: polygon(14% 0%, 100% 0%, 86% 100%, 0% 100%);
+.logoImg {
+  height: 42px;
+  width: 42px;
+  object-fit: contain;
+  border-radius: 50%;
   transition: filter var(--transition-fast);
 }
 
-.logo:hover .logoMark {
+.logo:hover .logoImg {
   filter: brightness(1.1);
-}
-
-.logoText {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  letter-spacing: 0.1em;
-  color: var(--color-text);
-  transition: color var(--transition-fast);
-}
-
-.logo:hover .logoText {
-  color: var(--color-accent);
 }
 
 /* ── Desktop nav ────────────────────────────────────────────── */

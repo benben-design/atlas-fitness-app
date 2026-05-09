@@ -16,7 +16,7 @@ import { useExercises }   from '../hooks/useExercises.js';
 import { useWorkout }     from '../hooks/useWorkout.js';
 import styles from './HomePage.module.css';
 
-const SESSION_KEY = 'fitcore_active_session';
+const SESSION_KEY = 'atlas_active_session';
 
 function getGreeting(name) {
   const h = new Date().getHours();
@@ -33,9 +33,9 @@ function getGreeting(name) {
 
 function getSessionMeta() {
   try {
-    const session = JSON.parse(localStorage.getItem('fitcore_active_session') || 'null');
-    const routine = JSON.parse(localStorage.getItem('fitcore_active_routine') || 'null');
-    const meta    = JSON.parse(localStorage.getItem('fitcore_workout_meta')   || 'null');
+    const session = JSON.parse(localStorage.getItem('atlas_active_session') || 'null');
+    const routine = JSON.parse(localStorage.getItem('atlas_active_routine') || 'null');
+    const meta    = JSON.parse(localStorage.getItem('atlas_workout_meta')   || 'null');
     const ts      = meta?.savedAt ?? session?.started_at ?? null;
     const date    = ts ? new Date(ts) : null;
     return {
@@ -66,8 +66,8 @@ export default function HomePage() {
 
   async function handleDiscard() {
     await discardSession();
-    localStorage.removeItem('fitcore_active_routine');
-    localStorage.removeItem('fitcore_workout_meta');
+    localStorage.removeItem('atlas_active_routine');
+    localStorage.removeItem('atlas_workout_meta');
     setConfirmOpen(false);
   }
 
@@ -194,7 +194,7 @@ export default function HomePage() {
               <button
                 className={styles.confirmYes}
                 onClick={() => {
-                  const routine = JSON.parse(localStorage.getItem('fitcore_active_routine') || 'null');
+                  const routine = JSON.parse(localStorage.getItem('atlas_active_routine') || 'null');
                   setConfirmOpen(false);
                   navigate('/workout/active', { state: { routine } });
                 }}

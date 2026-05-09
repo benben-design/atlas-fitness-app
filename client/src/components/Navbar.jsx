@@ -104,8 +104,7 @@ export default function Navbar() {
           className={styles.logo}
           onClick={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
         >
-          <span className={styles.logoMark}>FC</span>
-          <span className={styles.logoText}>FitCore</span>
+          <img src="/assets/image.png" alt="Atlas" className={styles.logoImg} />
         </button>
 
         {/* ── Desktop nav ──────────────────────────────────── */}
