@@ -24,22 +24,34 @@ const loadingStyles = {
   wrapper: {
     minHeight: '100vh', background: 'var(--color-bg)',
     display: 'flex', flexDirection: 'column',
-    alignItems: 'center', justifyContent: 'center', gap: '20px',
+    alignItems: 'center', justifyContent: 'center', gap: '16px',
+  },
+  img: {
+    width: '88px', height: '88px', borderRadius: '50%', objectFit: 'contain',
+    filter: 'drop-shadow(0 0 18px rgba(232,255,71,0.35))',
+    animation: 'atlas-pulse 2.4s ease-in-out infinite',
   },
   logo: {
-    fontFamily: 'var(--font-display)', fontSize: '42px',
-    color: 'var(--color-accent)', letterSpacing: '0.06em', lineHeight: 1,
+    fontFamily: "'Barlow Condensed', 'Bebas Neue', sans-serif",
+    fontWeight: 900, fontSize: '52px',
+    color: 'var(--color-accent)', letterSpacing: '0.18em', lineHeight: 1,
+    textShadow: '0 0 40px rgba(232,255,71,0.45), 0 0 80px rgba(232,255,71,0.18)',
   },
   bar: {
     width: '48px', height: '2px', background: 'var(--color-accent)',
     animation: 'atlas-shimmer 1.2s ease-in-out infinite',
+    marginTop: '4px',
   },
 };
 
 function LoadingScreen() {
   return (
     <div style={loadingStyles.wrapper}>
-      <style>{`@keyframes atlas-shimmer{0%,100%{opacity:.3}50%{opacity:1}}`}</style>
+      <style>{`
+        @keyframes atlas-shimmer{0%,100%{opacity:.3}50%{opacity:1}}
+        @keyframes atlas-pulse{0%,100%{filter:drop-shadow(0 0 14px rgba(232,255,71,0.3))}50%{filter:drop-shadow(0 0 28px rgba(232,255,71,0.6))}}
+      `}</style>
+      <img src="/assets/image.png" alt="Atlas" style={loadingStyles.img} />
       <div style={loadingStyles.logo}>ATLAS</div>
       <div style={loadingStyles.bar} />
     </div>

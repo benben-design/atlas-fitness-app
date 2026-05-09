@@ -51,34 +51,42 @@
 }
 
 /* ── Logo block ─────────────────────────────────────────────── */
-.logo {
-  font-family: var(--font-display);
-  font-size: 52px;
-  color: var(--color-accent);
-  letter-spacing: 0.1em;
-  text-align: center;
-  line-height: 1;
-  position: relative;
+.logoWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
 }
 
-/* Accent underline beneath logo */
-.logo::after {
-  content: '';
-  display: block;
-  width: 36px;
-  height: 3px;
-  background: var(--color-accent);
-  margin: 10px auto 0;
-  border-radius: 2px;
+.logoImg {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 18px rgba(232, 255, 71, 0.35));
+}
+
+.logoName {
+  font-family: var(--font-brand);
+  font-weight: 900;
+  font-size: 56px;
+  color: var(--color-accent);
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-align: center;
+  text-shadow:
+    0 0 40px rgba(232, 255, 71, 0.45),
+    0 0 80px rgba(232, 255, 71, 0.18);
 }
 
 .tagline {
   font-family: var(--font-body);
   font-size: 13px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   color: var(--color-text-muted);
   text-align: center;
-  margin-top: 16px;
+  margin-top: 12px;
+  text-transform: uppercase;
 }
 
 /* ── Form ───────────────────────────────────────────────────── */

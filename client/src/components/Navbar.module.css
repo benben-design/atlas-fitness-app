@@ -30,15 +30,16 @@
 }
 
 .logoImg {
-  height: 42px;
-  width: 42px;
+  height: 54px;
+  width: 54px;
   object-fit: contain;
   border-radius: 50%;
-  transition: filter var(--transition-fast);
+  transition: filter var(--transition-fast), transform var(--transition-fast);
 }
 
 .logo:hover .logoImg {
-  filter: brightness(1.1);
+  filter: brightness(1.12);
+  transform: scale(1.04);
 }
 
 /* ── Desktop nav ────────────────────────────────────────────── */
