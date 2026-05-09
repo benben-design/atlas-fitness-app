@@ -320,22 +320,19 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
         })}
       </div>
 
-      {/* ── Superset footer ──────────────────────────────── */}
+      {/* ── Superset floating button ──────────────────────── */}
       {supersetMode && (
-        <div className={styles.ssFooter}>
-          <span className={styles.ssCount}>
-            {ssSelected.size < 2
-              ? `Select at least ${2 - ssSelected.size} more`
-              : `${ssSelected.size} exercises selected`}
-          </span>
-          <button
-            className={styles.ssAddBtn}
-            disabled={ssSelected.size < 2 || ssAdding}
-            onClick={handleAddAsSuperset}
-          >
-            {ssAdding ? 'Adding…' : 'Add as Superset'}
-          </button>
-        </div>
+        <button
+          className={styles.ssFloat}
+          disabled={ssSelected.size < 2 || ssAdding}
+          onClick={handleAddAsSuperset}
+        >
+          {ssAdding
+            ? 'Adding…'
+            : ssSelected.size < 2
+              ? `Select ${2 - ssSelected.size} more`
+              : `Add ${ssSelected.size} as Superset`}
+        </button>
       )}
 
 
