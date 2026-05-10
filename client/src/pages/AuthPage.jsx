@@ -90,8 +90,9 @@ export default function AuthPage({ initialMode = 'signin' }) {
 
     if (error) {
       setErrors({ server: error.message });
+    } else {
+      navigate('/');
     }
-    // On success — App.jsx handles redirect via onAuthStateChange
   }
 
   // ─────────────────────────────────────────────────────────────────────────

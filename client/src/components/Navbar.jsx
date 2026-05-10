@@ -58,10 +58,11 @@ function IconCoach({ active }) {
 // ── Avatar button (navigates to /profile) ────────────────────
 
 function AvatarBtn({ user, mobile = false }) {
-  const navigate = useNavigate();
-  const color  = user?.avatar_color ?? '#e8ff47';
-  const gender = user?.gender ?? null;
-  const size   = mobile ? 38 : 42;
+  const navigate      = useNavigate();
+  const color         = user?.avatar_color ?? '#e8ff47';
+  const gender        = user?.gender ?? null;
+  const size          = mobile ? 38 : 42;
+  const profileNeeded = !user?.gender;
 
   return (
     <div className={`${styles.avatarWrap} ${mobile ? styles.avatarWrapMobile : ''}`}>
@@ -73,7 +74,10 @@ function AvatarBtn({ user, mobile = false }) {
         <span className={styles.navUsername}>
           {user?.username ?? user?.email?.split('@')[0] ?? ''}
         </span>
-        <AvatarCharacter gender={gender} color={color} size={size} className={styles.avatar} />
+        <span className={styles.avatarRelative}>
+          <AvatarCharacter gender={gender} color={color} size={size} className={styles.avatar} />
+          {profileNeeded && <span className={styles.profileBadge} title="Complete your profile" />}
+        </span>
       </button>
     </div>
   );

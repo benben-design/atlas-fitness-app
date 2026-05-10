@@ -150,6 +150,25 @@
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
 }
 
+.avatarRelative {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.profileBadge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 9px;
+  height: 9px;
+  background: #ff3b30;
+  border: 2px solid var(--color-bg);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 6px rgba(255, 59, 48, 0.6);
+}
+
 .dropdown {
   position: absolute;
   top: calc(100% + 10px);

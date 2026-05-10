@@ -43,13 +43,17 @@ async function tryRefresh() {
 
 // ── authFetch ────────────────────────────────────────────────
 
+// noSessionExpiry: true suppresses the session-expired event on unrecoverable 401s.
+// Use for non-critical calls where a failed auth should not log the user out.
 export async function authFetch(path, options = {}) {
+  const { noSessionExpiry, ...fetchOptions } = options;
+
   const res = await fetch(`${API}${path}`, {
-    ...options,
+    ...fetchOptions,
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      ...options.headers,
+      ...fetchOptions.headers,
     },
   });
 
@@ -57,19 +61,19 @@ export async function authFetch(path, options = {}) {
     const refreshed = await tryRefresh();
 
     if (refreshed) {
-      // Retry with fresh access token cookie
       return fetch(`${API}${path}`, {
-        ...options,
+        ...fetchOptions,
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          ...options.headers,
+          ...fetchOptions.headers,
         },
       });
     }
 
-    // Both access and refresh tokens are invalid — force sign-out
-    window.dispatchEvent(new Event('auth:session-expired'));
+    if (!noSessionExpiry) {
+      window.dispatchEvent(new Event('auth:session-expired'));
+    }
   }
 
   return res;

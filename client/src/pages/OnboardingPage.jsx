@@ -180,8 +180,9 @@ export default function OnboardingPage() {
         body.height_cm = ftInToCm(heightFt, heightIn);
 
       const res = await authFetch('/api/profile', {
-        method: 'PUT',
-        body:   JSON.stringify(body),
+        method:          'PUT',
+        body:            JSON.stringify(body),
+        noSessionExpiry: true,
       });
       if (res.ok) {
         patchUser({ avatar_color: avatarColor, weight_unit: weightUnit });
