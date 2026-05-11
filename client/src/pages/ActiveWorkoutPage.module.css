@@ -660,3 +660,142 @@
   transform: scale(0.97);
 }
 
+/* ── Superset block ─────────────────────────────────────────── */
+.supersetBlock {
+  background: var(--color-surface);
+  border: 1px solid rgba(232, 255, 71, 0.22);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: var(--space-sm);
+}
+
+.supersetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: 10px var(--space-md);
+  background: rgba(232, 255, 71, 0.04);
+  border-bottom: 1px solid rgba(232, 255, 71, 0.12);
+}
+
+.supersetMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.supersetBadge {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.1);
+  border: 1px solid rgba(232, 255, 71, 0.25);
+  padding: 3px 8px;
+  border-radius: 100px;
+}
+
+.supersetRoundCount {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+
+.roundDots {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.roundDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border);
+  background: transparent;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.roundDotDone {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.supersetExercises {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Individual exercise row inside a superset ──────────────── */
+.ssExercise {
+  border-bottom: 1px solid var(--color-border);
+  transition: background var(--transition-fast);
+}
+.ssExercise:last-child { border-bottom: none; }
+
+.ssExerciseActive {
+  background: rgba(232, 255, 71, 0.025);
+}
+
+.ssExerciseHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--space-md);
+  gap: var(--space-sm);
+}
+
+.ssExerciseInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ssMuscle {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--color-accent);
+}
+
+.ssName {
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--color-text);
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ssPlan {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-top: 1px;
+}
+
+.ssCheck {
+  font-size: 17px;
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.ssLoggedSets {
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.ssLogForm {
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  background: var(--color-bg);
+  animation: fadeUp 200ms ease;
+}
+

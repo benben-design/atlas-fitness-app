@@ -2,9 +2,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useRoutines }         from '../hooks/useRoutines.js';
+import { useAuth }             from '../hooks/useAuth.jsx';
 import { fetchTemplates, fetchRoutine } from '../api/routines.js';
 import GenerateRoutineSheet    from '../components/GenerateRoutineSheet.jsx';
 import PaywallSheet            from '../components/PaywallSheet.jsx';
+import LogAsDoneSheet          from '../components/LogAsDoneSheet.jsx';
 import styles                  from './MyWorkoutsPage.module.css';
 
 // ─────────────────────────────────────────────────────────────
@@ -28,7 +30,7 @@ function Skeleton() {
 // WorkoutCard
 // ─────────────────────────────────────────────────────────────
 
-function WorkoutCard({ routine, onOpen, onStart, onDuplicate, onDelete }) {
+function WorkoutCard({ routine, onOpen, onStart, onLogAsDone, logAsDoneLoadingId, onDuplicate, onDelete }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [starting, setStarting] = useState(false);
 
@@ -45,6 +47,11 @@ function WorkoutCard({ routine, onOpen, onStart, onDuplicate, onDelete }) {
     setStarting(true);
     await onStart(routine.id);
     setStarting(false);
+  }
+
+  function handleLogAsDone(e) {
+    e.stopPropagation();
+    onLogAsDone(routine.id);
   }
 
   return (
@@ -72,6 +79,15 @@ function WorkoutCard({ routine, onOpen, onStart, onDuplicate, onDelete }) {
           aria-label="Start workout"
         >
           {starting ? '···' : '▶ Start'}
+        </button>
+
+        <button
+          className={styles.logAsDoneBtn}
+          onClick={handleLogAsDone}
+          disabled={logAsDoneLoadingId === routine.id || routine.item_count === 0}
+          aria-label="Log as done"
+        >
+          {logAsDoneLoadingId === routine.id ? '···' : '✓ LOG'}
         </button>
 
         <div className={styles.menuWrap}>
@@ -187,16 +203,20 @@ function CreateModal({ onClose, onCreate }) {
 export default function MyWorkoutsPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
+  const weightUnit = user?.weight_unit ?? 'kg';
   const { routines, loading, error, create, remove, duplicate, fromTemplate } = useRoutines();
 
-  const [showCreate,    setShowCreate]    = useState(false);
-  const [showGenerate,  setShowGenerate]  = useState(false);
-  const [showPaywall,   setShowPaywall]   = useState(false);
-  const [paywallFeature, setPaywallFeature] = useState('Workout Generator');
-  const [templates,    setTemplates]    = useState([]);
-  const [tplLoading,   setTplLoading]   = useState(false);
-  const [toast,        setToast]        = useState('');
-  const [showBanner,   setShowBanner]   = useState(!!location.state?.newPlan);
+  const [showCreate,       setShowCreate]       = useState(false);
+  const [showGenerate,     setShowGenerate]      = useState(false);
+  const [showPaywall,      setShowPaywall]       = useState(false);
+  const [paywallFeature,   setPaywallFeature]    = useState('Workout Generator');
+  const [templates,        setTemplates]         = useState([]);
+  const [tplLoading,       setTplLoading]        = useState(false);
+  const [toast,            setToast]             = useState('');
+  const [showBanner,       setShowBanner]        = useState(!!location.state?.newPlan);
+  const [logAsDoneRoutine, setLogAsDoneRoutine]  = useState(null);
+  const [logAsDoneLoadingId, setLogAsDoneLoadingId] = useState(null);
 
   // Load templates once
   useEffect(() => {
@@ -236,6 +256,18 @@ export default function MyWorkoutsPage() {
     const j = await r.json();
     if (!j.success) { showToast('Could not start workout'); return; }
     navigate('/workout/active', { state: { routine: j.data } });
+  }
+
+  async function handleLogAsDone(id) {
+    setLogAsDoneLoadingId(id);
+    try {
+      const r = await fetchRoutine(id);
+      const j = await r.json();
+      if (!j.success) { showToast('Could not load workout'); return; }
+      setLogAsDoneRoutine(j.data);
+    } finally {
+      setLogAsDoneLoadingId(null);
+    }
   }
 
   async function handleTemplate(tplId) {
@@ -302,6 +334,8 @@ export default function MyWorkoutsPage() {
           routine={r}
           onOpen={id => navigate(`/workouts/${id}`)}
           onStart={handleStart}
+          onLogAsDone={handleLogAsDone}
+          logAsDoneLoadingId={logAsDoneLoadingId}
           onDuplicate={handleDuplicate}
           onDelete={handleDelete}
         />
@@ -363,6 +397,16 @@ export default function MyWorkoutsPage() {
         <CreateModal
           onClose={() => setShowCreate(false)}
           onCreate={handleCreate}
+        />
+      )}
+
+      {/* ── Log As Done sheet ───────────────────────────────── */}
+      {logAsDoneRoutine && (
+        <LogAsDoneSheet
+          routine={logAsDoneRoutine}
+          weightUnit={weightUnit}
+          onClose={() => setLogAsDoneRoutine(null)}
+          onSuccess={() => showToast('Workout logged to history!')}
         />
       )}
 

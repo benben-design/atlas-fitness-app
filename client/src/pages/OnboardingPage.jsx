@@ -133,7 +133,8 @@ export default function OnboardingPage() {
   const [heightIn,    setHeightIn]    = useState('');
   const [heightUnit,  setHeightUnit]  = useState('cm');
   const [avatarColor, setAvatarColor] = useState('#e8ff47');
-  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingProfile,  setSavingProfile]  = useState(false);
+  const [profileErrors,  setProfileErrors]  = useState({});
 
   const progressIdx = PROGRESS_STEPS.indexOf(step);
   const progressPct = progressIdx >= 0 ? (progressIdx / (PROGRESS_STEPS.length - 1)) * 100 : 0;
@@ -166,6 +167,18 @@ export default function OnboardingPage() {
   }
 
   async function saveProfile() {
+    const errs = {};
+    if (!gender) errs.gender = 'Please select your gender.';
+    if (!dob)    errs.dob    = 'Please enter your date of birth.';
+    if (!weightVal || parseFloat(weightVal) <= 0)
+      errs.weight = 'Please enter your body weight.';
+    if (heightUnit === 'cm' && (!heightVal || parseFloat(heightVal) <= 0))
+      errs.height = 'Please enter your height.';
+    if (heightUnit === 'ft' && (!heightFt || parseFloat(heightFt) <= 0))
+      errs.height = 'Please enter your height.';
+    if (Object.keys(errs).length > 0) { setProfileErrors(errs); return; }
+    setProfileErrors({});
+
     setSavingProfile(true);
     try {
       const body = { avatar_color: avatarColor, weight_unit: weightUnit };
@@ -315,25 +328,27 @@ export default function OnboardingPage() {
                     <button
                       key={g.value}
                       type="button"
-                      className={`${styles.genderBtn} ${gender === g.value ? styles.genderBtnActive : ''}`}
-                      onClick={() => setGender(prev => prev === g.value ? null : g.value)}
+                      className={`${styles.genderBtn} ${gender === g.value ? styles.genderBtnActive : ''} ${profileErrors.gender ? styles.genderBtnError : ''}`}
+                      onClick={() => { setGender(prev => prev === g.value ? null : g.value); setProfileErrors(p => ({ ...p, gender: null })); }}
                     >
                       {g.label}
                     </button>
                   ))}
                 </div>
+                {profileErrors.gender && <span className={styles.profileFieldError}>{profileErrors.gender}</span>}
               </div>
 
               {/* Date of birth */}
               <div className={styles.profileSection}>
                 <span className={styles.profileLabel}>Date of birth</span>
                 <input
-                  className={styles.profileDateInput}
+                  className={`${styles.profileDateInput} ${profileErrors.dob ? styles.profileInputError : ''}`}
                   type="date"
                   value={dob}
                   max={new Date().toISOString().slice(0, 10)}
-                  onChange={e => setDob(e.target.value)}
+                  onChange={e => { setDob(e.target.value); setProfileErrors(p => ({ ...p, dob: null })); }}
                 />
+                {profileErrors.dob && <span className={styles.profileFieldError}>{profileErrors.dob}</span>}
               </div>
 
               {/* Body weight */}
@@ -341,7 +356,7 @@ export default function OnboardingPage() {
                 <span className={styles.profileLabel}>Body weight</span>
                 <div className={styles.profileInputRow}>
                   <input
-                    className={styles.profileNumberInput}
+                    className={`${styles.profileNumberInput} ${profileErrors.weight ? styles.profileInputError : ''}`}
                     type="number"
                     inputMode="decimal"
                     min="20"
@@ -349,7 +364,7 @@ export default function OnboardingPage() {
                     step="0.5"
                     placeholder="—"
                     value={weightVal}
-                    onChange={e => setWeightVal(e.target.value)}
+                    onChange={e => { setWeightVal(e.target.value); setProfileErrors(p => ({ ...p, weight: null })); }}
                   />
                   <div className={styles.unitToggle}>
                     <button
@@ -364,6 +379,7 @@ export default function OnboardingPage() {
                     >lbs</button>
                   </div>
                 </div>
+                {profileErrors.weight && <span className={styles.profileFieldError}>{profileErrors.weight}</span>}
               </div>
 
               {/* Height */}
@@ -372,7 +388,7 @@ export default function OnboardingPage() {
                 <div className={styles.profileInputRow}>
                   {heightUnit === 'cm' ? (
                     <input
-                      className={styles.profileNumberInput}
+                      className={`${styles.profileNumberInput} ${profileErrors.height ? styles.profileInputError : ''}`}
                       type="number"
                       inputMode="decimal"
                       min="50"
@@ -380,19 +396,19 @@ export default function OnboardingPage() {
                       step="1"
                       placeholder="—"
                       value={heightVal}
-                      onChange={e => setHeightVal(e.target.value)}
+                      onChange={e => { setHeightVal(e.target.value); setProfileErrors(p => ({ ...p, height: null })); }}
                     />
                   ) : (
                     <div className={styles.ftInRow}>
                       <input
-                        className={styles.profileNumberInputSm}
+                        className={`${styles.profileNumberInputSm} ${profileErrors.height ? styles.profileInputError : ''}`}
                         type="number"
                         inputMode="numeric"
                         min="1"
                         max="9"
                         placeholder="ft"
                         value={heightFt}
-                        onChange={e => setHeightFt(e.target.value)}
+                        onChange={e => { setHeightFt(e.target.value); setProfileErrors(p => ({ ...p, height: null })); }}
                       />
                       <span className={styles.ftInSep}>ft</span>
                       <input
@@ -421,6 +437,7 @@ export default function OnboardingPage() {
                     >ft</button>
                   </div>
                 </div>
+                {profileErrors.height && <span className={styles.profileFieldError}>{profileErrors.height}</span>}
               </div>
 
             </div>

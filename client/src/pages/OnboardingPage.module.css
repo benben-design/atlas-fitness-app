@@ -362,6 +362,20 @@
   color: var(--color-accent);
 }
 
+.genderBtnError {
+  border-color: rgba(255, 71, 71, 0.45);
+}
+
+.profileFieldError {
+  font-size: 12px;
+  color: var(--color-danger);
+  margin-top: 5px;
+}
+
+.profileInputError {
+  border-color: var(--color-danger) !important;
+}
+
 /* Date input */
 .profileDateInput {
   height: 44px;

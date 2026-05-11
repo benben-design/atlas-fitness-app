@@ -19,6 +19,34 @@ function formatTime(seconds) {
   return `${m}:${s}`;
 }
 
+// Buckets routine items into display groups: regular singles + superset clusters
+function groupItems(items, supersetGroups) {
+  const groupMap = new Map((supersetGroups || []).map(g => [g.id, g]));
+  const result   = [];
+  const seen     = new Map();
+  let   letterIdx = 0;
+  for (const item of items) {
+    if (!item.superset_group_id) {
+      result.push({ type: 'regular', item });
+    } else {
+      const gid = item.superset_group_id;
+      if (!seen.has(gid)) {
+        const entry = {
+          type:    'superset',
+          groupId: gid,
+          label:   String.fromCharCode(65 + letterIdx++),
+          group:   groupMap.get(gid) || { rest_secs: 60 },
+          items:   [],
+        };
+        seen.set(gid, entry);
+        result.push(entry);
+      }
+      seen.get(gid).items.push(item);
+    }
+  }
+  return result;
+}
+
 // ─────────────────────────────────────────────────────────────
 // ExerciseBlock
 // ─────────────────────────────────────────────────────────────
@@ -177,6 +205,168 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
 }
 
 // ─────────────────────────────────────────────────────────────
+// SupersetExerciseRow — one exercise inside a superset block
+// ─────────────────────────────────────────────────────────────
+
+function SupersetExerciseRow({ item, setCount, isActive, isRoundDone, isLogging, onLog, onDeleteSet, loggedSets, weightUnit }) {
+  const setsForThis = loggedSets.filter(s => s.exercise_id === item.exercise_id);
+  const [reps,   setReps]   = useState(String(item.reps ?? 10));
+  const [weight, setWeight] = useState(item.weight_kg ? String(displayWeight(item.weight_kg, weightUnit)) : '0');
+  const [err,    setErr]    = useState(null);
+
+  useEffect(() => {
+    if (!isActive) return;
+    const last = setsForThis[setsForThis.length - 1];
+    if (last?.weight_kg != null) setWeight(String(displayWeight(last.weight_kg, weightUnit)));
+    if (last?.reps      != null) setReps(String(last.reps));
+  }, [isActive]);
+
+  async function handleLog() {
+    setErr(null);
+    const result = await onLog(item, {
+      reps:       parseInt(reps, 10) || 1,
+      weight_kg:  parseFloat(weight) > 0 ? toKg(weight, weightUnit) : null,
+      set_number: setCount + 1,
+    });
+    if (result?.error) setErr(result.error);
+  }
+
+  return (
+    <div className={`${styles.ssExercise} ${isActive ? styles.ssExerciseActive : ''}`}>
+      <div className={styles.ssExerciseHeader}>
+        <div className={styles.ssExerciseInfo}>
+          <span className={styles.ssMuscle}>{item.muscle_group?.toUpperCase()}</span>
+          <span className={styles.ssName}>{item.exercise_name}</span>
+          <span className={styles.ssPlan}>
+            {item.reps} reps{item.weight_kg ? ` · ${displayWeight(item.weight_kg, weightUnit)}${weightUnit}` : ''}
+          </span>
+        </div>
+        {isRoundDone && <span className={styles.ssCheck}>✓</span>}
+      </div>
+
+      {setsForThis.length > 0 && (
+        <div className={styles.ssLoggedSets}>
+          {setsForThis.map((set, i) => (
+            <div key={set.set_id ?? i} className={styles.setRow}>
+              <span className={styles.setNum}>SET {i + 1}</span>
+              <span className={styles.setVal}>{set.reps} reps</span>
+              <span className={styles.setVal}>{set.weight_kg ? formatWeight(set.weight_kg, weightUnit) : 'bw'}</span>
+              <button className={styles.deleteSetBtn} onClick={() => onDeleteSet(set.set_id)} aria-label="Delete set">✕</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {isActive && (
+        <div className={styles.ssLogForm}>
+          <div className={styles.logInputs}>
+            <div className={styles.logInputGroup}>
+              <label className={styles.logLabel}>REPS</label>
+              <input
+                className={styles.logInput}
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max="100"
+                value={reps}
+                onChange={e => setReps(e.target.value)}
+                onFocus={e => e.target.select()}
+              />
+            </div>
+            <div className={styles.logInputSep} />
+            <div className={styles.logInputGroup}>
+              <label className={styles.logLabel}>{weightUnit.toUpperCase()}</label>
+              <input
+                className={styles.logInput}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.5"
+                value={weight}
+                onChange={e => setWeight(e.target.value)}
+                onFocus={e => e.target.select()}
+              />
+            </div>
+          </div>
+          {err && <p className={styles.errMsg}>{err}</p>}
+          <button className={styles.logBtn} onClick={handleLog} disabled={isLogging}>
+            {isLogging ? '…' : `LOG SET ${setCount + 1}`}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// SupersetBlock — grouped superset container
+// ─────────────────────────────────────────────────────────────
+
+function SupersetBlock({ groupId, label, group, items, loggedSets, isLogging, onLog, onRoundComplete, onDeleteSet, restRemaining, onSkipRest, weightUnit }) {
+  const rounds        = items[0]?.sets ?? 3;
+  const setCountPerEx = items.map(item =>
+    loggedSets.filter(s => s.exercise_id === item.exercise_id).length
+  );
+  const completedRounds = Math.min(...setCountPerEx);
+  const isFinished      = completedRounds >= rounds;
+  const activeIdx       = isFinished ? -1 : setCountPerEx.findIndex(c => c === completedRounds);
+
+  return (
+    <div className={styles.supersetBlock}>
+      <div className={styles.supersetHeader}>
+        <div className={styles.supersetMeta}>
+          <span className={styles.supersetBadge}>SUPERSET {label}</span>
+          <span className={styles.supersetRoundCount}>{completedRounds}/{rounds} ROUNDS</span>
+        </div>
+        <div className={styles.roundDots}>
+          {Array.from({ length: rounds }).map((_, i) => (
+            <span key={i} className={`${styles.roundDot} ${i < completedRounds ? styles.roundDotDone : ''}`} />
+          ))}
+        </div>
+      </div>
+
+      {restRemaining > 0 && (
+        <div className={styles.restBanner}>
+          <span className={styles.restLabel}>REST</span>
+          <span className={styles.restCount}>{formatTime(restRemaining)}</span>
+          <button className={styles.skipBtn} onClick={onSkipRest}>SKIP</button>
+        </div>
+      )}
+
+      <div className={styles.supersetExercises}>
+        {items.map((item, idx) => {
+          const setCount    = setCountPerEx[idx];
+          const isActive    = idx === activeIdx && restRemaining === 0 && !isFinished;
+          const isRoundDone = setCount > completedRounds;
+          const isLast      = idx === items.length - 1;
+
+          async function handleExLog(logItem, data) {
+            const result = await onLog(logItem, data);
+            if (!result?.error && isLast) onRoundComplete(group.rest_secs || 60);
+            return result;
+          }
+
+          return (
+            <SupersetExerciseRow
+              key={item.id}
+              item={item}
+              setCount={setCount}
+              isActive={isActive}
+              isRoundDone={isRoundDone}
+              isLogging={isLogging}
+              onLog={handleExLog}
+              onDeleteSet={onDeleteSet}
+              loggedSets={loggedSets}
+              weightUnit={weightUnit}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
 // ActiveWorkoutPage
 // ─────────────────────────────────────────────────────────────
 
@@ -278,8 +468,9 @@ export default function ActiveWorkoutPage() {
 
   // ── Actions ──────────────────────────────────────────────────
 
-  async function handleLog(item, { reps, weight_kg, set_number }) {
-    const result = await logSet({
+  // Logs a set — no rest timer side effect (used by SupersetBlock)
+  async function logASet(item, { reps, weight_kg, set_number }) {
+    return await logSet({
       exercise_id:   item.exercise_id,
       exercise_name: item.exercise_name,
       muscle_group:  item.muscle_group,
@@ -287,8 +478,12 @@ export default function ActiveWorkoutPage() {
       reps,
       weight_kg,
     });
+  }
+
+  // Logs a set + starts per-exercise rest timer (used by regular ExerciseBlock)
+  async function handleLog(item, { reps, weight_kg, set_number }) {
+    const result = await logASet(item, { reps, weight_kg, set_number });
     if (!result?.error) {
-      // Start rest countdown after every logged set
       setRestTimers(prev => ({ ...prev, [item.exercise_id]: item.rest_secs || 60 }));
     }
     return result;
@@ -314,14 +509,6 @@ export default function ActiveWorkoutPage() {
 
   function handleSkipRest(exerciseId) {
     setRestTimers(prev => ({ ...prev, [exerciseId]: 0 }));
-  }
-
-  function handleNextExercise(currentExerciseId) {
-    const items = routine.items;
-    const idx   = items.findIndex(i => i.exercise_id === currentExerciseId);
-    if (idx < items.length - 1) {
-      setOpenId(items[idx + 1].exercise_id);
-    }
   }
 
   async function handleFinish() {
@@ -426,26 +613,56 @@ export default function ActiveWorkoutPage() {
             </div>
           </>
         )}
-        {routine.items.map((item, idx) => (
-          <ExerciseBlock
-            key={item.id}
-            item={{
-              ...item,
-              _open:     openId === item.exercise_id,
-              _hasNext:  idx < routine.items.length - 1,
-              _onToggle: () => setOpenId(prev => prev === item.exercise_id ? null : item.exercise_id),
-            }}
-            loggedSets={loggedSets}
-            isLogging={isLogging}
-            onLog={handleLog}
-            onDeleteSet={deleteSet}
-            restRemaining={restTimers[item.exercise_id] ?? 0}
-            onSkipRest={() => handleSkipRest(item.exercise_id)}
-            onNextExercise={() => handleNextExercise(item.exercise_id)}
-            suggestion={suggestionsMap.get(item.exercise_id)}
-            weightUnit={weightUnit}
-          />
-        ))}
+        {groupItems(routine.items, routine.superset_groups).map((entry, idx, grouped) => {
+          if (entry.type === 'regular') {
+            const { item } = entry;
+            return (
+              <ExerciseBlock
+                key={item.id}
+                item={{
+                  ...item,
+                  _open:     openId === item.exercise_id,
+                  _hasNext:  idx < grouped.length - 1,
+                  _onToggle: () => setOpenId(prev => prev === item.exercise_id ? null : item.exercise_id),
+                }}
+                loggedSets={loggedSets}
+                isLogging={isLogging}
+                onLog={handleLog}
+                onDeleteSet={deleteSet}
+                restRemaining={restTimers[item.exercise_id] ?? 0}
+                onSkipRest={() => handleSkipRest(item.exercise_id)}
+                onNextExercise={() => {
+                  if (idx < grouped.length - 1) {
+                    const next   = grouped[idx + 1];
+                    const nextId = next.type === 'regular' ? next.item.exercise_id : next.items[0].exercise_id;
+                    setOpenId(nextId);
+                  }
+                }}
+                suggestion={suggestionsMap.get(item.exercise_id)}
+                weightUnit={weightUnit}
+              />
+            );
+          }
+          // superset group
+          const ssKey = `ss_${entry.groupId}`;
+          return (
+            <SupersetBlock
+              key={entry.groupId}
+              groupId={entry.groupId}
+              label={entry.label}
+              group={entry.group}
+              items={entry.items}
+              loggedSets={loggedSets}
+              isLogging={isLogging}
+              onLog={logASet}
+              onRoundComplete={restSecs => setRestTimers(prev => ({ ...prev, [ssKey]: restSecs }))}
+              onDeleteSet={deleteSet}
+              restRemaining={restTimers[ssKey] ?? 0}
+              onSkipRest={() => handleSkipRest(ssKey)}
+              weightUnit={weightUnit}
+            />
+          );
+        })}
 
         {totalSets > 0 && (
           <p className={styles.totalSets}>{totalSets} set{totalSets !== 1 ? 's' : ''} logged</p>

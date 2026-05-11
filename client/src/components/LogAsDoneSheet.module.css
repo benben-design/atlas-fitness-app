@@ -1,0 +1,276 @@
+/* client/src/components/LogAsDoneSheet.module.css */
+
+/* ── Overlay ────────────────────────────────────────────────── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 200;
+  animation: fadeIn 200ms ease;
+}
+
+/* ── Sheet ──────────────────────────────────────────────────── */
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 201;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+@keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+.handle {
+  width: 36px;
+  height: 4px;
+  background: var(--color-border);
+  border-radius: 2px;
+  margin: 14px auto 0;
+  flex-shrink: 0;
+}
+
+/* ── Shared text ────────────────────────────────────────────── */
+.routineTag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  letter-spacing: 0.04em;
+  color: var(--color-text);
+  line-height: 1;
+  margin-top: 4px;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  margin-bottom: 8px;
+}
+
+/* ── Shared buttons ─────────────────────────────────────────── */
+.primaryBtn {
+  width: 100%;
+  padding: 16px;
+  background: var(--color-accent);
+  color: #0a0a0f;
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+.primaryBtn:active:not(:disabled) { transform: scale(0.98); }
+.primaryBtn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.secondaryBtn {
+  width: 100%;
+  padding: 15px;
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+.secondaryBtn:hover { border-color: var(--color-accent); color: var(--color-accent); }
+
+/* ── Confirm phase ──────────────────────────────────────────── */
+.confirmBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px var(--space-lg) calc(var(--space-xl) + var(--safe-bottom));
+}
+
+.confirmBtns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* ── Edit phase ─────────────────────────────────────────────── */
+.editBody {
+  display: flex;
+  flex-direction: column;
+  padding: 24px var(--space-lg) 0;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.backBtn {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  min-height: 44px;
+  transition: color var(--transition-fast);
+}
+.backBtn:hover { color: var(--color-text); }
+
+/* ── Scrollable exercise list ───────────────────────────────── */
+.exerciseList {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding-bottom: 4px;
+}
+
+/* ── Exercise card ──────────────────────────────────────────── */
+.exCard {
+  background: var(--color-surface-2, #1c1c28);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 14px var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.exInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.exMuscle {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--color-accent);
+}
+
+.exName {
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--color-text);
+  line-height: 1.1;
+}
+
+/* ── Exercise controls row ──────────────────────────────────── */
+.exControls {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.controlGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.controlLabel {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--color-text-muted);
+}
+
+/* ── Sets stepper ───────────────────────────────────────────── */
+.stepper {
+  display: flex;
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.stepperBtn {
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  font-size: 20px;
+  width: 36px;
+  height: 40px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition-fast);
+  flex-shrink: 0;
+}
+.stepperBtn:hover  { background: rgba(232, 255, 71, 0.08); }
+.stepperBtn:active { background: rgba(232, 255, 71, 0.16); }
+
+.stepperVal {
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--color-text);
+  min-width: 30px;
+  text-align: center;
+}
+
+/* ── Reps / weight inputs ───────────────────────────────────── */
+.controlInput {
+  width: 64px;
+  height: 40px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 17px;
+  text-align: center;
+  padding: 0 6px;
+  outline: none;
+  -moz-appearance: textfield;
+  transition: border-color var(--transition-fast);
+}
+.controlInput::-webkit-inner-spin-button,
+.controlInput::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.controlInput:focus { border-color: var(--color-accent); }
+.controlInput::placeholder { color: var(--color-text-muted); font-size: 14px; }
+
+/* ── Sticky footer in edit mode ─────────────────────────────── */
+.editFooter {
+  flex-shrink: 0;
+  padding: var(--space-md) 0 calc(var(--space-xl) + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.error {
+  font-size: 13px;
+  color: var(--color-danger);
+  text-align: center;
+}
