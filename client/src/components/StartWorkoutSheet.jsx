@@ -3,12 +3,14 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { fetchRoutines, fetchRoutine } from '../api/routines.js';
+import { useDragDismiss } from '../hooks/useDragDismiss.js';
 import styles from './StartWorkoutSheet.module.css';
 
 const ROUTINE_KEY = 'atlas_active_routine';
 
 export default function StartWorkoutSheet({ onClose, onStartSession, hasActiveSession }) {
   const navigate = useNavigate();
+  const { elementRef, handleRef, backdropRef } = useDragDismiss({ onClose });
 
   const [routines, setRoutines]   = useState([]);
   const [loading, setLoading]     = useState(true);
@@ -56,9 +58,9 @@ export default function StartWorkoutSheet({ onClose, onStartSession, hasActiveSe
 
   return createPortal(
     <>
-      <div className={styles.overlay} onClick={onClose} />
-      <div className={styles.sheet}>
-        <div className={styles.handle} />
+      <div className={styles.overlay} ref={backdropRef} onClick={onClose} />
+      <div className={styles.sheet} ref={elementRef}>
+        <div className={styles.handle} ref={handleRef} />
         <h2 className={styles.title}>START WORKOUT</h2>
 
         {/* ── Continue last workout ─────────────────────────── */}

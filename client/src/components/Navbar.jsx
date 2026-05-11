@@ -1,59 +1,9 @@
 // client/src/components/Navbar.jsx
 import { useNavigate, useLocation } from 'react-router-dom';
+import { Home, Clock, Dumbbell, BarChart2, MessageSquare } from 'lucide-react';
 import styles          from './Navbar.module.css';
 import { useAuth }     from '../hooks/useAuth.jsx';
 import AvatarCharacter from './AvatarCharacter.jsx';
-
-// ── SVG icons for the bottom tab bar ────────────────────────
-function IconHome({ active }) {
-  const c = active ? 'var(--color-accent)' : 'var(--color-text-muted)';
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 12L12 3l9 9" /><path d="M9 21V12h6v9" /><path d="M3 12v9h18V12" />
-    </svg>
-  );
-}
-
-function IconHistory({ active }) {
-  const c = active ? 'var(--color-accent)' : 'var(--color-text-muted)';
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 15" />
-    </svg>
-  );
-}
-
-function IconWorkouts({ active }) {
-  const c = active ? 'var(--color-accent)' : 'var(--color-text-muted)';
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="8" y1="6" x2="21" y2="6" />
-      <line x1="8" y1="12" x2="21" y2="12" />
-      <line x1="8" y1="18" x2="21" y2="18" />
-      <circle cx="3" cy="6" r="1.2" fill={c} stroke="none" />
-      <circle cx="3" cy="12" r="1.2" fill={c} stroke="none" />
-      <circle cx="3" cy="18" r="1.2" fill={c} stroke="none" />
-    </svg>
-  );
-}
-
-function IconProgress({ active }) {
-  const c = active ? 'var(--color-accent)' : 'var(--color-text-muted)';
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-    </svg>
-  );
-}
-
-function IconCoach({ active }) {
-  const c = active ? 'var(--color-accent)' : 'var(--color-text-muted)';
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-    </svg>
-  );
-}
 
 // ── Avatar button (navigates to /profile) ────────────────────
 
@@ -144,23 +94,23 @@ export default function Navbar() {
           />
 
           <button className={`${styles.tabBtn} ${at('/workouts') ? styles.tabBtnActive : ''}`} onClick={() => navigate('/workouts')}>
-            <IconWorkouts active={at('/workouts')} />
+            <Dumbbell size={22} strokeWidth={1.8} color={at('/workouts') ? 'var(--color-accent)' : 'var(--color-text-muted)'} />
             <span className={styles.tabLabel}>Workouts</span>
           </button>
           <button className={`${styles.tabBtn} ${at('/') ? styles.tabBtnActive : ''}`} onClick={() => navigate('/')}>
-            <IconHome active={at('/')} />
+            <Home size={22} strokeWidth={1.8} color={at('/') ? 'var(--color-accent)' : 'var(--color-text-muted)'} />
             <span className={styles.tabLabel}>Home</span>
           </button>
           <button className={`${styles.tabBtn} ${at('/history') ? styles.tabBtnActive : ''}`} onClick={() => navigate('/history')}>
-            <IconHistory active={at('/history')} />
+            <Clock size={22} strokeWidth={1.8} color={at('/history') ? 'var(--color-accent)' : 'var(--color-text-muted)'} />
             <span className={styles.tabLabel}>History</span>
           </button>
           <button className={`${styles.tabBtn} ${at('/progress') ? styles.tabBtnActive : ''}`} onClick={() => navigate('/progress')}>
-            <IconProgress active={at('/progress')} />
+            <BarChart2 size={22} strokeWidth={1.8} color={at('/progress') ? 'var(--color-accent)' : 'var(--color-text-muted)'} />
             <span className={styles.tabLabel}>Progress</span>
           </button>
           <button className={`${styles.tabBtn} ${at('/coach') ? styles.tabBtnActive : ''}`} onClick={() => navigate('/coach')}>
-            <IconCoach active={at('/coach')} />
+            <MessageSquare size={22} strokeWidth={1.8} color={at('/coach') ? 'var(--color-accent)' : 'var(--color-text-muted)'} />
             <span className={styles.tabLabel}>Coach</span>
           </button>
         </nav>

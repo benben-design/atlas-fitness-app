@@ -1,5 +1,6 @@
 // client/src/pages/MyWorkoutsPage.jsx
 import { useState, useEffect } from 'react';
+import { Play, MoreHorizontal, Plus, CheckCircle, Zap } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useRoutines }         from '../hooks/useRoutines.js';
 import { useAuth }             from '../hooks/useAuth.jsx';
@@ -56,6 +57,7 @@ function WorkoutCard({ routine, onOpen, onStart, onLogAsDone, logAsDoneLoadingId
 
   return (
     <div className={styles.card} onClick={() => onOpen(routine.id)}>
+
       <div className={styles.cardBody}>
         <h3 className={styles.cardName}>{routine.name}</h3>
         {routine.description && (
@@ -70,7 +72,7 @@ function WorkoutCard({ routine, onOpen, onStart, onLogAsDone, logAsDoneLoadingId
         </div>
       </div>
 
-      {/* ── Actions ───────────────────────────────────────── */}
+      {/* ── Start + log + menu — right side ───────────────── */}
       <div className={styles.cardActions} onClick={e => e.stopPropagation()}>
         <button
           className={styles.startBtn}
@@ -78,16 +80,7 @@ function WorkoutCard({ routine, onOpen, onStart, onLogAsDone, logAsDoneLoadingId
           disabled={starting || routine.item_count === 0}
           aria-label="Start workout"
         >
-          {starting ? '···' : '▶ Start'}
-        </button>
-
-        <button
-          className={styles.logAsDoneBtn}
-          onClick={handleLogAsDone}
-          disabled={logAsDoneLoadingId === routine.id || routine.item_count === 0}
-          aria-label="Log as done"
-        >
-          {logAsDoneLoadingId === routine.id ? '···' : '✓ LOG'}
+          {starting ? '···' : <><Play size={13} strokeWidth={2.5} /><span className={styles.startBtnLabel}>Start</span></>}
         </button>
 
         <div className={styles.menuWrap}>
@@ -96,7 +89,7 @@ function WorkoutCard({ routine, onOpen, onStart, onLogAsDone, logAsDoneLoadingId
             onClick={() => setMenuOpen(o => !o)}
             aria-label="More options"
           >
-            ···
+            <MoreHorizontal size={18} strokeWidth={2} />
           </button>
           {menuOpen && (
             <>
@@ -105,6 +98,14 @@ function WorkoutCard({ routine, onOpen, onStart, onLogAsDone, logAsDoneLoadingId
                 onClick={() => setMenuOpen(false)}
               />
               <div className={styles.menu}>
+                <button
+                  className={`${styles.menuItem} ${styles.menuItemLog}`}
+                  onClick={() => { onLogAsDone(routine.id); setMenuOpen(false); }}
+                  disabled={logAsDoneLoadingId === routine.id || routine.item_count === 0}
+                >
+                  {logAsDoneLoadingId === routine.id ? 'Loading…' : <><CheckCircle size={14} />Log as done</>}
+                </button>
+                <div className={styles.menuDivider} />
                 <button
                   className={styles.menuItem}
                   onClick={() => { onDuplicate(routine.id); setMenuOpen(false); }}
@@ -289,12 +290,10 @@ export default function MyWorkoutsPage() {
         <p className={styles.subtitle}>Your saved routines</p>
         <div className={styles.headerBtns}>
           <button className={styles.headerNewBtn} onClick={() => setShowCreate(true)}>
-            + New
+            <Plus size={13} strokeWidth={2.5} />New
           </button>
           <button className={styles.headerAiBtn} onClick={() => setShowGenerate(true)}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
-            </svg>
+            <Zap size={13} strokeWidth={2.5} />
             AI Generate
           </button>
         </div>
@@ -344,7 +343,7 @@ export default function MyWorkoutsPage() {
       {/* ── New workout button — below the list ─────────────── */}
       {!loading && !error && (
         <button className={styles.newBtn} onClick={() => setShowCreate(true)}>
-          + New Workout
+          <Plus size={15} strokeWidth={2.5} />New Workout
         </button>
       )}
 

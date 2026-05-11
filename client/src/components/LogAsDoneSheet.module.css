@@ -37,6 +37,8 @@
   border-radius: 2px;
   margin: 14px auto 0;
   flex-shrink: 0;
+  cursor: grab;
+  touch-action: none;
 }
 
 /* ── Shared text ────────────────────────────────────────────── */

@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { authFetch } from '../lib/api.js';
 import { displayWeight, toKg } from '../lib/units.js';
+import { useDragDismiss } from '../hooks/useDragDismiss.js';
 import styles from './LogAsDoneSheet.module.css';
 
 export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit }) {
   const [phase, setPhase] = useState('confirm'); // 'confirm' | 'edit' | 'logging'
   const [error, setError] = useState(null);
+  const { elementRef, handleRef, backdropRef } = useDragDismiss({ onClose });
 
   const [editItems, setEditItems] = useState(
     (routine.items || []).map(item => ({
@@ -68,9 +70,9 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
   // ── Render ─────────────────────────────────────────────────
   return createPortal(
     <>
-      <div className={styles.overlay} onClick={onClose} />
-      <div className={styles.sheet}>
-        <div className={styles.handle} />
+      <div className={styles.overlay} ref={backdropRef} onClick={onClose} />
+      <div className={styles.sheet} ref={elementRef}>
+        <div className={styles.handle} ref={handleRef} />
 
         {/* ── Phase: Confirm ──────────────────────────────── */}
         {phase === 'confirm' && (

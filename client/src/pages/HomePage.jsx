@@ -8,6 +8,7 @@
 import { useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { MousePointer, RotateCcw } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth.jsx';
 import MuscleModel        from '../components/MuscleModel.jsx';
 import ExercisePanel      from '../components/ExercisePanel.jsx';
@@ -142,8 +143,8 @@ export default function HomePage() {
             <MuscleModel onMuscleClick={handleMuscleClick} selectedMuscle={selectedMuscle} />
           </div>
           <p className={styles.modelHint}>
-            <span>✦ Tap a muscle to begin</span>
-            <span>⟳ Drag to rotate · Scroll to zoom</span>
+            <span className={styles.modelHintItem}><MousePointer size={10} strokeWidth={2} />Tap a muscle to begin</span>
+            <span className={styles.modelHintItem}><RotateCcw size={10} strokeWidth={2} style={{ position: 'relative', top: '-0.25px' }} />Drag to rotate · Scroll to zoom</span>
           </p>
         </div>
       </section>

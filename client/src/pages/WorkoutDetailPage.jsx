@@ -16,6 +16,7 @@ import {
   arrayMove,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { Info, X } from 'lucide-react';
 import {
   fetchRoutine, updateRoutine, updateItem, deleteItem, reorderItems,
   addItem, createSupersetGroup, updateSupersetGroup, deleteSupersetGroup,
@@ -257,12 +258,12 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
             onClick={e => { e.stopPropagation(); setDetailEx(item); }}
             aria-label="Exercise details"
             title="View details"
-          >ⓘ</button>
+          ><Info size={15} strokeWidth={2} /></button>
           <button
             className={styles.deleteBtn}
             onClick={e => { e.stopPropagation(); onDelete(item.id); }}
             aria-label="Remove exercise"
-          >✕</button>
+          ><X size={15} strokeWidth={2.5} /></button>
         </div>
       </div>
 

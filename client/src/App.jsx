@@ -217,7 +217,7 @@ function AppLayout() {
 export default function App() {
   return (
     <Routes>
-      <Route path="/signin" element={<PublicRoute><AuthPage initialMode="signin" /></PublicRoute>} />
+<Route path="/signin" element={<PublicRoute><AuthPage initialMode="signin" /></PublicRoute>} />
       <Route path="/signup" element={<PublicRoute><AuthPage initialMode="signup" /></PublicRoute>} />
       <Route path="/onboarding" element={<OnboardingRoute><OnboardingPage /></OnboardingRoute>} />
       <Route path="/workout/active" element={<ProtectedRoute><ActiveWorkoutPage /></ProtectedRoute>} />

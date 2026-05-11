@@ -1,6 +1,7 @@
 // client/src/components/ExercisePanel.jsx
 import { useState, useEffect } from 'react';
 import { createPortal }        from 'react-dom';
+import { Info, Plus }          from 'lucide-react';
 import styles                  from './ExercisePanel.module.css';
 import MusclePreview           from './MusclePreview';
 import AddToWorkoutSheet       from './AddToWorkoutSheet.jsx';
@@ -64,13 +65,13 @@ function ExerciseCard({ exercise, onAddToWorkout, onShowDetail }) {
             onClick={() => onShowDetail(exercise)}
             aria-label="Exercise details"
             title="View details"
-          >ⓘ</button>
+          ><Info size={15} strokeWidth={2} /></button>
           <button
             className={styles.addToWorkoutBtn}
             onClick={() => onAddToWorkout(exercise)}
             aria-label="Add to workout"
             title="Add to workout"
-          >+</button>
+          ><Plus size={16} strokeWidth={2.5} /></button>
         </div>
       </div>
       <p className={styles.description}>{exercise.description}</p>
