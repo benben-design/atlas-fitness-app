@@ -11,6 +11,6 @@ At the very beginning of every conversation, before doing anything else, ask:
 
 ## Current Branch
 
-Active branch: `03-05-26_profile-page`
+Active branch: `11-05-26_fixxing bugs`
 
 Do not skip this step, even for small tasks or quick questions.

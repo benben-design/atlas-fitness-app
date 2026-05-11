@@ -2,7 +2,7 @@
 
 ## What This Is
 
-**Atlas** — a full-stack fitness tracking web app. Users sign in, interact with a 3D muscle model to find exercises, log live workout sets, save reusable workout routines (playlist-style), and review their history.
+**Atlas** — a full-stack fitness tracking mobile web app. Users sign in, interact with a 3D muscle model to find exercises, log live workout sets, save reusable workout routines (playlist-style), and review their history.
 
 ## Tech Stack
 
