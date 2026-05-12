@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
+import { Zap, Brain } from 'lucide-react';
 import { authFetch } from '../lib/api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import GenerateRoutineSheet from '../components/GenerateRoutineSheet.jsx';
@@ -177,7 +178,8 @@ export default function CoachPage({ isTabActive = false }) {
               className={styles.actionBtn}
               onClick={() => setShowGenerate(true)}
             >
-              ✦ Generate Routine
+              <Zap size={13} strokeWidth={2.5} />
+              Generate Routine
             </button>
             {messages.length > 0 && !streaming && (
               <button className={styles.clearBtn} onClick={handleClearHistory}>
@@ -202,7 +204,7 @@ export default function CoachPage({ isTabActive = false }) {
             </div>
           ) : messages.length === 0 ? (
             <div className={styles.empty}>
-              <div className={styles.emptyIcon}>✦</div>
+              <div className={styles.emptyIcon}><Brain size={48} strokeWidth={1.5} /></div>
               <h2 className={styles.emptyHeading}>Ask your coach anything</h2>
               <div className={styles.chips}>
                 {SUGGESTIONS.map(s => (

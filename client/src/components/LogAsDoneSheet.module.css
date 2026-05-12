@@ -163,7 +163,37 @@
   flex-direction: column;
   gap: 12px;
   flex-shrink: 0;
+  transition: opacity var(--transition-fast);
 }
+
+.exCardExcluded {
+  opacity: 0.4;
+}
+
+.exCardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.excludeBtn {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast), background var(--transition-fast);
+  margin-top: 2px;
+}
+.excludeBtn:hover { color: var(--color-text); background: rgba(255,255,255,0.06); }
 
 .exInfo {
   display: flex;
@@ -261,6 +291,52 @@
 .controlInput::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .controlInput:focus { border-color: var(--color-accent); }
 .controlInput::placeholder { color: var(--color-text-muted); font-size: 14px; }
+
+/* ── Superset block ─────────────────────────────────────────── */
+.supersetBlock {
+  border: 1px solid rgba(255, 159, 67, 0.3);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.supersetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px 7px 14px;
+  background: rgba(255, 159, 67, 0.06);
+  border-bottom: 1px solid rgba(255, 159, 67, 0.15);
+}
+
+.supersetLabel {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-superset, #ff9f43);
+}
+
+.supersetRest {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 159, 67, 0.65);
+}
+
+/* Exercise cards inside a superset — flush edges, orange bottom divider, compact */
+.exCardInSuperset {
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  border-bottom: 1px solid rgba(255, 159, 67, 0.12);
+  padding: 9px var(--space-md);
+  gap: 8px;
+}
+
+.exCardInSuperset:last-child {
+  border-bottom: none;
+}
 
 /* ── Sticky footer in edit mode ─────────────────────────────── */
 .editFooter {

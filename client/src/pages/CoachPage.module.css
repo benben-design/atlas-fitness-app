@@ -51,6 +51,9 @@
 }
 
 .actionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: rgba(232, 255, 71, 0.08);
   border: 1px solid rgba(232, 255, 71, 0.3);
   border-radius: 100px;
@@ -63,13 +66,15 @@
   cursor: pointer;
   transition:
     background     var(--transition-fast),
-    border-color   var(--transition-fast);
+    border-color   var(--transition-fast),
+    box-shadow     var(--transition-fast);
   -webkit-tap-highlight-color: transparent;
 }
 
 .actionBtn:hover {
   background: rgba(232, 255, 71, 0.14);
   border-color: rgba(232, 255, 71, 0.55);
+  box-shadow: 0 0 12px rgba(232, 255, 71, 0.15);
 }
 
 .clearBtn {
@@ -144,10 +149,11 @@
 }
 
 .emptyIcon {
-  font-size: 52px;
   color: var(--color-accent);
-  line-height: 1;
-  filter: drop-shadow(0 0 20px rgba(232, 255, 71, 0.5));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 16px rgba(232, 255, 71, 0.55));
 }
 
 .emptyHeading {

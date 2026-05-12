@@ -6,24 +6,179 @@ import { displayWeight, toKg } from '../lib/units.js';
 import { useDragDismiss } from '../hooks/useDragDismiss.js';
 import styles from './LogAsDoneSheet.module.css';
 
+// ─────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────
+
+function buildSegments(items, supersetGroups) {
+  const groupMap = new Map((supersetGroups || []).map(g => [g.id, g]));
+  const result = [];
+  for (const item of items) {
+    if (!item.superset_group_id) {
+      result.push({ type: 'item', item });
+    } else {
+      const last = result[result.length - 1];
+      if (last?.type === 'superset' && last.groupId === item.superset_group_id) {
+        last.items.push(item);
+      } else {
+        result.push({
+          type:    'superset',
+          groupId: item.superset_group_id,
+          group:   groupMap.get(item.superset_group_id) ?? { rest_secs: 60 },
+          items:   [item],
+        });
+      }
+    }
+  }
+  return result;
+}
+
+// ─────────────────────────────────────────────────────────────
+// ExerciseCard — single exercise row (used standalone + in superset)
+// ─────────────────────────────────────────────────────────────
+
+function ExerciseCard({ item, idx, excluded, onToggleExclude, onUpdate, weightUnit, inSuperset }) {
+  const isExcluded = excluded.has(item.exercise_id);
+
+  return (
+    <div className={`${styles.exCard} ${isExcluded ? styles.exCardExcluded : ''} ${inSuperset ? styles.exCardInSuperset : ''}`}>
+      <div className={styles.exCardTop}>
+        <div className={styles.exInfo}>
+          <span className={styles.exMuscle}>{item.muscle_group?.toUpperCase()}</span>
+          <span className={styles.exName}>{item.exercise_name}</span>
+        </div>
+        <button
+          className={styles.excludeBtn}
+          onClick={() => onToggleExclude(item.exercise_id)}
+          aria-label={isExcluded ? 'Include exercise' : 'Skip exercise'}
+        >
+          {isExcluded ? '↩' : '✕'}
+        </button>
+      </div>
+
+      {!isExcluded && (
+        <div className={styles.exControls}>
+          <div className={styles.controlGroup}>
+            <span className={styles.controlLabel}>SETS</span>
+            <div className={styles.stepper}>
+              <button
+                className={styles.stepperBtn}
+                onClick={() => onUpdate(idx, 'sets', Math.max(1, item.sets - 1))}
+              >−</button>
+              <span className={styles.stepperVal}>{item.sets}</span>
+              <button
+                className={styles.stepperBtn}
+                onClick={() => onUpdate(idx, 'sets', Math.min(20, item.sets + 1))}
+              >+</button>
+            </div>
+          </div>
+
+          <div className={styles.controlGroup}>
+            <span className={styles.controlLabel}>REPS</span>
+            <input
+              className={styles.controlInput}
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max="100"
+              value={item.reps}
+              onChange={e => onUpdate(idx, 'reps', parseInt(e.target.value) || 1)}
+              onFocus={e => e.target.select()}
+            />
+          </div>
+
+          <div className={styles.controlGroup}>
+            <span className={styles.controlLabel}>{weightUnit.toUpperCase()}</span>
+            <input
+              className={styles.controlInput}
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.5"
+              placeholder="—"
+              value={item.weight}
+              onChange={e => onUpdate(idx, 'weight', e.target.value)}
+              onFocus={e => e.target.select()}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// SupersetBlock — orange-bordered group container
+// ─────────────────────────────────────────────────────────────
+
+function SupersetBlock({ segment, editItems, excluded, onToggleExclude, onUpdate, weightUnit }) {
+  const { group, items } = segment;
+
+  return (
+    <div className={styles.supersetBlock}>
+      <div className={styles.supersetHeader}>
+        <span className={styles.supersetLabel}>Superset</span>
+        {group.rest_secs != null && (
+          <span className={styles.supersetRest}>{group.rest_secs}s rest</span>
+        )}
+      </div>
+      {items.map(item => {
+        const idx = editItems.findIndex(e => e.exercise_id === item.exercise_id);
+        return (
+          <ExerciseCard
+            key={item.exercise_id}
+            item={item}
+            idx={idx}
+            excluded={excluded}
+            onToggleExclude={onToggleExclude}
+            onUpdate={onUpdate}
+            weightUnit={weightUnit}
+            inSuperset
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// LogAsDoneSheet
+// ─────────────────────────────────────────────────────────────
+
 export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit }) {
   const [phase, setPhase] = useState('confirm'); // 'confirm' | 'edit' | 'logging'
   const [error, setError] = useState(null);
   const { elementRef, handleRef, backdropRef } = useDragDismiss({ onClose });
 
+  const [excluded, setExcluded] = useState(new Set());
+
   const [editItems, setEditItems] = useState(
     (routine.items || []).map(item => ({
-      exercise_id:   item.exercise_id,
-      exercise_name: item.exercise_name,
-      muscle_group:  item.muscle_group,
-      sets:          item.sets  ?? 3,
-      reps:          item.reps  ?? 10,
-      weight:        item.weight_kg ? String(displayWeight(item.weight_kg, weightUnit)) : '',
+      exercise_id:      item.exercise_id,
+      exercise_name:    item.exercise_name,
+      muscle_group:     item.muscle_group,
+      superset_group_id: item.superset_group_id ?? null,
+      sets:             item.sets  ?? 3,
+      reps:             item.reps  ?? 10,
+      weight:           item.weight_kg ? String(displayWeight(item.weight_kg, weightUnit)) : '',
     }))
   );
 
+  function toggleExclude(exerciseId) {
+    setExcluded(prev => {
+      const next = new Set(prev);
+      next.has(exerciseId) ? next.delete(exerciseId) : next.add(exerciseId);
+      return next;
+    });
+  }
+
+  function updateItem(idx, field, value) {
+    setEditItems(prev => prev.map((item, i) => i === idx ? { ...item, [field]: value } : item));
+  }
+
   // ── Core logging logic ─────────────────────────────────────
   async function logWorkout(items) {
+    const activeItems = items.filter(i => !excluded.has(i.exercise_id));
     setPhase('logging');
     setError(null);
     try {
@@ -32,7 +187,7 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
       if (!sessionJson.session_id) throw new Error();
       const { session_id } = sessionJson;
 
-      for (const item of items) {
+      for (const item of activeItems) {
         const weight_kg = item.weight && parseFloat(item.weight) > 0
           ? toKg(item.weight, weightUnit)
           : null;
@@ -61,11 +216,8 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
     }
   }
 
-  function updateItem(idx, field, value) {
-    setEditItems(prev => prev.map((item, i) => i === idx ? { ...item, [field]: value } : item));
-  }
-
   const isLogging = phase === 'logging';
+  const segments  = buildSegments(editItems, routine.superset_groups ?? []);
 
   // ── Render ─────────────────────────────────────────────────
   return createPortal(
@@ -112,63 +264,29 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
 
             {/* Scrollable exercise list */}
             <div className={styles.exerciseList}>
-              {editItems.map((item, idx) => (
-                <div key={item.exercise_id} className={styles.exCard}>
-                  <div className={styles.exInfo}>
-                    <span className={styles.exMuscle}>{item.muscle_group?.toUpperCase()}</span>
-                    <span className={styles.exName}>{item.exercise_name}</span>
-                  </div>
-
-                  <div className={styles.exControls}>
-                    {/* Sets stepper */}
-                    <div className={styles.controlGroup}>
-                      <span className={styles.controlLabel}>SETS</span>
-                      <div className={styles.stepper}>
-                        <button
-                          className={styles.stepperBtn}
-                          onClick={() => updateItem(idx, 'sets', Math.max(1, item.sets - 1))}
-                        >−</button>
-                        <span className={styles.stepperVal}>{item.sets}</span>
-                        <button
-                          className={styles.stepperBtn}
-                          onClick={() => updateItem(idx, 'sets', Math.min(20, item.sets + 1))}
-                        >+</button>
-                      </div>
-                    </div>
-
-                    {/* Reps */}
-                    <div className={styles.controlGroup}>
-                      <span className={styles.controlLabel}>REPS</span>
-                      <input
-                        className={styles.controlInput}
-                        type="number"
-                        inputMode="numeric"
-                        min="1"
-                        max="100"
-                        value={item.reps}
-                        onChange={e => updateItem(idx, 'reps', parseInt(e.target.value) || 1)}
-                        onFocus={e => e.target.select()}
-                      />
-                    </div>
-
-                    {/* Weight */}
-                    <div className={styles.controlGroup}>
-                      <span className={styles.controlLabel}>{weightUnit.toUpperCase()}</span>
-                      <input
-                        className={styles.controlInput}
-                        type="number"
-                        inputMode="decimal"
-                        min="0"
-                        step="0.5"
-                        placeholder="—"
-                        value={item.weight}
-                        onChange={e => updateItem(idx, 'weight', e.target.value)}
-                        onFocus={e => e.target.select()}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
+              {segments.map((seg, segIdx) =>
+                seg.type === 'item' ? (
+                  <ExerciseCard
+                    key={seg.item.exercise_id}
+                    item={seg.item}
+                    idx={editItems.findIndex(e => e.exercise_id === seg.item.exercise_id)}
+                    excluded={excluded}
+                    onToggleExclude={toggleExclude}
+                    onUpdate={updateItem}
+                    weightUnit={weightUnit}
+                  />
+                ) : (
+                  <SupersetBlock
+                    key={`ss-${seg.groupId}`}
+                    segment={seg}
+                    editItems={editItems}
+                    excluded={excluded}
+                    onToggleExclude={toggleExclude}
+                    onUpdate={updateItem}
+                    weightUnit={weightUnit}
+                  />
+                )
+              )}
             </div>
 
             {/* Sticky footer */}
