@@ -11,7 +11,7 @@ router.use(requireAuth);
 router.get('/stats', async (req, res) => {
   const userId = req.user.id;
   try {
-    const [weeklyRes, thisWeekRes, totalRes] = await Promise.all([
+    const [weeklyRes, thisWeekRes, totalRes, goalRes] = await Promise.all([
       pool.query(`
         SELECT
           DATE_TRUNC('week', started_at)::date AS week_start,
@@ -19,7 +19,7 @@ router.get('/stats', async (req, res) => {
         FROM workout_sessions
         WHERE user_id     = $1
           AND finished_at IS NOT NULL
-          AND started_at  >= NOW() - INTERVAL '9 weeks'
+          AND started_at  >= NOW() - INTERVAL '53 weeks'
         GROUP BY week_start
         ORDER BY week_start
       `, [userId]),
@@ -37,11 +37,16 @@ router.get('/stats', async (req, res) => {
         FROM workout_sessions
         WHERE user_id = $1 AND finished_at IS NOT NULL
       `, [userId]),
+
+      pool.query(`
+        SELECT sessions_per_week FROM user_goals WHERE user_id = $1
+      `, [userId]),
     ]);
 
     const weeklyRows = weeklyRes.rows;
+    const sessionsGoal = goalRes.rows[0]?.sessions_per_week ?? 1;
 
-    // Build streak: walk backwards week-by-week, count consecutive weeks with >= 1 session
+    // Build streak: consecutive weeks where the user met their session goal
     const now = new Date();
     const currentWeekStart = new Date(now);
     currentWeekStart.setDate(now.getDate() - ((now.getDay() + 6) % 7));
@@ -58,8 +63,10 @@ router.get('/stats', async (req, res) => {
       d.setDate(d.getDate() - i * 7);
       const key   = d.toISOString().slice(0, 10);
       const count = weekMap[key] ?? 0;
-      if (i === 0 && count === 0) continue;
-      if (count === 0) break;
+      const metGoal = count >= sessionsGoal;
+      // Current week: skip (don't break) if goal not yet met — week isn't over
+      if (i === 0 && !metGoal) continue;
+      if (!metGoal) break;
       streak++;
     }
 
