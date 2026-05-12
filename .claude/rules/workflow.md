@@ -11,6 +11,13 @@ At the very beginning of every conversation, before doing anything else, ask:
 
 ## Current Branch
 
-Active branch: `11-05-26_fixxing bugs`
+Active branch: `12-05-26_fixxing-bugs-2`
 
 Do not skip this step, even for small tasks or quick questions.
+
+## Git — Commit & Push
+
+**Never commit or push without explicit user instruction.**
+
+- Do not run `git commit`, `git push`, or `git merge` unless the user explicitly asks (e.g. "commit", "push", "merge to main").
+- Making changes and having them ready locally is fine — just don't ship them until told to.

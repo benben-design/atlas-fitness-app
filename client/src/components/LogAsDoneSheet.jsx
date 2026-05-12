@@ -38,7 +38,7 @@ function buildSegments(items, supersetGroups) {
 // ─────────────────────────────────────────────────────────────
 
 function ExerciseCard({ item, idx, excluded, onToggleExclude, onUpdate, weightUnit, inSuperset }) {
-  const isExcluded = excluded.has(item.exercise_id);
+  const isExcluded = excluded.has(item.id);
 
   return (
     <div className={`${styles.exCard} ${isExcluded ? styles.exCardExcluded : ''} ${inSuperset ? styles.exCardInSuperset : ''}`}>
@@ -49,7 +49,7 @@ function ExerciseCard({ item, idx, excluded, onToggleExclude, onUpdate, weightUn
         </div>
         <button
           className={styles.excludeBtn}
-          onClick={() => onToggleExclude(item.exercise_id)}
+          onClick={() => onToggleExclude(item.id)}
           aria-label={isExcluded ? 'Include exercise' : 'Skip exercise'}
         >
           {isExcluded ? '↩' : '✕'}
@@ -122,21 +122,18 @@ function SupersetBlock({ segment, editItems, excluded, onToggleExclude, onUpdate
           <span className={styles.supersetRest}>{group.rest_secs}s rest</span>
         )}
       </div>
-      {items.map(item => {
-        const idx = editItems.findIndex(e => e.exercise_id === item.exercise_id);
-        return (
-          <ExerciseCard
-            key={item.exercise_id}
-            item={item}
-            idx={idx}
-            excluded={excluded}
-            onToggleExclude={onToggleExclude}
-            onUpdate={onUpdate}
-            weightUnit={weightUnit}
-            inSuperset
-          />
-        );
-      })}
+      {items.map(item => (
+        <ExerciseCard
+          key={`item-${item._flatIdx}`}
+          item={item}
+          idx={item._flatIdx}
+          excluded={excluded}
+          onToggleExclude={onToggleExclude}
+          onUpdate={onUpdate}
+          weightUnit={weightUnit}
+          inSuperset
+        />
+      ))}
     </div>
   );
 }
@@ -154,20 +151,21 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
 
   const [editItems, setEditItems] = useState(
     (routine.items || []).map(item => ({
-      exercise_id:      item.exercise_id,
-      exercise_name:    item.exercise_name,
-      muscle_group:     item.muscle_group,
+      id:                item.id,
+      exercise_id:       item.exercise_id,
+      exercise_name:     item.exercise_name,
+      muscle_group:      item.muscle_group,
       superset_group_id: item.superset_group_id ?? null,
-      sets:             item.sets  ?? 3,
-      reps:             item.reps  ?? 10,
-      weight:           item.weight_kg ? String(displayWeight(item.weight_kg, weightUnit)) : '',
+      sets:              item.sets  ?? 3,
+      reps:              item.reps  ?? 10,
+      weight:            item.weight_kg ? String(displayWeight(item.weight_kg, weightUnit)) : '',
     }))
   );
 
-  function toggleExclude(exerciseId) {
+  function toggleExclude(itemId) {
     setExcluded(prev => {
       const next = new Set(prev);
-      next.has(exerciseId) ? next.delete(exerciseId) : next.add(exerciseId);
+      next.has(itemId) ? next.delete(itemId) : next.add(itemId);
       return next;
     });
   }
@@ -178,14 +176,14 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
 
   // ── Core logging logic ─────────────────────────────────────
   async function logWorkout(items) {
-    const activeItems = items.filter(i => !excluded.has(i.exercise_id));
+    const activeItems = items.filter(i => !excluded.has(i.id));
     setPhase('logging');
     setError(null);
     try {
       const sessionRes  = await authFetch('/api/workouts/sessions', { method: 'POST' });
       const sessionJson = await sessionRes.json();
-      if (!sessionJson.session_id) throw new Error();
-      const { session_id } = sessionJson;
+      if (!sessionJson.data?.session_id) throw new Error();
+      const { session_id } = sessionJson.data;
 
       for (const item of activeItems) {
         const weight_kg = item.weight && parseFloat(item.weight) > 0
@@ -217,7 +215,9 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
   }
 
   const isLogging = phase === 'logging';
-  const segments  = buildSegments(editItems, routine.superset_groups ?? []);
+  // Tag each item with its flat index so we always have a stable unique key
+  const taggedItems = editItems.map((item, flatIdx) => ({ ...item, _flatIdx: flatIdx }));
+  const segments    = buildSegments(taggedItems, routine.superset_groups ?? []);
 
   // ── Render ─────────────────────────────────────────────────
   return createPortal(
@@ -267,9 +267,9 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
               {segments.map((seg, segIdx) =>
                 seg.type === 'item' ? (
                   <ExerciseCard
-                    key={seg.item.exercise_id}
+                    key={`item-${seg.item._flatIdx}`}
                     item={seg.item}
-                    idx={editItems.findIndex(e => e.exercise_id === seg.item.exercise_id)}
+                    idx={seg.item._flatIdx}
                     excluded={excluded}
                     onToggleExclude={toggleExclude}
                     onUpdate={updateItem}
@@ -277,9 +277,9 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
                   />
                 ) : (
                   <SupersetBlock
-                    key={`ss-${seg.groupId}`}
+                    key={`ss-${segIdx}`}
                     segment={seg}
-                    editItems={editItems}
+                    editItems={taggedItems}
                     excluded={excluded}
                     onToggleExclude={toggleExclude}
                     onUpdate={updateItem}
