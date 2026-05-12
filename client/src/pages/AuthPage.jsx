@@ -168,7 +168,7 @@ export default function AuthPage({ initialMode = 'signin' }) {
                 id="auth-confirm"
                 className={`${styles.input} ${errors.confirm ? styles.inputError : ''}`}
                 type="password"
-                placeholder="Repeat your password"
+                placeholder="Repeat your password."
                 value={confirm}
                 onChange={e => setConfirm(e.target.value)}
                 autoComplete="new-password"
