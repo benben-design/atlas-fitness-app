@@ -27,6 +27,13 @@ import { useAuth }          from '../hooks/useAuth.jsx';
 import { displayWeight, toKg } from '../lib/units.js';
 import styles         from './WorkoutDetailPage.module.css';
 
+const GRIP_LABELS = {
+  pronation:  'PRO',
+  supination: 'SUP',
+  neutral:    'HAM',
+  mixed:      'MIX',
+};
+
 // ─────────────────────────────────────────────────────────────
 // Skeleton
 // ─────────────────────────────────────────────────────────────
@@ -244,6 +251,7 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
         <div className={styles.itemInfo} onClick={() => setExpanded(e => !e)}>
           <span className={styles.itemName}>{item.exercise_name}</span>
           <span className={styles.itemMeta}>
+            {item.grips?.length > 0 && `grip: ${GRIP_LABELS[item.grip ?? 'pronation'] ?? (item.grip ?? 'PRO')} · `}
             {item.rir != null
               ? `${item.sets} sets · RIR ${item.rir}`
               : `${item.sets}×${item.reps}`}

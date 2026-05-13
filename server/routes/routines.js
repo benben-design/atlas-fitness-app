@@ -247,7 +247,9 @@ router.get('/:id', async (req, res) => {
            i.weight_kg,
            i.rest_secs,
            i.notes,
-           i.superset_group_id
+           i.superset_group_id,
+           i.grip,
+           e.grips
          FROM user_workout_items i
          JOIN exercises e ON e.id = i.exercise_id
          WHERE i.workout_id = $1
