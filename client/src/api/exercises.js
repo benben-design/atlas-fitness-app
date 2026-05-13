@@ -12,7 +12,10 @@ const BASE_URL = import.meta.env.DEV ? '/api' : `${import.meta.env.VITE_API_URL}
  * @returns {Promise<Array>} Array of exercise objects
  */
 export async function fetchExercisesByMuscle(muscle) {
-  const response = await fetch(`${BASE_URL}/exercises/${encodeURIComponent(muscle)}`);
+  const url = import.meta.env.DEV
+    ? `${BASE_URL}/exercises/${encodeURIComponent(muscle)}?t=${Date.now()}`
+    : `${BASE_URL}/exercises/${encodeURIComponent(muscle)}`;
+  const response = await fetch(url);
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
     throw new Error(err.message || `Failed to fetch exercises for "${muscle}"`);

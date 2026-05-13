@@ -296,6 +296,44 @@
   color: var(--color-text-muted);
 }
 
+/* ── Header grip pills ──────────────────────────────────────── */
+.headerGrips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.gripLabel {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  opacity: 0.6;
+  margin-right: 2px;
+}
+
+.headerGripPill {
+  height: 22px;
+  padding: 0 9px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 99px;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+}
+
+.headerGripPill[data-active='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.08);
+}
+
 /* ── Confirm footer ─────────────────────────────────────────── */
 /* ── Confirm button ─────────────────────────────────────────── */
 .confirmBtn {

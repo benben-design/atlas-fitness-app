@@ -394,6 +394,7 @@ router.post('/:id/items', async (req, res) => {
     weight_kg = null,
     rest_secs = 60,
     notes     = null,
+    grip      = null,
   } = req.body;
 
   if (!exercise_id) {
@@ -404,23 +405,23 @@ router.post('/:id/items', async (req, res) => {
     const { rows } = await pool.query(
       `WITH inserted AS (
          INSERT INTO user_workout_items
-           (workout_id, exercise_id, position, sets, reps, rir, weight_kg, rest_secs, notes)
+           (workout_id, exercise_id, position, sets, reps, rir, weight_kg, rest_secs, notes, grip)
          SELECT
            w.id, $2,
            COALESCE((SELECT MAX(position) + 1 FROM user_workout_items WHERE workout_id = w.id), 0),
-           $3, $4, $5, $6, $7, $8
+           $3, $4, $5, $6, $7, $8, $9
          FROM user_workouts w
-         WHERE w.id = $1 AND w.user_id = $9
-         RETURNING id, exercise_id, position, sets, reps, rir, weight_kg, rest_secs, notes
+         WHERE w.id = $1 AND w.user_id = $10
+         RETURNING id, exercise_id, position, sets, reps, rir, weight_kg, rest_secs, notes, grip
        ), touched AS (
          UPDATE user_workouts SET updated_at = NOW() WHERE id = $1
        )
        SELECT
          i.id, i.exercise_id, e.exercise_name, e.muscle_group, e.equipment,
-         i.position, i.sets, i.reps, i.rir, i.weight_kg, i.rest_secs, i.notes
+         i.position, i.sets, i.reps, i.rir, i.weight_kg, i.rest_secs, i.notes, i.grip
        FROM inserted i
        JOIN exercises e ON e.id = i.exercise_id`,
-      [id, exercise_id, sets, reps, rir, weight_kg, rest_secs, notes, req.user.id],
+      [id, exercise_id, sets, reps, rir, weight_kg, rest_secs, notes, grip, req.user.id],
     );
 
     if (rows.length === 0) {
@@ -440,9 +441,10 @@ router.post('/:id/items', async (req, res) => {
 
 router.put('/:id/items/:itemId', async (req, res) => {
   const { id, itemId } = req.params;
-  const { sets, reps, rir, weight_kg, rest_secs, notes, superset_group_id } = req.body;
+  const { sets, reps, rir, weight_kg, rest_secs, notes, superset_group_id, grip } = req.body;
 
   const updateSuperset = Object.prototype.hasOwnProperty.call(req.body, 'superset_group_id');
+  const updateGrip     = Object.prototype.hasOwnProperty.call(req.body, 'grip');
 
   try {
     const { rows: [item] } = await pool.query(
@@ -453,18 +455,20 @@ router.put('/:id/items/:itemId', async (req, res) => {
               weight_kg         = $6,
               rest_secs         = COALESCE($7, i.rest_secs),
               notes             = $8,
-              superset_group_id = CASE WHEN $9 THEN $10::integer ELSE i.superset_group_id END
+              superset_group_id = CASE WHEN $9  THEN $10::integer  ELSE i.superset_group_id END,
+              grip              = CASE WHEN $12 THEN $13::varchar   ELSE i.grip             END
          FROM user_workouts w
         WHERE i.id = $1
           AND i.workout_id = w.id
           AND w.id = $2
           AND w.user_id = $11
         RETURNING i.id, i.exercise_id, i.position, i.sets, i.reps, i.rir,
-                  i.weight_kg, i.rest_secs, i.notes, i.superset_group_id`,
+                  i.weight_kg, i.rest_secs, i.notes, i.superset_group_id, i.grip`,
       [itemId, id, sets ?? null, reps ?? null, rir ?? null, weight_kg ?? null,
        rest_secs ?? null, notes ?? null,
        updateSuperset, superset_group_id ?? null,
-       req.user.id],
+       req.user.id,
+       updateGrip, grip ?? null],
     );
 
     if (!item) {

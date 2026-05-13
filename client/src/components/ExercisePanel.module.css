@@ -202,11 +202,34 @@
   flex-shrink: 0;
 }
 
-/* ── Info "ⓘ" button ─────────────────────────────────────── */
-.infoBtn { width: 26px; height: 26px; font-size: 16px; line-height: 1; padding-top: 2px; }
+/* ── Info button (inline with name) ─────────────────────────── */
+.infoBtn {
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  opacity: 0.45;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 0;
+  margin-top: -3px;
+  transition: opacity var(--transition-fast), color var(--transition-fast);
+}
+.infoBtn:hover { opacity: 1; color: var(--color-accent); }
 
 /* ── Add to workout "+" button ───────────────────────────── */
 .addToWorkoutBtn { width: 30px; height: 30px; font-size: 16px; line-height: 1; }
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
 
 .exerciseName {
   font-family: var(--font-display);

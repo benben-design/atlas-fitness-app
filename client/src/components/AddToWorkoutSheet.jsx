@@ -8,6 +8,13 @@ const DISMISS_THRESHOLD = 80;
 
 const DEFAULT_CONFIG = { sets: 3, reps: 10, rir: 2, weight: '', rest: 60 };
 
+const GRIP_LABELS = {
+  pronation:  'PRO',
+  supination: 'SUP',
+  neutral:    'HAM',
+  mixed:      'MIX',
+};
+
 function Stepper({ value, onChange, min = 1, max = 99, step = 1, suffix = '' }) {
   return (
     <div className={styles.stepper}>
@@ -41,6 +48,9 @@ export default function AddToWorkoutSheet({ exercise, onClose }) {
   const [pendingWorkout,  setPendingWorkout]  = useState(null); // { id?, name, tempName? }
   const [config,          setConfig]          = useState({ ...DEFAULT_CONFIG });
   const [repMode,         setRepMode]         = useState('reps'); // 'reps' | 'rir'
+  const [grip,            setGrip]            = useState(exercise.grips?.[0] ?? null);
+
+  const grips = exercise.grips ?? [];
 
   const { elementRef: sheetRef, handleRef: dragZoneRef, backdropRef } = useDragDismiss({ onClose, threshold: DISMISS_THRESHOLD });
 
@@ -99,6 +109,7 @@ export default function AddToWorkoutSheet({ exercise, onClose }) {
       rest_secs: config.rest,
       ...(repMode === 'rir' ? { rir: config.rir } : {}),
       ...(config.weight !== '' ? { weight_kg: parseFloat(config.weight) } : {}),
+      ...(grip ? { grip } : {}),
     };
 
     let workoutId, workoutName;
@@ -143,6 +154,22 @@ export default function AddToWorkoutSheet({ exercise, onClose }) {
                 {pendingWorkout ? `Adding to ${destLabel}` : 'Add to workout'}
               </p>
               <h3 className={styles.sheetExName}>{exercise.exercise_name}</h3>
+              {grips.length > 0 && pendingWorkout && (
+                <div className={styles.headerGrips}>
+                  <span className={styles.gripLabel}>Grip</span>
+                  {grips.map(g => (
+                    <button
+                      key={g}
+                      type="button"
+                      className={styles.headerGripPill}
+                      data-active={grip === g}
+                      onClick={() => setGrip(g)}
+                    >
+                      {GRIP_LABELS[g] ?? g}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <button className={styles.closeBtn} onClick={onClose} aria-label="Close">✕</button>
           </div>

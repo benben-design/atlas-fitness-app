@@ -6,6 +6,7 @@
 //   Superset mode — tap exercises to select 2+, then "Add Superset"
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef } from 'react';
+import { Info, Plus, Minus }           from 'lucide-react';
 import { authFetch }                   from '../lib/api.js';
 import { addItem, deleteItem }         from '../api/routines.js';
 import SupersetConfigSheet             from './SupersetConfigSheet.jsx';
@@ -76,7 +77,7 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
   }, []);
 
   useEffect(() => {
-    authFetch('/api/exercises')
+    authFetch(import.meta.env.DEV ? `/api/exercises?t=${Date.now()}` : '/api/exercises')
       .then(r => r.json())
       .then(json => { if (json.success) setAllExercises(json.data); else setLoadError(true); })
       .catch(() => setLoadError(true))
@@ -285,7 +286,7 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
                 <span className={styles.rowMuscle}>{ex.muscle_group}</span>
               </div>
 
-              {/* Info + Add/Remove — grouped close together */}
+              {/* Info + Add/Remove */}
               {!supersetMode && (
                 <div className={styles.rowActions}>
                   <button
@@ -293,7 +294,7 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
                     onClick={e => { e.stopPropagation(); setDetailEx(ex); }}
                     title="Exercise details"
                   >
-                    ⓘ
+                    <Info size={15} strokeWidth={2} />
                   </button>
                   {isAdded ? (
                     <button
@@ -302,7 +303,7 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
                       disabled={isRemoving}
                       title="Remove"
                     >
-                      {isRemoving ? '…' : '−'}
+                      {isRemoving ? '…' : <Minus size={16} strokeWidth={2.5} />}
                     </button>
                   ) : (
                     <button
@@ -310,7 +311,7 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
                       onClick={() => handleAdd(ex)}
                       disabled={isAdding}
                     >
-                      {isAdding ? '…' : '+'}
+                      {isAdding ? '…' : <Plus size={16} strokeWidth={2.5} />}
                     </button>
                   )}
                 </div>

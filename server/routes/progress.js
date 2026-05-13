@@ -90,13 +90,17 @@ router.get('/logged-exercises', async (req, res) => {
   const userId = req.user.id;
   try {
     const result = await pool.query(`
-      SELECT DISTINCT ON (exercise_id)
-        exercise_id   AS id,
-        exercise_name AS name,
-        muscle_group
-      FROM workout_sets
-      WHERE user_id = $1
-      ORDER BY exercise_id, exercise_name
+      SELECT
+        ws.exercise_id   AS id,
+        ws.exercise_name AS name,
+        ws.muscle_group,
+        COUNT(*)         AS set_count
+      FROM workout_sets ws
+      JOIN workout_sessions wses ON wses.id = ws.session_id
+      WHERE ws.user_id        = $1
+        AND wses.finished_at  IS NOT NULL
+      GROUP BY ws.exercise_id, ws.exercise_name, ws.muscle_group
+      ORDER BY set_count DESC, ws.exercise_name
     `, [userId]);
 
     res.json({ success: true, data: result.rows });

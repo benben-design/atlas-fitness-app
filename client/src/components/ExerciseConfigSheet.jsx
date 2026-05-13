@@ -13,6 +13,13 @@ import { toKg }        from '../lib/units.js';
 const DISMISS_THRESHOLD = 80;
 const DEFAULT_CONFIG = { sets: 3, reps: 10, rir: 2, weight: '', rest: 60 };
 
+const GRIP_LABELS = {
+  pronation:  'PRO',
+  supination: 'SUP',
+  neutral:    'HAM',
+  mixed:      'MIX',
+};
+
 // ── Stepper ────────────────────────────────────────────────────
 function Stepper({ value, onChange, min = 1, max = 99, step = 1, suffix = '' }) {
   return (
@@ -48,7 +55,10 @@ export default function ExerciseConfigSheet({ exercise, onConfirm, onClose, conf
 
   const [config,   setConfig]   = useState({ ...DEFAULT_CONFIG });
   const [repMode,  setRepMode]  = useState('reps'); // 'reps' | 'rir'
+  const [grip,     setGrip]     = useState(exercise.grips?.[0] ?? null);
   const [busy,     setBusy]     = useState(false);
+
+  const grips = exercise.grips ?? [];
 
   const { elementRef: sheetRef, handleRef: dragZoneRef, backdropRef } = useDragDismiss({ onClose, threshold: DISMISS_THRESHOLD });
 
@@ -64,6 +74,7 @@ export default function ExerciseConfigSheet({ exercise, onConfirm, onClose, conf
       rest_secs: config.rest,
       ...(repMode === 'rir' ? { rir: config.rir } : {}),
       ...(config.weight !== '' ? { weight_kg: toKg(config.weight, weightUnit) } : {}),
+      ...(grip ? { grip } : {}),
     };
     await onConfirm(built);
     setBusy(false);
@@ -82,6 +93,22 @@ export default function ExerciseConfigSheet({ exercise, onConfirm, onClose, conf
             <div className={styles.headerCenter}>
               <p className={styles.sheetLabel}>Add exercise</p>
               <h3 className={styles.sheetExName}>{exercise.exercise_name}</h3>
+              {grips.length > 0 && (
+                <div className={styles.headerGrips}>
+                  <span className={styles.gripLabel}>Grip</span>
+                  {grips.map(g => (
+                    <button
+                      key={g}
+                      type="button"
+                      className={styles.headerGripPill}
+                      data-active={grip === g}
+                      onClick={() => setGrip(g)}
+                    >
+                      {GRIP_LABELS[g] ?? g}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <button className={styles.closeBtn} onClick={onClose} aria-label="Close">✕</button>
           </div>

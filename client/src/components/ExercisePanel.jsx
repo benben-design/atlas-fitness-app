@@ -57,15 +57,17 @@ function ExerciseCard({ exercise, onAddToWorkout, onShowDetail }) {
   return (
     <article className={styles.card}>
       <div className={styles.cardHeader}>
-        <h3 className={styles.exerciseName}>{exercise.exercise_name}</h3>
-        <div className={styles.cardHeaderRight}>
-          <DifficultyBadge level={exercise.difficulty} />
+        <div className={styles.nameRow}>
+          <h3 className={styles.exerciseName}>{exercise.exercise_name}</h3>
           <button
             className={styles.infoBtn}
             onClick={() => onShowDetail(exercise)}
             aria-label="Exercise details"
             title="View details"
-          ><Info size={15} strokeWidth={2} /></button>
+          ><Info size={20} strokeWidth={2} /></button>
+        </div>
+        <div className={styles.cardHeaderRight}>
+          <DifficultyBadge level={exercise.difficulty} />
           <button
             className={styles.addToWorkoutBtn}
             onClick={() => onAddToWorkout(exercise)}

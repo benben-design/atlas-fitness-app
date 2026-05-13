@@ -204,6 +204,12 @@
   min-width: 0;
 }
 
+.rowNameRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .rowName {
   display: block;
   font-family: var(--font-display);
@@ -239,12 +245,13 @@
 .removeBtn,
 .dotsBtn {
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
   border-radius: 50%;
   display: grid;
   place-items: center;
 }
+
+.addBtn, .addedBtn, .removeBtn { width: 30px; height: 30px; }
+.dotsBtn { width: 26px; height: 26px; }
 
 .addBtn {
   border: 1px solid var(--color-border);
@@ -396,18 +403,15 @@
   cursor: not-allowed;
 }
 
-/* ── Three-dots button ──────────────────────────────────────── */
+/* ── Info button ────────────────────────────────────────────── */
 .dotsBtn {
   border: 1px solid var(--color-border);
   background: none;
   color: var(--color-text-muted);
-  font-size: 16px;
-  width: 28px;
-  height: 28px;
   cursor: pointer;
-  transition: border-color var(--transition-fast), color var(--transition-fast);
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
 }
-.dotsBtn:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.dotsBtn:hover { border-color: var(--color-accent); color: var(--color-accent); background: rgba(232, 255, 71, 0.06); }
 .dotsBtn:active { border-color: var(--color-accent); color: var(--color-accent); background: rgba(232, 255, 71, 0.18); }
 
 /* ── Exercise detail sheet ──────────────────────────────────── */

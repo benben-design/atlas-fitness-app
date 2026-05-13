@@ -14,7 +14,7 @@ import pool           from '../db/pool.js';
 const router = Router();
 
 // ── In-memory cache ──────────────────────────────────────────
-const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const CACHE_TTL_MS = process.env.NODE_ENV === 'production' ? 60 * 60 * 1000 : 0;
 
 const cache = {
   all:    { data: null, etag: null, ts: 0 },
@@ -36,7 +36,7 @@ router.get('/', async (req, res) => {
       const { rows } = await pool.query(
         'SELECT * FROM exercises ORDER BY muscle_group, exercise_name'
       );
-      cache.all = { data: rows, etag: etag(rows), ts: Date.now() };
+cache.all = { data: rows, etag: etag(rows), ts: Date.now() };
     }
 
     if (req.headers['if-none-match'] === cache.all.etag) {
@@ -45,7 +45,7 @@ router.get('/', async (req, res) => {
 
     res
       .setHeader('ETag', cache.all.etag)
-      .setHeader('Cache-Control', 'public, max-age=3600')
+      .setHeader('Cache-Control', process.env.NODE_ENV === 'production' ? 'public, max-age=3600' : 'no-store')
       .json({ success: true, data: cache.all.data });
   } catch (err) {
     console.error('GET /api/exercises error:', err.message);
@@ -94,7 +94,7 @@ router.get('/:muscle', async (req, res) => {
 
     res
       .setHeader('ETag', entry.etag)
-      .setHeader('Cache-Control', 'public, max-age=3600')
+      .setHeader('Cache-Control', process.env.NODE_ENV === 'production' ? 'public, max-age=3600' : 'no-store')
       .json({ success: true, data: entry.data });
   } catch (err) {
     console.error(`GET /api/exercises/${muscle} error:`, err.message);

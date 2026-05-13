@@ -559,9 +559,14 @@ export default function WorkoutDetailPage() {
               workoutId={id}
               onSave={handleRename}
             />
-            <p className={styles.itemCount}>
-              {items.length} {items.length === 1 ? 'exercise' : 'exercises'}
-            </p>
+            <div className={styles.itemCountRow}>
+              <p className={styles.itemCount}>
+                {items.length} {items.length === 1 ? 'exercise' : 'exercises'}
+              </p>
+              <button className={styles.inlineAddBtn} onClick={() => setShowPicker(true)}>
+                + add
+              </button>
+            </div>
           </div>
 
           {/* ── Start Workout ─────────────────────────────── */}
