@@ -250,8 +250,12 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
         {/* Exercise info — tapping expands the editor */}
         <div className={styles.itemInfo} onClick={() => setExpanded(e => !e)}>
           <span className={styles.itemName}>{item.exercise_name}</span>
+          {item.grips?.length > 0 && (
+            <span className={styles.itemGrip}>
+              grip: {GRIP_LABELS[item.grip ?? 'pronation'] ?? (item.grip ?? 'PRO')}
+            </span>
+          )}
           <span className={styles.itemMeta}>
-            {item.grips?.length > 0 && `grip: ${GRIP_LABELS[item.grip ?? 'pronation'] ?? (item.grip ?? 'PRO')} · `}
             {item.rir != null
               ? `${item.sets} sets · RIR ${item.rir}`
               : `${item.sets}×${item.reps}`}
