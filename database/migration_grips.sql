@@ -18,7 +18,8 @@ UPDATE exercises SET grips = ARRAY['pronation','supination','neutral'] WHERE exe
   'Incline Dumbbell Curl',
   'Cable Curl',
   'Dead Hang',
-  'Barbell Curl'
+  'Barbell Curl',
+  'Dumbbell Curl'
 );
 
 UPDATE exercises SET grips = ARRAY['pronation','supination','neutral','mixed'] WHERE exercise_name IN (
