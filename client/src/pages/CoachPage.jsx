@@ -22,7 +22,7 @@ const SUGGESTIONS = [
 // CoachPage
 // ─────────────────────────────────────────────────────────────
 
-const PRO_EMAIL = 'benbs0607@gmail.com';
+const PRO_EMAIL = import.meta.env.VITE_PRO_EMAIL;
 
 export default function CoachPage({ isTabActive = false }) {
   const { user } = useAuth();

@@ -1,8 +1,8 @@
 import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.fitcore.app',
-  appName: 'FitCore',
+  appId: 'com.atlas.app',
+  appName: 'Atlas',
   webDir: 'dist',
   server: {
     androidScheme: 'https',
