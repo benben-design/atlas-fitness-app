@@ -1,5 +1,5 @@
 // client/src/App.jsx
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useLayoutEffect, useCallback } from 'react';
 import { Routes, Route, Navigate,
          useNavigate, useLocation }    from 'react-router-dom';
 import Navbar            from './components/Navbar.jsx';
@@ -127,9 +127,13 @@ function AppStart() {
 // ─────────────────────────────────────────────────────────────
 
 function AppLayout() {
-  const navigate   = useNavigate();
-  const location   = useLocation();
-  const touchStart = useRef(null);
+  const navigate     = useNavigate();
+  const location     = useLocation();
+  const containerRef = useRef(null);
+  const panesRef     = useRef([]);   // DOM refs to each tab pane
+  const activeAnims  = useRef([]);   // WAAPI Animation objects currently running
+  const touchData    = useRef(null);
+  const prevSafeRef  = useRef(null); // null = not yet initialised
 
   const isDetail = /^\/workouts\/.+/.test(location.pathname);
 
@@ -153,45 +157,223 @@ function AppLayout() {
     if (!isDetail && activeIndex === -1) navigate('/', { replace: true });
   }, [activeIndex, isDetail, navigate]);
 
-  function handleTouchStart(e) {
-    if (e.target.closest('canvas')) return;
-    if (e.target.closest('[data-no-swipe]')) return;
-    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  }
-
-  function handleTouchMove(e) {
-    if (!touchStart.current) return;
-    const dx = Math.abs(e.touches[0].clientX - touchStart.current.x);
-    const dy = Math.abs(e.touches[0].clientY - touchStart.current.y);
-    if (dy > dx + 10) touchStart.current = null;
-  }
-
-  function handleTouchEnd(e) {
-    if (!touchStart.current || activeIndex < 0) return;
-    const dx = e.changedTouches[0].clientX - touchStart.current.x;
-    const dy = e.changedTouches[0].clientY - touchStart.current.y;
-    touchStart.current = null;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    if (dx < 0 && activeIndex < TAB_ROUTES.length - 1) navigate(TAB_ROUTES[activeIndex + 1]);
-    else if (dx > 0 && activeIndex > 0)                navigate(TAB_ROUTES[activeIndex - 1]);
-  }
-
   const safeIndex = Math.max(activeIndex, 0);
+
+  // Refs so native event handlers never capture stale values
+  const safeIndexRef = useRef(safeIndex);
+  const navigateRef  = useRef(navigate);
+  const isDetailRef  = useRef(isDetail);
+  useEffect(() => { safeIndexRef.current = safeIndex; }, [safeIndex]);
+  useEffect(() => { navigateRef.current  = navigate;  }, [navigate]);
+  useEffect(() => { isDetailRef.current  = isDetail;  }, [isDetail]);
+
+  // ── Animation helpers (stable — only use refs inside) ──────────
+
+  // Cancel every owned WAAPI animation without resetting pane positions.
+  const stopAnims = useCallback(() => {
+    activeAnims.current.forEach(a => { try { a.cancel(); } catch (_) {} });
+    activeAnims.current = [];
+  }, []);
+
+  // Current visual X of pane i — reads WAAPI fill via getComputedStyle.
+  const getPaneX = useCallback((i) => {
+    const pane = panesRef.current[i];
+    if (!pane) return (i - safeIndexRef.current) * window.innerWidth;
+    const tr = window.getComputedStyle(pane).translate;
+    return (!tr || tr === 'none')
+      ? (i - safeIndexRef.current) * window.innerWidth
+      : parseFloat(tr);
+  }, []);
+
+  // Animate all panes to positions for newIdx using WAAPI.
+  // velPxMs: release velocity (px/ms) — used to scale duration.
+  const snapToIndex = useCallback((newIdx, velPxMs = 0) => {
+    const W = window.innerWidth;
+    stopAnims();
+
+    const anims = [];
+    panesRef.current.forEach((pane, i) => {
+      if (!pane) return;
+      const startX = getPaneX(i);
+      const endX   = (i - newIdx) * W;
+      if (Math.abs(startX - endX) < 0.5) {
+        // Already there — pin with inline style in case fill was holding it
+        pane.style.translate = `${endX}px 0`;
+        return;
+      }
+
+      // Duration scales with remaining distance and release velocity so a
+      // fast flick snaps instantly while a slow drag gets the full 320 ms.
+      const dist    = Math.abs(endX - startX);
+      const speed   = Math.max(Math.abs(velPxMs) * 1000, 400); // px/s, floor 400
+      const timeSec = dist / speed;
+      const dur     = Math.min(Math.max(timeSec * 1000, 120), 320);
+
+      const anim = pane.animate(
+        [{ translate: `${startX}px 0` }, { translate: `${endX}px 0` }],
+        {
+          duration: dur,
+          easing:   'cubic-bezier(0.25, 0.46, 0.45, 0.94)', // ease-out: full speed from frame 1
+          fill:     'forwards',
+        }
+      );
+      anims.push({ anim, pane, endX });
+    });
+
+    activeAnims.current = anims.map(({ anim }) => anim);
+
+    // On finish: commit final positions as inline styles and release WAAPI fill
+    if (anims.length > 0) {
+      anims[0].anim.addEventListener('finish', () => {
+        anims.forEach(({ pane, endX }) => {
+          pane.getAnimations().forEach(a => { try { a.cancel(); } catch (_) {} });
+          pane.style.translate = `${endX}px 0`;
+        });
+        activeAnims.current = [];
+      }, { once: true });
+    }
+  }, [stopAnims, getPaneX]);
+
+  // ── Sync pane positions with router ───────────────────────────
+  // useLayoutEffect: runs before paint, so initial positions are set before
+  // the first frame. Tab-bar taps animate; swipe-triggered navigations skip
+  // animation (prevSafeRef is pre-synced in onTouchEnd).
+  useLayoutEffect(() => {
+    const W = window.innerWidth;
+    if (prevSafeRef.current === null) {
+      // First mount: place panes instantly, no animation
+      panesRef.current.forEach((pane, i) => {
+        if (pane) pane.style.translate = `${(i - safeIndex) * W}px 0`;
+      });
+    } else if (prevSafeRef.current !== safeIndex) {
+      // Tab-bar tap: animate to new position
+      snapToIndex(safeIndex);
+    }
+    prevSafeRef.current = safeIndex;
+  }, [safeIndex, snapToIndex]);
+
+  // ── Touch gesture ─────────────────────────────────────────────
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    function onTouchStart(e) {
+      if (isDetailRef.current) return;
+      if (e.target.closest('canvas')) return;
+      if (e.target.closest('[data-no-swipe]')) return;
+
+      // Freeze panes at their exact visual position (mid-animation interruption works too)
+      panesRef.current.forEach((pane, i) => {
+        if (!pane) return;
+        const x = getPaneX(i); // reads WAAPI fill before cancelling
+        pane.getAnimations().forEach(a => { try { a.cancel(); } catch (_) {} });
+        pane.style.translate = `${x}px 0`; // pin at that position
+      });
+      activeAnims.current = [];
+
+      touchData.current = {
+        startX:    e.touches[0].clientX,
+        startY:    e.touches[0].clientY,
+        lastX:     e.touches[0].clientX,
+        lastTime:  Date.now(),
+        direction: null,
+        velocity:  0,
+      };
+    }
+
+    function onTouchMove(e) {
+      if (!touchData.current) return;
+      const x  = e.touches[0].clientX;
+      const y  = e.touches[0].clientY;
+      const dx = x - touchData.current.startX;
+      const dy = y - touchData.current.startY;
+
+      if (touchData.current.direction === null) {
+        if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+        touchData.current.direction = Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v';
+      }
+      if (touchData.current.direction !== 'h') return;
+
+      e.preventDefault(); // block page scroll during horizontal swipe
+
+      const now = Date.now();
+      const dt  = now - touchData.current.lastTime;
+      if (dt > 0) touchData.current.velocity = (x - touchData.current.lastX) / dt;
+      touchData.current.lastX    = x;
+      touchData.current.lastTime = now;
+
+      const idx    = safeIndexRef.current;
+      const maxIdx = TAB_ROUTES.length - 1;
+      const W      = window.innerWidth;
+      let   dragPx = dx;
+      if ((idx === 0 && dx > 0) || (idx === maxIdx && dx < 0)) {
+        dragPx = dx * 0.3; // rubber-band resistance at the edges
+      }
+
+      // Set each pane directly — zero CSS vars, zero React, zero re-renders
+      panesRef.current.forEach((pane, i) => {
+        if (pane) pane.style.translate = `${(i - idx) * W + dragPx}px 0`;
+      });
+    }
+
+    function onTouchEnd(e) {
+      if (!touchData.current) return;
+      if (touchData.current.direction !== 'h') { touchData.current = null; return; }
+
+      const { startX, velocity } = touchData.current;
+      touchData.current = null;
+
+      const x      = e.changedTouches[0].clientX;
+      const dx     = x - startX;
+      const W      = window.innerWidth;
+      const idx    = safeIndexRef.current;
+      const maxIdx = TAB_ROUTES.length - 1;
+
+      const DIST_THRESH = W * 0.3;
+      const VEL_THRESH  = 0.3; // px/ms
+
+      const goNext = idx < maxIdx && (dx < -DIST_THRESH || (velocity < -VEL_THRESH && dx < -20));
+      const goPrev = idx > 0      && (dx >  DIST_THRESH || (velocity >  VEL_THRESH && dx >  20));
+      const newIdx = goNext ? idx + 1 : goPrev ? idx - 1 : idx;
+
+      // Snap or spring-back via WAAPI — no CSS transition race conditions possible
+      snapToIndex(newIdx, Math.abs(velocity));
+
+      if (goNext || goPrev) {
+        // Pre-sync prevSafeRef so useLayoutEffect skips re-animating on navigate re-render
+        prevSafeRef.current = newIdx;
+        navigateRef.current(TAB_ROUTES[newIdx]);
+      }
+    }
+
+    function onTouchCancel() {
+      if (!touchData.current) return;
+      touchData.current = null;
+      snapToIndex(safeIndexRef.current, 0);
+    }
+
+    el.addEventListener('touchstart',  onTouchStart,  { passive: true  });
+    el.addEventListener('touchmove',   onTouchMove,   { passive: false }); // non-passive → can preventDefault
+    el.addEventListener('touchend',    onTouchEnd,    { passive: true  });
+    el.addEventListener('touchcancel', onTouchCancel, { passive: true  });
+    return () => {
+      el.removeEventListener('touchstart',  onTouchStart);
+      el.removeEventListener('touchmove',   onTouchMove);
+      el.removeEventListener('touchend',    onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchCancel);
+    };
+  }, []); // empty deps — all mutable state accessed via refs
 
   return (
     <>
       <Navbar />
-      <div
-        className={styles.tabContainer}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-      >
+      <div ref={containerRef} className={styles.tabContainer}>
         {TAB_PAGES.map((Page, i) => (
           <div
             key={TAB_ROUTES[i]}
             className={styles.tabPane}
-            style={{ '--tab-offset': i - safeIndex }}
+            ref={el => { panesRef.current[i] = el; }}
             aria-hidden={i !== activeIndex || isDetail}
           >
             <Page isTabActive={i === activeIndex && !isDetail} />
