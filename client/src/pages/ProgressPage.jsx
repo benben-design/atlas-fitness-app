@@ -1,11 +1,11 @@
 // client/src/pages/ProgressPage.jsx
-import { useState, useEffect, useMemo, memo } from 'react';
+import { useState, useEffect, useMemo, memo, useRef } from 'react';
 import { useAuth }   from '../hooks/useAuth.jsx';
 import { displayWeight, toKg } from '../lib/units.js';
 import {
   BarChart, Bar, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip,
-  ReferenceLine, ResponsiveContainer, Cell,
+  ReferenceLine, ResponsiveContainer, Cell, LabelList,
 } from 'recharts';
 import {
   fetchStats,
@@ -23,25 +23,34 @@ import styles from './ProgressPage.module.css';
 // ── Helpers ──────────────────────────────────────────────────
 
 function fmtDate(dateStr) {
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const [y, m, d] = dateStr.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-// Unified week-grid builder — fills empty weeks with 0
+function localDateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// Unified week-grid builder — Sunday-anchored, fills empty weeks with 0
+// sourceKey must be a plain "YYYY-MM-DD" text string from the server (no Date objects).
 function buildWeekGrid(rows, weeks, sourceKey, valueKey) {
   const now = new Date();
-  const mon = new Date(now);
-  mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  mon.setHours(0, 0, 0, 0);
+  const sun = new Date(now);
+  sun.setDate(now.getDate() - now.getDay());
+  sun.setHours(0, 0, 0, 0);
 
   const map = {};
-  for (const r of rows) map[r[sourceKey]] = r[valueKey];
+  for (const r of rows) {
+    const key = String(r[sourceKey]).slice(0, 10);
+    map[key] = (map[key] ?? 0) + (r[valueKey] ?? 0);
+  }
 
   const grid = [];
   for (let i = weeks - 1; i >= 0; i--) {
-    const d = new Date(mon);
+    const d = new Date(sun);
     d.setDate(d.getDate() - i * 7);
-    const key = d.toISOString().slice(0, 10);
-    grid.push({ week: key, value: map[key] ?? 0 });
+    const key = localDateKey(d);
+    grid.push({ week: key, value: map[key] ?? 0, isCurrent: i === 0 });
   }
   return grid;
 }
@@ -56,8 +65,36 @@ function filterStrengthByRange(history, range) {
 
 function freqBarColor(value, goal) {
   if (value >= goal) return '#e8ff47';
-  if (value > 0)     return '#3a3a55';
-  return '#22223a';
+  if (value > 0)     return 'rgba(232,255,71,0.28)';
+  return 'transparent';
+}
+
+// Custom bar shape — handles 0-session baseline + current-week outline
+function FreqBarShape({ x, y, width, height, fill, isCurrent, background }) {
+  const r = Math.min(4, width / 2);
+
+  if (!height || height <= 0) {
+    const baseY = (background?.y ?? 0) + (background?.height ?? 0) - 3;
+    return (
+      <rect
+        x={x} y={baseY} width={width} height={3} rx={1.5}
+        fill={isCurrent ? 'rgba(232,255,71,0.2)' : 'rgba(255,255,255,0.07)'}
+      />
+    );
+  }
+
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={height} rx={r} fill={fill} />
+      {isCurrent && (
+        <rect
+          x={x + 1} y={y + 1} width={width - 2} height={height - 2}
+          rx={Math.max(0, r - 1)} fill="none"
+          stroke="rgba(232,255,71,0.6)" strokeWidth={1.5}
+        />
+      )}
+    </g>
+  );
 }
 
 // Returns background + optional glow for heatmap cells
@@ -273,7 +310,7 @@ function Skeleton() {
 
 // ── Main page ─────────────────────────────────────────────────
 
-export default function ProgressPage() {
+export default function ProgressPage({ isTabActive }) {
   const { user }   = useAuth();
   const weightUnit = user?.weight_unit ?? 'kg';
 
@@ -293,7 +330,8 @@ export default function ProgressPage() {
   const [volumeRange,   setVolumeRange]   = useState('8w');
 
   // ── Load everything on mount ──────────────────────────────────
-  useEffect(() => {
+  function loadAll() {
+    setLoadStats(true);
     Promise.all([
       fetchStats(),
       fetchGoals(),
@@ -314,7 +352,13 @@ export default function ProgressPage() {
       })
       .catch(() => {})
       .finally(() => setLoadStats(false));
-  }, []);
+  }
+
+  useEffect(() => { loadAll(); }, []);
+
+  useEffect(() => {
+    if (isTabActive) loadAll();
+  }, [isTabActive]);
 
   // ── Load strength — cancelled flag guards against stale responses
   useEffect(() => {
@@ -438,12 +482,16 @@ export default function ProgressPage() {
 
   const freqInsight = useMemo(() => {
     if (weeklyGrid.every(r => r.value === 0)) return null;
+    const weeksOnTarget = weeklyGrid.filter(r => r.value >= spw).length;
     const total = weeklyGrid.reduce((s, r) => s + r.value, 0);
-    const avg   = total / weeklyGrid.length;
-    const avgStr = Number.isInteger(Math.round(avg * 10) / 10)
-      ? String(Math.round(avg))
-      : (Math.round(avg * 10) / 10).toFixed(1);
-    return { text: `Avg ${avgStr} sessions/week`, positive: avg >= spw ? true : null };
+    const avg   = (Math.round((total / weeklyGrid.length) * 10) / 10).toFixed(1).replace(/\.0$/, '');
+    const n     = weeklyGrid.length;
+    return {
+      text: weeksOnTarget > 0
+        ? `${weeksOnTarget}/${n} weeks on target · avg ${avg}/wk`
+        : `Avg ${avg} sessions/week`,
+      positive: weeksOnTarget >= n / 2 ? true : weeksOnTarget > 0 ? null : null,
+    };
   }, [weeklyGrid, spw]);
 
   const strengthInsight = useMemo(() => {
@@ -533,21 +581,37 @@ export default function ProgressPage() {
 
       <div className={styles.chartCard} style={{ animationDelay: '160ms' }}>
         {freqInsight && <InsightBadge {...freqInsight} />}
-        {weeklyGrid.length === 0 ? (
+        {weeklyGrid.every(r => r.value === 0) ? (
           <div className={styles.emptyChart}>
             <p className={styles.emptyChartTitle}>Your consistency chart starts here</p>
             <span className={styles.emptyChartHint}>Complete a workout to see your weekly frequency</span>
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={weeklyGrid} barSize={18} margin={{ top: 8, right: 4, left: -28, bottom: 0 }}>
-              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.05)" />
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={weeklyGrid} barSize={22} margin={{ top: 22, right: 36, left: -28, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.04)" />
               <XAxis
                 dataKey="week"
-                tickFormatter={fmtDate}
-                tick={{ fill: '#8888aa', fontSize: 10, fontFamily: 'DM Sans, sans-serif' }}
                 axisLine={false}
                 tickLine={false}
+                interval={0}
+                tick={({ x, y, payload }) => {
+                  const isCurrent = weeklyGrid[weeklyGrid.length - 1]?.week === payload.value;
+                  return (
+                    <g transform={`translate(${x},${y})`}>
+                      <text
+                        textAnchor="middle" dy={13}
+                        fill={isCurrent ? '#e8ff47' : '#8888aa'}
+                        fontSize={9}
+                        fontFamily="DM Sans, sans-serif"
+                        fontWeight={isCurrent ? 700 : 400}
+                        letterSpacing={isCurrent ? '0.08em' : 0}
+                      >
+                        {isCurrent ? 'NOW' : fmtDate(payload.value)}
+                      </text>
+                    </g>
+                  );
+                }}
               />
               <YAxis
                 allowDecimals={false}
@@ -560,11 +624,30 @@ export default function ProgressPage() {
               <ReferenceLine
                 y={spw}
                 stroke="#e8ff47"
-                strokeDasharray="4 4"
-                strokeOpacity={0.5}
-                label={{ value: `Goal: ${spw}`, position: 'right', fill: '#e8ff47', fontSize: 10, fontFamily: 'DM Sans, sans-serif' }}
+                strokeDasharray="4 3"
+                strokeOpacity={0.45}
+                label={{ value: `GOAL ${spw}`, position: 'right', fill: '#e8ff47', fontSize: 9, fontFamily: 'DM Sans, sans-serif', fontWeight: 700, letterSpacing: '0.06em' }}
               />
-              <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+              <Bar dataKey="value" shape={<FreqBarShape />} isAnimationActive>
+                <LabelList
+                  dataKey="value"
+                  content={({ x, y, width, value }) => {
+                    if (!value) return null;
+                    return (
+                      <text
+                        x={Number(x) + Number(width) / 2}
+                        y={Number(y) - 6}
+                        textAnchor="middle"
+                        fill={value >= spw ? '#0a0a0f' : '#e8ff47'}
+                        fontSize={10}
+                        fontFamily="DM Sans, sans-serif"
+                        fontWeight={700}
+                      >
+                        {value}
+                      </text>
+                    );
+                  }}
+                />
                 {weeklyGrid.map((entry, i) => (
                   <Cell key={i} fill={freqBarColor(entry.value, spw)} />
                 ))}
@@ -572,7 +655,6 @@ export default function ProgressPage() {
             </BarChart>
           </ResponsiveContainer>
         )}
-        <p className={styles.chartHint}>Tap the goal number above to update it</p>
       </div>
 
       {/* ── Strength Progress ───────────────────────────────── */}
@@ -737,9 +819,10 @@ export default function ProgressPage() {
               <XAxis
                 dataKey="week"
                 tickFormatter={fmtDate}
-                tick={{ fill: '#8888aa', fontSize: 10, fontFamily: 'DM Sans, sans-serif' }}
+                tick={{ fill: '#8888aa', fontSize: 9, fontFamily: 'DM Sans, sans-serif' }}
                 axisLine={false}
                 tickLine={false}
+                interval={0}
               />
               <YAxis
                 tick={{ fill: '#8888aa', fontSize: 10, fontFamily: 'DM Sans, sans-serif' }}

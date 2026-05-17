@@ -182,14 +182,15 @@ function SessionCard({ session, onDelete, weightUnit }) {
 // WorkoutHistory
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function WorkoutHistory() {
+export default function WorkoutHistory({ isTabActive }) {
   const { user }     = useAuth();
   const weightUnit   = user?.weight_unit ?? 'kg';
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
 
-  useEffect(() => {
+  function loadHistory() {
+    setLoading(true);
     authFetch('/api/workouts/history')
       .then(r => r.json())
       .then(data => {
@@ -198,7 +199,13 @@ export default function WorkoutHistory() {
       })
       .catch(() => setError('Could not load history'))
       .finally(() => setLoading(false));
-  }, []);
+  }
+
+  useEffect(() => { loadHistory(); }, []);
+
+  useEffect(() => {
+    if (isTabActive) loadHistory();
+  }, [isTabActive]);
 
   // ── Summary stats ──────────────────────────────────────────
 

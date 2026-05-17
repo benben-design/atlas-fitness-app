@@ -166,6 +166,7 @@ export function useWorkout() {
       setActiveSession(null);
       setLoggedSets([]);
       persistSession(null);
+      localStorage.setItem('atlas_last_workout_at', String(Date.now()));
       return { error: null };
     } catch (err) {
       return { error: err.message ?? 'Network error' };

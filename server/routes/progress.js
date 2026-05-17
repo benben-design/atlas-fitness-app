@@ -14,8 +14,11 @@ router.get('/stats', async (req, res) => {
     const [weeklyRes, thisWeekRes, totalRes, goalRes] = await Promise.all([
       pool.query(`
         SELECT
-          DATE_TRUNC('week', started_at)::date AS week_start,
-          COUNT(*)::int                         AS session_count
+          to_char(
+            (DATE_TRUNC('week', started_at + INTERVAL '1 day') - INTERVAL '1 day')::date,
+            'YYYY-MM-DD'
+          ) AS week_start,
+          COUNT(*)::int AS session_count
         FROM workout_sessions
         WHERE user_id     = $1
           AND finished_at IS NOT NULL
@@ -29,7 +32,7 @@ router.get('/stats', async (req, res) => {
         FROM workout_sessions
         WHERE user_id     = $1
           AND finished_at IS NOT NULL
-          AND started_at  >= DATE_TRUNC('week', NOW())
+          AND started_at  >= (DATE_TRUNC('week', NOW() + INTERVAL '1 day') - INTERVAL '1 day')
       `, [userId]),
 
       pool.query(`
@@ -49,20 +52,25 @@ router.get('/stats', async (req, res) => {
     // Build streak: consecutive weeks where the user met their session goal
     const now = new Date();
     const currentWeekStart = new Date(now);
-    currentWeekStart.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    currentWeekStart.setDate(now.getDate() - now.getDay()); // Sunday = 0, snaps to Sunday
     currentWeekStart.setHours(0, 0, 0, 0);
 
+    function localKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // week_start is already a Sunday-anchored "YYYY-MM-DD" text string — use directly
     const weekMap = {};
     for (const row of weeklyRows) {
-      weekMap[row.week_start.toISOString().slice(0, 10)] = row.session_count;
+      weekMap[row.week_start] = row.session_count;
     }
 
     let streak = 0;
     for (let i = 0; i < 52; i++) {
       const d = new Date(currentWeekStart);
       d.setDate(d.getDate() - i * 7);
-      const key   = d.toISOString().slice(0, 10);
-      const count = weekMap[key] ?? 0;
+      const key     = localKey(d);
+      const count   = weekMap[key] ?? 0;
       const metGoal = count >= sessionsGoal;
       // Current week: skip (don't break) if goal not yet met — week isn't over
       if (i === 0 && !metGoal) continue;
@@ -260,8 +268,11 @@ router.get('/volume', async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT
-        DATE_TRUNC('week', wses.started_at)::date                           AS week_start,
-        ROUND(SUM(COALESCE(ws.weight_kg, 0) * ws.reps)::numeric, 0)::int   AS total_volume
+        to_char(
+          (DATE_TRUNC('week', wses.started_at + INTERVAL '1 day') - INTERVAL '1 day')::date,
+          'YYYY-MM-DD'
+        )                                                                                   AS week_start,
+        ROUND(SUM(COALESCE(ws.weight_kg, 0) * ws.reps)::numeric, 0)::int                  AS total_volume
       FROM workout_sets ws
       JOIN workout_sessions wses ON wses.id = ws.session_id
       WHERE ws.user_id      = $1
