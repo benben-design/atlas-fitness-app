@@ -1,7 +1,7 @@
 // client/src/hooks/useWorkout.js
 // ─────────────────────────────────────────────────────────────
 // Manages the entire active workout session in memory.
-// Persists session + logged sets to sessionStorage so a page
+// Persists session + logged sets to localStorage so a page
 // refresh mid-workout doesn't lose anything.
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef } from 'react';

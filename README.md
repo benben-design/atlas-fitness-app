@@ -1,6 +1,8 @@
-# FitCore — Interactive 3D Fitness App
+# Atlas — Mobile Fitness App
 
-> The "WhatsApp of fitness apps" — a fast, centralized hub for all trainee information, built around a 3D interactive muscle model.
+> A mobile-first fitness tracking app built for the App Store and Google Play — a fast, centralized hub for all trainee information, built around a 3D interactive muscle model.
+
+**Current stage:** mobile-first web app (React + Vite) — being developed toward a native React Native release on iOS and Android.
 
 ---
 
@@ -27,12 +29,12 @@
 
 ## Project Overview
 
-FitCore is a full-stack fitness application with:
+Atlas is a mobile-first full-stack fitness application targeting the App Store and Google Play. The current foundation is a React web app; the architecture is intentionally kept clean and decoupled for a future React Native migration. Core features:
 
 - **Interactive 3D muscle model** — click any muscle to load targeted exercises
 - **PostgreSQL database** — stores exercises by muscle group
 - **Express REST API** — serves exercise data to the frontend
-- **React + Vite frontend** — fast, modern, responsive UI
+- **React + Vite frontend** — fast, modern, mobile-optimized UI with swipe navigation
 
 ---
 
@@ -86,7 +88,7 @@ fitness-app/
 
 | Layer     | Technology                          |
 |-----------|-------------------------------------|
-| Frontend  | React 18, Vite 5                    |
+| Frontend  | React 18, Vite 5 (mobile-first web, migrating to React Native) |
 | 3D        | @react-three/fiber, @react-three/drei, Three.js |
 | Styling   | CSS Modules + CSS custom properties |
 | Backend   | Node.js, Express 4                  |
@@ -248,7 +250,7 @@ This starts both servers concurrently:
 | Frontend | http://localhost:5173       |
 | API      | http://localhost:3001       |
 
-Open **http://localhost:5173** in your browser.
+Open **http://localhost:5173** in your browser or mobile device on the same network.
 
 ---
 
@@ -435,4 +437,4 @@ Also in `MuscleModel.jsx`, find the `<Canvas>` component:
 
 ---
 
-*Built with ❤️ — FitCore v1.0*
+*Built with ❤️ — Atlas · Mobile-first web app → App Store & Google Play*

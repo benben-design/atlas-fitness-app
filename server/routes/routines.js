@@ -358,15 +358,37 @@ router.post('/:id/duplicate', async (req, res) => {
       [req.user.id, `${original.name} (copy)`, original.description],
     );
 
-    // Single INSERT ... SELECT copies all items — no loop
+    // Copy superset groups, building old→new ID map
+    const { rows: oldSupersets } = await client.query(
+      `SELECT id, rest_secs FROM superset_groups WHERE workout_id = $1 ORDER BY id`,
+      [id],
+    );
+
+    const oldSgIds = [];
+    const newSgIds = [];
+    for (const sg of oldSupersets) {
+      const { rows: [{ id: newId }] } = await client.query(
+        `INSERT INTO superset_groups (workout_id, rest_secs) VALUES ($1, $2) RETURNING id`,
+        [copy.id, sg.rest_secs],
+      );
+      oldSgIds.push(sg.id);
+      newSgIds.push(newId);
+    }
+
+    // Copy items with remapped superset_group_ids, rir, and grip preserved
     const { rowCount: itemCount } = await client.query(
-      `INSERT INTO user_workout_items
-         (workout_id, exercise_id, position, sets, reps, weight_kg, rest_secs, notes)
-       SELECT $2, exercise_id, position, sets, reps, weight_kg, rest_secs, notes
-         FROM user_workout_items
-        WHERE workout_id = $1
-        ORDER BY position`,
-      [id, copy.id],
+      `WITH sg_map (old_id, new_id) AS (
+         SELECT * FROM unnest($3::int[], $4::int[])
+       )
+       INSERT INTO user_workout_items
+         (workout_id, exercise_id, position, sets, reps, weight_kg, rest_secs, notes, rir, grip, superset_group_id)
+       SELECT $2, i.exercise_id, i.position, i.sets, i.reps, i.weight_kg, i.rest_secs, i.notes, i.rir, i.grip,
+              m.new_id
+         FROM user_workout_items i
+         LEFT JOIN sg_map m ON i.superset_group_id = m.old_id
+        WHERE i.workout_id = $1
+        ORDER BY i.position`,
+      [id, copy.id, oldSgIds, newSgIds],
     );
 
     await client.query('COMMIT');
@@ -453,10 +475,10 @@ router.put('/:id/items/:itemId', async (req, res) => {
       `UPDATE user_workout_items AS i
           SET sets              = COALESCE($3, i.sets),
               reps              = COALESCE($4, i.reps),
-              rir               = $5,
-              weight_kg         = $6,
+              rir               = COALESCE($5, i.rir),
+              weight_kg         = COALESCE($6, i.weight_kg),
               rest_secs         = COALESCE($7, i.rest_secs),
-              notes             = $8,
+              notes             = COALESCE($8, i.notes),
               superset_group_id = CASE WHEN $9  THEN $10::integer  ELSE i.superset_group_id END,
               grip              = CASE WHEN $12 THEN $13::varchar   ELSE i.grip             END
          FROM user_workouts w
