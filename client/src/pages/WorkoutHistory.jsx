@@ -1,5 +1,5 @@
 // client/src/pages/WorkoutHistory.jsx
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth }        from '../hooks/useAuth.jsx';
 import { authFetch }      from '../lib/api.js';
 import { formatWeight }   from '../lib/units.js';
@@ -188,27 +188,22 @@ export default function WorkoutHistory({ isTabActive }) {
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
-  const lastFetchAt  = useRef(0);
-
-  function loadHistory() {
-    lastFetchAt.current = Date.now();
-    setLoading(true);
+  function loadHistory(silent = false) {
+    if (!silent) setLoading(true);
     authFetch('/api/workouts/history')
       .then(r => r.json())
       .then(data => {
         if (data.success) setSessions(data.data);
-        else setError('Could not load history');
+        else if (!silent) setError('Could not load history');
       })
-      .catch(() => setError('Could not load history'))
-      .finally(() => setLoading(false));
+      .catch(() => { if (!silent) setError('Could not load history'); })
+      .finally(() => { if (!silent) setLoading(false); });
   }
 
   useEffect(() => { loadHistory(); }, []);
 
   useEffect(() => {
-    if (!isTabActive) return;
-    const lastWorkout = Number(localStorage.getItem('atlas_last_workout_at') ?? 0);
-    if (lastWorkout > lastFetchAt.current) loadHistory();
+    if (isTabActive) loadHistory(true);
   }, [isTabActive]);
 
   // ── Summary stats ──────────────────────────────────────────
