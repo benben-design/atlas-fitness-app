@@ -323,6 +323,7 @@ export default function ProgressPage({ isTabActive }) {
   const [heatmap,       setHeatmap]       = useState([]);
   const [loadStats,     setLoadStats]     = useState(true);
   const [loadStr,       setLoadStr]       = useState(false);
+  const lastFetchAt = useRef(0);
   const [targetDraft,   setTargetDraft]   = useState('');
   const [editingTarget, setEditingTarget] = useState(false);
   const [toast,         setToast]         = useState('');
@@ -331,6 +332,7 @@ export default function ProgressPage({ isTabActive }) {
 
   // ── Load everything on mount ──────────────────────────────────
   function loadAll() {
+    lastFetchAt.current = Date.now();
     setLoadStats(true);
     Promise.all([
       fetchStats(),
@@ -357,7 +359,9 @@ export default function ProgressPage({ isTabActive }) {
   useEffect(() => { loadAll(); }, []);
 
   useEffect(() => {
-    if (isTabActive) loadAll();
+    if (!isTabActive) return;
+    const lastWorkout = Number(localStorage.getItem('atlas_last_workout_at') ?? 0);
+    if (lastWorkout > lastFetchAt.current) loadAll();
   }, [isTabActive]);
 
   // ── Load strength — cancelled flag guards against stale responses

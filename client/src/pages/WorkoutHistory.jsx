@@ -188,8 +188,10 @@ export default function WorkoutHistory({ isTabActive }) {
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
+  const lastFetchAt  = useRef(0);
 
   function loadHistory() {
+    lastFetchAt.current = Date.now();
     setLoading(true);
     authFetch('/api/workouts/history')
       .then(r => r.json())
@@ -204,7 +206,9 @@ export default function WorkoutHistory({ isTabActive }) {
   useEffect(() => { loadHistory(); }, []);
 
   useEffect(() => {
-    if (isTabActive) loadHistory();
+    if (!isTabActive) return;
+    const lastWorkout = Number(localStorage.getItem('atlas_last_workout_at') ?? 0);
+    if (lastWorkout > lastFetchAt.current) loadHistory();
   }, [isTabActive]);
 
   // ── Summary stats ──────────────────────────────────────────
