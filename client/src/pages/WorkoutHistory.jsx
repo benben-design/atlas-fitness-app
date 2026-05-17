@@ -1,5 +1,5 @@
 // client/src/pages/WorkoutHistory.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth }        from '../hooks/useAuth.jsx';
 import { authFetch }      from '../lib/api.js';
 import { formatWeight }   from '../lib/units.js';
