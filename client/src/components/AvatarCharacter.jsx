@@ -1,5 +1,7 @@
 // client/src/components/AvatarCharacter.jsx
 import styles from './AvatarCharacter.module.css';
+import avatarMale from '../assets/avatar-male.png';
+import avatarFemale from '../assets/avatar-female.png';
 
 // ── AvatarCharacter ───────────────────────────────────────────────
 // Props:
@@ -28,7 +30,7 @@ export default function AvatarCharacter({ gender, color = '#e8ff47', size = 40, 
   }
 
   const isFemale = gender === 'female';
-  const src = isFemale ? '/assets/avatar-female.png' : '/assets/avatar-male.png';
+  const src = isFemale ? avatarFemale : avatarMale;
 
   return (
     <div

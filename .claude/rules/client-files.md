@@ -69,8 +69,8 @@ Every file that matters — what it owns and when to touch it.
 
 | Path | What it is |
 |---|---|
-| `client/public/assets/avatar-male.png` | Transparent-background PNG cutout, male cartoon face (722×983px) |
-| `client/public/assets/avatar-female.png` | Transparent-background PNG cutout, female cartoon face (722×983px) |
+| `client/src/assets/avatar-male.png` | Transparent-background PNG cutout, male realistic headshot — imported as a module so Vite fingerprints it for cache-busting |
+| `client/src/assets/avatar-female.png` | Transparent-background PNG cutout, female realistic headshot — imported as a module so Vite fingerprints it for cache-busting |
 | `client/public/models/ecorche.glb` | Draco-compressed 3D muscle model |
 | `client/public/draco/` | Draco decoder files for Three.js |
 
