@@ -25,7 +25,7 @@ function AvatarBtn({ user, mobile = false }) {
           {user?.username ?? user?.email?.split('@')[0] ?? ''}
         </span>
         <span className={styles.avatarRelative}>
-          <AvatarCharacter gender={gender} color={color} size={size} className={styles.avatar} />
+          <AvatarCharacter gender={gender} color={color} size={size} username={user?.username ?? ''} className={styles.avatar} />
           {profileNeeded && <span className={styles.profileBadge} title="Complete your profile" />}
         </span>
       </button>

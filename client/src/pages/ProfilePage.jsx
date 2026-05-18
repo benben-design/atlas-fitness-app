@@ -155,7 +155,7 @@ export default function ProfilePage() {
           <>
             {/* Avatar preview */}
             <div className={styles.avatarPreviewRow}>
-              <AvatarCharacter gender={gender} color={avatarColor} size={72} />
+              <AvatarCharacter gender={gender} color={avatarColor} size={72} username={user?.username ?? ''} />
               <div className={styles.avatarInfo}>
                 <span className={styles.avatarUsername}>{user?.username ?? user?.email}</span>
                 <span className={styles.avatarSub}>

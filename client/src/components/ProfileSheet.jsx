@@ -156,7 +156,7 @@ export default function ProfileSheet({ onClose }) {
             <>
               {/* Avatar preview */}
               <div className={styles.avatarPreviewRow}>
-                <AvatarCharacter gender={gender} color={avatarColor} size={72} className={styles.avatarPreview} />
+                <AvatarCharacter gender={gender} color={avatarColor} size={72} username={user?.username ?? ''} className={styles.avatarPreview} />
                 <div className={styles.avatarInfo}>
                   <span className={styles.avatarUsername}>{user?.username ?? user?.email}</span>
                   <span className={styles.avatarSub}>{gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : 'No gender set'}</span>

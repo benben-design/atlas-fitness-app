@@ -1,5 +1,19 @@
 /* client/src/components/AvatarCharacter.module.css */
 
+/* ── Initials circle (gender: other) ────────────────────────── */
+.initialsCircle {
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 0.04em;
+  color: #0a0a0f;
+  line-height: 1;
+  user-select: none;
+}
+
 /* ── Wrapper circle ─────────────────────────────────────────── */
 .wrap {
   border-radius: 50%;
