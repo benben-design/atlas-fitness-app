@@ -37,52 +37,59 @@ function buildSegments(items, supersetGroups) {
 // ExerciseCard — single exercise row (used standalone + in superset)
 // ─────────────────────────────────────────────────────────────
 
-function ExerciseCard({ item, idx, excluded, onToggleExclude, onUpdate, weightUnit, inSuperset }) {
+function ExerciseCard({ item, idx, excluded, onToggleExclude, onUpdate, weightUnit, inSuperset, orderNum }) {
   const isExcluded = excluded.has(item.id);
 
   return (
     <div className={`${styles.exCard} ${isExcluded ? styles.exCardExcluded : ''} ${inSuperset ? styles.exCardInSuperset : ''}`}>
-      <div className={styles.exCardTop}>
-        <div className={styles.exInfo}>
-          <span className={styles.exMuscle}>{item.muscle_group?.toUpperCase()}</span>
-          <span className={styles.exName}>{item.exercise_name}</span>
+      {orderNum != null && (
+        <span className={styles.ssOrderBadge}>{orderNum}</span>
+      )}
+      <div className={`${styles.exCardBody} ${inSuperset ? styles.exCardBodyInSuperset : ''}`}>
+        <div className={styles.exCardTop}>
+          <div className={styles.exInfo}>
+            <span className={styles.exMuscle}>{item.muscle_group?.toUpperCase()}</span>
+            <span className={styles.exName}>{item.exercise_name}</span>
+          </div>
+          <button
+            className={styles.excludeBtn}
+            onClick={() => onToggleExclude(item.id)}
+            aria-label={isExcluded ? 'Include exercise' : 'Skip exercise'}
+          >
+            {isExcluded ? '↩' : '✕'}
+          </button>
         </div>
-        <button
-          className={styles.excludeBtn}
-          onClick={() => onToggleExclude(item.id)}
-          aria-label={isExcluded ? 'Include exercise' : 'Skip exercise'}
-        >
-          {isExcluded ? '↩' : '✕'}
-        </button>
-      </div>
 
       {!isExcluded && (
         <div className={styles.exControls}>
-          <div className={styles.controlGroup}>
-            <span className={styles.controlLabel}>SETS</span>
-            <div className={styles.stepper}>
-              <button
-                className={styles.stepperBtn}
-                onClick={() => onUpdate(idx, 'sets', Math.max(1, item.sets - 1))}
-              >−</button>
-              <span className={styles.stepperVal}>{item.sets}</span>
-              <button
-                className={styles.stepperBtn}
-                onClick={() => onUpdate(idx, 'sets', Math.min(20, item.sets + 1))}
-              >+</button>
+          {!inSuperset && (
+            <div className={styles.controlGroup}>
+              <span className={styles.controlLabel}>SETS</span>
+              <div className={styles.stepper}>
+                <button
+                  className={styles.stepperBtn}
+                  onClick={() => onUpdate(idx, 'sets', Math.max(1, item.sets - 1))}
+                >−</button>
+                <span className={styles.stepperVal}>{item.sets}</span>
+                <button
+                  className={styles.stepperBtn}
+                  onClick={() => onUpdate(idx, 'sets', Math.min(20, item.sets + 1))}
+                >+</button>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className={styles.controlGroup}>
-            <span className={styles.controlLabel}>REPS</span>
+            <span className={styles.controlLabel}>{item.rep_type === 'duration' ? 'SECS' : 'REPS'}</span>
             <input
               className={styles.controlInput}
               type="number"
               inputMode="numeric"
-              min="1"
-              max="100"
+              min={item.rep_type === 'duration' ? '15' : '1'}
+              max={item.rep_type === 'duration' ? '300' : '100'}
+              step={item.rep_type === 'duration' ? '15' : '1'}
               value={item.reps}
-              onChange={e => onUpdate(idx, 'reps', parseInt(e.target.value) || 1)}
+              onChange={e => onUpdate(idx, 'reps', parseInt(e.target.value) || (item.rep_type === 'duration' ? 15 : 1))}
               onFocus={e => e.target.select()}
             />
           </div>
@@ -103,6 +110,7 @@ function ExerciseCard({ item, idx, excluded, onToggleExclude, onUpdate, weightUn
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
@@ -111,18 +119,47 @@ function ExerciseCard({ item, idx, excluded, onToggleExclude, onUpdate, weightUn
 // SupersetBlock — orange-bordered group container
 // ─────────────────────────────────────────────────────────────
 
-function SupersetBlock({ segment, editItems, excluded, onToggleExclude, onUpdate, weightUnit }) {
-  const { group, items } = segment;
+function SupersetBlock({ segment, excluded, onToggleExclude, onUpdate, weightUnit, settings, onUpdateSettings }) {
+  const { items } = segment;
+  const rounds   = settings?.rounds    ?? items[0]?.sets ?? 3;
+  const restSecs = settings?.rest_secs ?? segment.group?.rest_secs ?? 60;
 
   return (
     <div className={styles.supersetBlock}>
       <div className={styles.supersetHeader}>
         <span className={styles.supersetLabel}>Superset</span>
-        {group.rest_secs != null && (
-          <span className={styles.supersetRest}>{group.rest_secs}s rest</span>
-        )}
+        <div className={styles.supersetHeaderControls}>
+          <div className={styles.supersetControlGroup}>
+            <span className={styles.supersetControlLabel}>ROUNDS</span>
+            <div className={styles.stepper}>
+              <button
+                className={styles.stepperBtn}
+                onClick={() => onUpdateSettings(segment.groupId, 'rounds', Math.max(1, rounds - 1))}
+              >−</button>
+              <span className={styles.stepperVal}>{rounds}</span>
+              <button
+                className={styles.stepperBtn}
+                onClick={() => onUpdateSettings(segment.groupId, 'rounds', Math.min(20, rounds + 1))}
+              >+</button>
+            </div>
+          </div>
+          <div className={styles.supersetControlGroup}>
+            <span className={styles.supersetControlLabel}>REST</span>
+            <div className={styles.stepper}>
+              <button
+                className={styles.stepperBtn}
+                onClick={() => onUpdateSettings(segment.groupId, 'rest_secs', Math.max(15, restSecs - 15))}
+              >−</button>
+              <span className={styles.stepperValWide}>{restSecs}s</span>
+              <button
+                className={styles.stepperBtn}
+                onClick={() => onUpdateSettings(segment.groupId, 'rest_secs', Math.min(600, restSecs + 15))}
+              >+</button>
+            </div>
+          </div>
+        </div>
       </div>
-      {items.map(item => (
+      {items.map((item, i) => (
         <ExerciseCard
           key={`item-${item._flatIdx}`}
           item={item}
@@ -132,6 +169,7 @@ function SupersetBlock({ segment, editItems, excluded, onToggleExclude, onUpdate
           onUpdate={onUpdate}
           weightUnit={weightUnit}
           inSuperset
+          orderNum={i + 1}
         />
       ))}
     </div>
@@ -156,11 +194,34 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
       exercise_name:     item.exercise_name,
       muscle_group:      item.muscle_group,
       superset_group_id: item.superset_group_id ?? null,
+      rep_type:          item.rep_type ?? 'reps',
       sets:              item.sets  ?? 3,
-      reps:              item.reps  ?? 10,
+      reps:              item.reps  ?? (item.rep_type === 'duration' ? 30 : 10),
       weight:            item.weight_kg ? String(displayWeight(item.weight_kg, weightUnit)) : '',
     }))
   );
+
+  // Superset-level settings: rounds + rest, keyed by groupId
+  const [supersetSettings, setSupersetSettings] = useState(() => {
+    const map = new Map();
+    for (const seg of buildSegments(routine.items || [], routine.superset_groups ?? [])) {
+      if (seg.type === 'superset') {
+        map.set(seg.groupId, {
+          rounds:    seg.items[0]?.sets ?? 3,
+          rest_secs: seg.group?.rest_secs ?? 60,
+        });
+      }
+    }
+    return map;
+  });
+
+  function updateSupersetSetting(groupId, field, value) {
+    setSupersetSettings(prev => {
+      const next = new Map(prev);
+      next.set(groupId, { ...next.get(groupId), [field]: value });
+      return next;
+    });
+  }
 
   function toggleExclude(itemId) {
     setExcluded(prev => {
@@ -189,7 +250,11 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
         const weight_kg = item.weight && parseFloat(item.weight) > 0
           ? toKg(item.weight, weightUnit)
           : null;
-        for (let n = 1; n <= item.sets; n++) {
+        // Superset items use the shared rounds count; regular items use their own sets
+        const setsCount = item.superset_group_id
+          ? (supersetSettings.get(item.superset_group_id)?.rounds ?? item.sets)
+          : item.sets;
+        for (let n = 1; n <= setsCount; n++) {
           await authFetch('/api/workouts/sets', {
             method: 'POST',
             body: JSON.stringify({
@@ -215,7 +280,6 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
   }
 
   const isLogging = phase === 'logging';
-  // Tag each item with its flat index so we always have a stable unique key
   const taggedItems = editItems.map((item, flatIdx) => ({ ...item, _flatIdx: flatIdx }));
   const segments    = buildSegments(taggedItems, routine.superset_groups ?? []);
 
@@ -279,11 +343,12 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
                   <SupersetBlock
                     key={`ss-${segIdx}`}
                     segment={seg}
-                    editItems={taggedItems}
                     excluded={excluded}
                     onToggleExclude={toggleExclude}
                     onUpdate={updateItem}
                     weightUnit={weightUnit}
+                    settings={supersetSettings.get(seg.groupId)}
+                    onUpdateSettings={updateSupersetSetting}
                   />
                 )
               )}

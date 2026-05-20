@@ -36,6 +36,8 @@ function Stepper({ value, onChange, min = 1, max = 99, step = 1, suffix = '' }) 
 }
 
 export default function AddToWorkoutSheet({ exercise, onClose }) {
+  const isDuration = exercise.rep_type === 'duration';
+
   const [routines,        setRoutines]        = useState([]);
   const [loading,         setLoading]         = useState(true);
   const [creating,        setCreating]        = useState(false);
@@ -46,7 +48,7 @@ export default function AddToWorkoutSheet({ exercise, onClose }) {
 
   // Pending workout = user selected destination, awaiting config
   const [pendingWorkout,  setPendingWorkout]  = useState(null); // { id?, name, tempName? }
-  const [config,          setConfig]          = useState({ ...DEFAULT_CONFIG });
+  const [config,          setConfig]          = useState({ ...DEFAULT_CONFIG, reps: isDuration ? 30 : DEFAULT_CONFIG.reps });
   const [repMode,         setRepMode]         = useState('reps'); // 'reps' | 'rir'
   const [grip,            setGrip]            = useState(exercise.grips?.[0] ?? null);
 
@@ -78,7 +80,7 @@ export default function AddToWorkoutSheet({ exercise, onClose }) {
 
   // Step 1 → select existing workout
   function handlePickWorkout(r) {
-    setConfig({ ...DEFAULT_CONFIG });
+    setConfig({ ...DEFAULT_CONFIG, reps: isDuration ? 30 : DEFAULT_CONFIG.reps });
     setRepMode('reps');
     setPendingWorkout({ id: r.id, name: r.name });
   }
@@ -86,7 +88,7 @@ export default function AddToWorkoutSheet({ exercise, onClose }) {
   // Step 1 → confirm new workout name → go to config
   function handleCreateNameConfirm() {
     if (!newName.trim()) return;
-    setConfig({ ...DEFAULT_CONFIG });
+    setConfig({ ...DEFAULT_CONFIG, reps: isDuration ? 30 : DEFAULT_CONFIG.reps });
     setRepMode('reps');
     setPendingWorkout({ tempName: newName.trim() });
   }
@@ -253,22 +255,28 @@ export default function AddToWorkoutSheet({ exercise, onClose }) {
                 </div>
 
                 <div className={styles.configRow}>
-                  <div className={styles.repModeRow}>
-                    <button
-                      className={`${styles.repModeBtn} ${repMode === 'reps' ? styles.repModeBtnActive : ''}`}
-                      onClick={() => setRepMode('reps')}
-                      type="button"
-                    >Reps</button>
-                    <span className={styles.repModeSep}>/</span>
-                    <button
-                      className={`${styles.repModeBtn} ${repMode === 'rir' ? styles.repModeBtnActive : ''}`}
-                      onClick={() => setRepMode('rir')}
-                      type="button"
-                    >RIR</button>
-                  </div>
-                  {repMode === 'reps'
-                    ? <Stepper value={config.reps} onChange={v => cfgSet('reps', v)} min={1} max={50} />
-                    : <Stepper value={config.rir}  onChange={v => cfgSet('rir', v)}  min={1} max={4} />
+                  {isDuration ? (
+                    <span className={styles.configLabel}>Duration (s)</span>
+                  ) : (
+                    <div className={styles.repModeRow}>
+                      <button
+                        className={`${styles.repModeBtn} ${repMode === 'reps' ? styles.repModeBtnActive : ''}`}
+                        onClick={() => setRepMode('reps')}
+                        type="button"
+                      >Reps</button>
+                      <span className={styles.repModeSep}>/</span>
+                      <button
+                        className={`${styles.repModeBtn} ${repMode === 'rir' ? styles.repModeBtnActive : ''}`}
+                        onClick={() => setRepMode('rir')}
+                        type="button"
+                      >RIR</button>
+                    </div>
+                  )}
+                  {isDuration
+                    ? <Stepper value={config.reps} onChange={v => cfgSet('reps', v)} min={15} max={300} step={15} suffix="s" />
+                    : repMode === 'reps'
+                      ? <Stepper value={config.reps} onChange={v => cfgSet('reps', v)} min={1} max={50} />
+                      : <Stepper value={config.rir}  onChange={v => cfgSet('rir', v)}  min={1} max={4} />
                   }
                 </div>
 

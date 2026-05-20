@@ -92,7 +92,7 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
           <span className={styles.blockMuscle}>{item.muscle_group?.toUpperCase()}</span>
           <span className={styles.blockName}>{item.exercise_name}</span>
           <span className={styles.blockPlan}>
-            {item.sets}×{item.reps}{item.weight_kg ? ` · ${displayWeight(item.weight_kg, weightUnit)}${weightUnit}` : ''}
+            {item.sets}×{item.reps}{item.rep_type === 'duration' ? 's' : ''}{item.weight_kg ? ` · ${displayWeight(item.weight_kg, weightUnit)}${weightUnit}` : ''}
           </span>
         </div>
         <div className={styles.blockRight}>
@@ -112,7 +112,7 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
           {setsForThis.map((set, i) => (
             <div key={set.set_id ?? i} className={styles.setRow}>
               <span className={styles.setNum}>SET {i + 1}</span>
-              <span className={styles.setVal}>{set.reps} reps</span>
+              <span className={styles.setVal}>{set.reps}{item.rep_type === 'duration' ? 's' : ' reps'}</span>
               <span className={styles.setVal}>{set.weight_kg ? formatWeight(set.weight_kg, weightUnit) : 'bw'}</span>
               <button className={styles.deleteSetBtn} onClick={() => onDeleteSet(set.set_id)} aria-label="Delete set">✕</button>
             </div>
@@ -150,13 +150,14 @@ function ExerciseBlock({ item, loggedSets, isLogging, onLog, onDeleteSet, restRe
           )}
           <div className={styles.logInputs}>
             <div className={styles.logInputGroup}>
-              <label className={styles.logLabel}>REPS</label>
+              <label className={styles.logLabel}>{item.rep_type === 'duration' ? 'SECS' : 'REPS'}</label>
               <input
                 className={styles.logInput}
                 type="number"
                 inputMode="numeric"
-                min="1"
-                max="100"
+                min={item.rep_type === 'duration' ? '15' : '1'}
+                max={item.rep_type === 'duration' ? '300' : '100'}
+                step={item.rep_type === 'duration' ? '15' : '1'}
                 value={reps}
                 onChange={e => setReps(e.target.value)}
                 onFocus={e => e.target.select()}
@@ -238,7 +239,7 @@ function SupersetExerciseRow({ item, setCount, isActive, isRoundDone, isLogging,
           <span className={styles.ssMuscle}>{item.muscle_group?.toUpperCase()}</span>
           <span className={styles.ssName}>{item.exercise_name}</span>
           <span className={styles.ssPlan}>
-            {item.reps} reps{item.weight_kg ? ` · ${displayWeight(item.weight_kg, weightUnit)}${weightUnit}` : ''}
+            {item.reps}{item.rep_type === 'duration' ? 's' : ' reps'}{item.weight_kg ? ` · ${displayWeight(item.weight_kg, weightUnit)}${weightUnit}` : ''}
           </span>
         </div>
         {isRoundDone && <span className={styles.ssCheck}>✓</span>}
@@ -249,7 +250,7 @@ function SupersetExerciseRow({ item, setCount, isActive, isRoundDone, isLogging,
           {setsForThis.map((set, i) => (
             <div key={set.set_id ?? i} className={styles.setRow}>
               <span className={styles.setNum}>SET {i + 1}</span>
-              <span className={styles.setVal}>{set.reps} reps</span>
+              <span className={styles.setVal}>{set.reps}{item.rep_type === 'duration' ? 's' : ' reps'}</span>
               <span className={styles.setVal}>{set.weight_kg ? formatWeight(set.weight_kg, weightUnit) : 'bw'}</span>
               <button className={styles.deleteSetBtn} onClick={() => onDeleteSet(set.set_id)} aria-label="Delete set">✕</button>
             </div>
@@ -261,13 +262,14 @@ function SupersetExerciseRow({ item, setCount, isActive, isRoundDone, isLogging,
         <div className={styles.ssLogForm}>
           <div className={styles.logInputs}>
             <div className={styles.logInputGroup}>
-              <label className={styles.logLabel}>REPS</label>
+              <label className={styles.logLabel}>{item.rep_type === 'duration' ? 'SECS' : 'REPS'}</label>
               <input
                 className={styles.logInput}
                 type="number"
                 inputMode="numeric"
-                min="1"
-                max="100"
+                min={item.rep_type === 'duration' ? '15' : '1'}
+                max={item.rep_type === 'duration' ? '300' : '100'}
+                step={item.rep_type === 'duration' ? '15' : '1'}
                 value={reps}
                 onChange={e => setReps(e.target.value)}
                 onFocus={e => e.target.select()}

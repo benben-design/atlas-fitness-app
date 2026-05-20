@@ -50,10 +50,11 @@ function Stepper({ value, onChange, min = 1, max = 99, step = 1, suffix = '' }) 
 //   onClose       — called on dismiss
 //   confirmLabel  — text on the confirm button (default: 'Add to Workout')
 export default function ExerciseConfigSheet({ exercise, onConfirm, onClose, confirmLabel = 'Add to Workout' }) {
-  const { user }   = useAuth();
-  const weightUnit = user?.weight_unit ?? 'kg';
+  const { user }      = useAuth();
+  const weightUnit    = user?.weight_unit ?? 'kg';
+  const isDuration    = exercise.rep_type === 'duration';
 
-  const [config,   setConfig]   = useState({ ...DEFAULT_CONFIG });
+  const [config,   setConfig]   = useState({ ...DEFAULT_CONFIG, reps: isDuration ? 30 : DEFAULT_CONFIG.reps }); // 30s = 2×15 — a sensible isometric default
   const [repMode,  setRepMode]  = useState('reps'); // 'reps' | 'rir'
   const [grip,     setGrip]     = useState(exercise.grips?.[0] ?? null);
   const [busy,     setBusy]     = useState(false);
@@ -124,22 +125,28 @@ export default function ExerciseConfigSheet({ exercise, onConfirm, onClose, conf
             </div>
 
             <div className={styles.configRow}>
-              <div className={styles.repModeRow}>
-                <button
-                  className={`${styles.repModeBtn} ${repMode === 'reps' ? styles.repModeBtnActive : ''}`}
-                  onClick={() => setRepMode('reps')}
-                  type="button"
-                >Reps</button>
-                <span className={styles.repModeSep}>/</span>
-                <button
-                  className={`${styles.repModeBtn} ${repMode === 'rir' ? styles.repModeBtnActive : ''}`}
-                  onClick={() => setRepMode('rir')}
-                  type="button"
-                >RIR</button>
-              </div>
-              {repMode === 'reps'
-                ? <Stepper value={config.reps} onChange={v => cfgSet('reps', v)} min={1} max={50} />
-                : <Stepper value={config.rir}  onChange={v => cfgSet('rir', v)}  min={1} max={4} />
+              {isDuration ? (
+                <span className={styles.configLabel}>Duration (s)</span>
+              ) : (
+                <div className={styles.repModeRow}>
+                  <button
+                    className={`${styles.repModeBtn} ${repMode === 'reps' ? styles.repModeBtnActive : ''}`}
+                    onClick={() => setRepMode('reps')}
+                    type="button"
+                  >Reps</button>
+                  <span className={styles.repModeSep}>/</span>
+                  <button
+                    className={`${styles.repModeBtn} ${repMode === 'rir' ? styles.repModeBtnActive : ''}`}
+                    onClick={() => setRepMode('rir')}
+                    type="button"
+                  >RIR</button>
+                </div>
+              )}
+              {isDuration
+                ? <Stepper value={config.reps} onChange={v => cfgSet('reps', v)} min={15} max={300} step={15} suffix="s" />
+                : repMode === 'reps'
+                  ? <Stepper value={config.reps} onChange={v => cfgSet('reps', v)} min={1} max={50} />
+                  : <Stepper value={config.rir}  onChange={v => cfgSet('rir', v)}  min={1} max={4} />
               }
             </div>
 

@@ -126,41 +126,40 @@ function buildSegments(items, groupMap) {
 // SupersetGroup — wrapper block for grouped exercises
 // ─────────────────────────────────────────────────────────────
 
-function SupersetGroup({ segment, onUpdate, onDelete, onDissolve, onUpdateRest }) {
+function SupersetGroup({ segment, onUpdate, onDelete, onDissolve, onUpdateRest, onUpdateSets }) {
   const { group, items } = segment;
-  const [editingRest, setEditingRest] = useState(false);
-  const [restVal,     setRestVal]     = useState(String(group.rest_secs));
+  const sets     = items[0]?.sets ?? 3;
+  const restSecs = group.rest_secs ?? 60;
 
-  async function commitRest() {
-    const val = parseInt(restVal, 10);
-    if (!isNaN(val) && val >= 0) onUpdateRest(group.id, val);
-    else setRestVal(String(group.rest_secs));
-    setEditingRest(false);
-  }
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: `ss-${segment.groupId}` });
+
+  const style = {
+    transform:   CSS.Transform.toString(transform && { ...transform, scaleX: 1, scaleY: 1 }),
+    transition,
+    opacity:     isDragging ? 0.4 : 1,
+    zIndex:      isDragging ? 1 : 'auto',
+    touchAction: isDragging ? 'none' : 'pan-y',
+  };
 
   return (
-    <div className={styles.supersetBlock}>
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`${styles.supersetBlock} ${isDragging ? styles.supersetBlockDragging : ''}`}
+      {...attributes}
+      {...listeners}
+    >
       {/* Header */}
       <div className={styles.supersetHeader}>
-        <span className={styles.supersetLabel}>Superset</span>
-        <div className={styles.supersetHeaderRight}>
-          {editingRest ? (
-            <input
-              className={styles.supersetRestInput}
-              type="number"
-              min={0}
-              step={15}
-              value={restVal}
-              onChange={e => setRestVal(e.target.value)}
-              onBlur={commitRest}
-              onKeyDown={e => { if (e.key === 'Enter') commitRest(); }}
-              autoFocus
-            />
-          ) : (
-            <button className={styles.supersetRestBtn} onClick={() => setEditingRest(true)}>
-              {group.rest_secs}s rest
-            </button>
-          )}
+        <div className={styles.supersetHeaderTop}>
+          <span className={styles.supersetLabel}>Superset</span>
           <button
             className={styles.supersetDissolveBtn}
             onClick={() => onDissolve(group.id)}
@@ -169,14 +168,33 @@ function SupersetGroup({ segment, onUpdate, onDelete, onDissolve, onUpdateRest }
             Dissolve
           </button>
         </div>
+        <div className={styles.supersetHeaderControls}>
+          <div className={styles.supersetControlGroup}>
+            <span className={styles.supersetControlLabel}>SETS</span>
+            <div className={styles.supersetStepper}>
+              <button className={styles.supersetStepperBtn} onClick={() => onUpdateSets(group.id, Math.max(1, sets - 1))}>−</button>
+              <span className={styles.supersetStepperVal}>{sets}</span>
+              <button className={styles.supersetStepperBtn} onClick={() => onUpdateSets(group.id, Math.min(20, sets + 1))}>+</button>
+            </div>
+          </div>
+          <div className={styles.supersetControlGroup}>
+            <span className={styles.supersetControlLabel}>REST</span>
+            <div className={styles.supersetStepper}>
+              <button className={styles.supersetStepperBtn} onClick={() => onUpdateRest(group.id, Math.max(15, restSecs - 15))}>−</button>
+              <span className={styles.supersetStepperValWide}>{restSecs}s</span>
+              <button className={styles.supersetStepperBtn} onClick={() => onUpdateRest(group.id, Math.min(600, restSecs + 15))}>+</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Items */}
-      {items.map(item => (
+      {items.map((item, idx) => (
         <SortableItemRow
           key={item.id}
           item={item}
           inSuperset
+          orderNum={idx + 1}
           onUpdate={onUpdate}
           onDelete={onDelete}
         />
@@ -189,7 +207,7 @@ function SupersetGroup({ segment, onUpdate, onDelete, onDissolve, onUpdateRest }
 // SortableItemRow — drag-to-reorder exercise row
 // ─────────────────────────────────────────────────────────────
 
-function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
+function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false, orderNum }) {
   const { user }   = useAuth();
   const weightUnit = user?.weight_unit ?? 'kg';
 
@@ -202,8 +220,9 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
     isDragging,
   } = useSortable({ id: item.id });
 
-  const style = {
-    transform:   CSS.Transform.toString(transform),
+  // Items inside a superset are not individually sortable — the whole superset moves as one
+  const style = inSuperset ? {} : {
+    transform:   CSS.Transform.toString(transform && { ...transform, scaleX: 1, scaleY: 1 }),
     transition,
     opacity:     isDragging ? 0.4 : 1,
     zIndex:      isDragging ? 1 : 'auto',
@@ -239,12 +258,16 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
 
   return (
     <div
-      ref={setNodeRef}
+      ref={inSuperset ? undefined : setNodeRef}
       style={style}
       className={`${styles.itemRow} ${expanded ? styles.itemRowOpen : ''} ${isDragging ? styles.itemRowDragging : ''} ${inSuperset ? styles.itemRowInSuperset : ''}`}
-      {...attributes}
-      {...listeners}
+      {...(inSuperset ? {} : attributes)}
+      {...(inSuperset ? {} : listeners)}
     >
+      {inSuperset && orderNum != null && (
+        <span className={styles.ssOrderBadge}>{orderNum}</span>
+      )}
+      <div className={`${styles.itemBody} ${inSuperset ? styles.itemBodyInSuperset : ''}`}>
       {/* ── Collapsed header ─────────────────────────────── */}
       <div className={styles.itemHeader}>
         {/* Exercise info — tapping expands the editor */}
@@ -258,7 +281,9 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
           <span className={styles.itemMeta}>
             {item.rir != null
               ? `${item.sets} sets · RIR ${item.rir}`
-              : `${item.sets}×${item.reps}`}
+              : item.rep_type === 'duration'
+                ? `${item.sets}×${item.reps}s`
+                : `${item.sets}×${item.reps}`}
             {item.weight_kg != null && ` · ${displayWeight(item.weight_kg, weightUnit)} ${weightUnit}`}
             {!inSuperset && ` · ${item.rest_secs}s rest`}
           </span>
@@ -287,51 +312,68 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
       {expanded && (
         <div className={styles.itemEditor}>
           <div className={styles.editorGrid}>
-            <label className={styles.editorLabel}>
-              Sets
-              <input
-                className={styles.editorInput}
-                type="number"
-                min={1}
-                max={20}
-                value={sets}
-                onChange={e => setSets(e.target.value)}
-              />
-            </label>
-            <label className={styles.editorLabel}>
-              <div className={styles.repModeRow}>
-                <button
-                  className={`${styles.repModeBtn} ${repMode === 'reps' ? styles.repModeBtnActive : ''}`}
-                  onClick={() => setRepMode('reps')}
-                  type="button"
-                >Reps</button>
-                <span className={styles.repModeSep}>/</span>
-                <button
-                  className={`${styles.repModeBtn} ${repMode === 'rir' ? styles.repModeBtnActive : ''}`}
-                  onClick={() => setRepMode('rir')}
-                  type="button"
-                >RIR</button>
-              </div>
-              {repMode === 'reps' ? (
+            {!inSuperset && (
+              <label className={styles.editorLabel}>
+                Sets
                 <input
                   className={styles.editorInput}
                   type="number"
                   min={1}
-                  max={100}
+                  max={20}
+                  value={sets}
+                  onChange={e => setSets(e.target.value)}
+                />
+              </label>
+            )}
+            {item.rep_type === 'duration' ? (
+              <label className={styles.editorLabel}>
+                Duration (s)
+                <input
+                  className={styles.editorInput}
+                  type="number"
+                  min={15}
+                  max={300}
+                  step={15}
                   value={reps}
                   onChange={e => setReps(e.target.value)}
                 />
-              ) : (
-                <input
-                  className={styles.editorInput}
-                  type="number"
-                  min={1}
-                  max={4}
-                  value={rir}
-                  onChange={e => setRir(Number(e.target.value))}
-                />
-              )}
-            </label>
+              </label>
+            ) : (
+              <label className={styles.editorLabel}>
+                <div className={styles.repModeRow}>
+                  <button
+                    className={`${styles.repModeBtn} ${repMode === 'reps' ? styles.repModeBtnActive : ''}`}
+                    onClick={() => setRepMode('reps')}
+                    type="button"
+                  >Reps</button>
+                  <span className={styles.repModeSep}>/</span>
+                  <button
+                    className={`${styles.repModeBtn} ${repMode === 'rir' ? styles.repModeBtnActive : ''}`}
+                    onClick={() => setRepMode('rir')}
+                    type="button"
+                  >RIR</button>
+                </div>
+                {repMode === 'reps' ? (
+                  <input
+                    className={styles.editorInput}
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={reps}
+                    onChange={e => setReps(e.target.value)}
+                  />
+                ) : (
+                  <input
+                    className={styles.editorInput}
+                    type="number"
+                    min={1}
+                    max={4}
+                    value={rir}
+                    onChange={e => setRir(Number(e.target.value))}
+                  />
+                )}
+              </label>
+            )}
             <label className={styles.editorLabel}>
               Weight ({weightUnit})
               <input
@@ -378,6 +420,7 @@ function SortableItemRow({ item, onUpdate, onDelete, inSuperset = false }) {
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 }
@@ -437,17 +480,28 @@ export default function WorkoutDetailPage() {
     setWorkout(w => ({ ...w, name: newName }));
   }
 
-  // ── Drag end — optimistic reorder then persist ────────────
+  // ── Drag end — operates at segment level so supersets move as one unit ──
 
   async function handleDragEnd({ active, over }) {
     if (!over || active.id === over.id) return;
-    const oldIndex = items.findIndex(i => i.id === active.id);
-    const newIndex = items.findIndex(i => i.id === over.id);
+
+    const groupMap = new Map(supersetGroups.map(g => [g.id, g]));
+    const segments = buildSegments(items, groupMap);
+    const segId    = seg => seg.type === 'item' ? seg.item.id : `ss-${seg.groupId}`;
+
+    const activeIdx = segments.findIndex(seg => segId(seg) === active.id);
+    const overIdx   = segments.findIndex(seg => segId(seg) === over.id);
+    if (activeIdx === -1 || overIdx === -1) return;
+
+    const newSegments = arrayMove(segments, activeIdx, overIdx);
+    const newItems    = newSegments.flatMap(seg =>
+      seg.type === 'item' ? [seg.item] : seg.items
+    );
+
     const prev = items;
-    const next = arrayMove(items, oldIndex, newIndex);
-    setItems(next); // optimistic
+    setItems(newItems);
     try {
-      const res  = await reorderItems(id, next.map(i => i.id));
+      const res  = await reorderItems(id, newItems.map(i => i.id));
       const json = await res.json();
       if (!json.success) { setItems(prev); showToast('Could not reorder'); }
     } catch {
@@ -546,7 +600,24 @@ export default function WorkoutDetailPage() {
     }
   }
 
+  // ── Update sets for all items in a superset ───────────────
+
+  async function handleUpdateSupersetSets(groupId, sets) {
+    const groupItems = items.filter(i => i.superset_group_id === groupId);
+    await Promise.all(groupItems.map(item => updateItem(id, item.id, { sets })));
+    setItems(prev => prev.map(i =>
+      i.superset_group_id === groupId ? { ...i, sets } : i,
+    ));
+  }
+
   // ── Render ────────────────────────────────────────────────
+
+  // Compute segments once — used for both SortableContext IDs and rendering
+  const renderGroupMap   = new Map(supersetGroups.map(g => [g.id, g]));
+  const renderSegments   = buildSegments(items, renderGroupMap);
+  const renderSegmentIds = renderSegments.map(seg =>
+    seg.type === 'item' ? seg.item.id : `ss-${seg.groupId}`
+  );
 
   return (
     <div className={styles.page}>
@@ -607,12 +678,9 @@ export default function WorkoutDetailPage() {
               collisionDetection={closestCenter}
               onDragEnd={handleDragEnd}
             >
-              <SortableContext
-                items={items.map(i => i.id)}
-                strategy={verticalListSortingStrategy}
-              >
+              <SortableContext items={renderSegmentIds} strategy={verticalListSortingStrategy}>
                 <div className={styles.itemList}>
-                  {buildSegments(items, new Map(supersetGroups.map(g => [g.id, g]))).map(seg =>
+                  {renderSegments.map(seg =>
                     seg.type === 'item' ? (
                       <SortableItemRow
                         key={seg.item.id}
@@ -628,6 +696,7 @@ export default function WorkoutDetailPage() {
                         onDelete={handleDelete}
                         onDissolve={handleDissolveSuperset}
                         onUpdateRest={handleUpdateSupersetRest}
+                        onUpdateSets={handleUpdateSupersetSets}
                       />
                     )
                   )}

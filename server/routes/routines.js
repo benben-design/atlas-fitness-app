@@ -249,7 +249,8 @@ router.get('/:id', async (req, res) => {
            i.notes,
            i.superset_group_id,
            i.grip,
-           e.grips
+           e.grips,
+           e.rep_type
          FROM user_workout_items i
          JOIN exercises e ON e.id = i.exercise_id
          WHERE i.workout_id = $1
@@ -442,7 +443,7 @@ router.post('/:id/items', async (req, res) => {
        )
        SELECT
          i.id, i.exercise_id, e.exercise_name, e.muscle_group, e.equipment,
-         i.position, i.sets, i.reps, i.rir, i.weight_kg, i.rest_secs, i.notes, i.grip
+         i.position, i.sets, i.reps, i.rir, i.weight_kg, i.rest_secs, i.notes, i.grip, e.rep_type
        FROM inserted i
        JOIN exercises e ON e.id = i.exercise_id`,
       [id, exercise_id, sets, reps, rir, weight_kg, rest_secs, notes, grip, req.user.id],
