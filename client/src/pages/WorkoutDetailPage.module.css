@@ -403,15 +403,32 @@
   border: 1px solid rgba(255, 159, 67, 0.3);
   border-radius: 12px;
   overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.supersetBlock:active {
+  cursor: grabbing;
+}
+
+.supersetBlockDragging {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  border-color: rgba(255, 159, 67, 0.7);
 }
 
 .supersetHeader {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 12px 7px 14px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 12px 14px;
   background: rgba(255, 159, 67, 0.06);
   border-bottom: 1px solid rgba(255, 159, 67, 0.15);
+}
+
+.supersetHeaderTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .supersetLabel {
@@ -422,46 +439,67 @@
   color: var(--color-superset);
 }
 
-.supersetHeaderRight {
+.supersetHeaderControls {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.supersetControlGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.supersetControlLabel {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 159, 67, 0.65);
+}
+
+.supersetStepper {
   display: flex;
   align-items: center;
-  gap: 8px;
+  background: var(--color-surface);
+  border: 1px solid rgba(255, 159, 67, 0.2);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
-.supersetRestBtn {
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(255, 159, 67, 0.65);
+.supersetStepperBtn {
   background: none;
   border: none;
+  color: var(--color-superset, #ff9f43);
+  font-size: 18px;
+  width: 32px;
+  height: 36px;
   cursor: pointer;
-  padding: 6px 8px;
-  min-height: 36px;
-  border-radius: 4px;
-  transition: color var(--transition-fast), background var(--transition-fast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition-fast);
+  flex-shrink: 0;
+}
+.supersetStepperBtn:hover  { background: rgba(255, 159, 67, 0.08); }
+.supersetStepperBtn:active { background: rgba(255, 159, 67, 0.16); }
+
+.supersetStepperVal {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--color-text);
+  min-width: 28px;
+  text-align: center;
 }
 
-.supersetRestBtn:hover {
-  color: var(--color-superset);
-  background: rgba(255, 159, 67, 0.1);
-}
-
-.supersetRestInput {
-  width: 64px;
-  height: 24px;
-  background: var(--color-surface);
-  border: 1px solid rgba(255, 159, 67, 0.4);
-  border-radius: 4px;
-  color: var(--color-superset);
-  font-size: 12px;
-  padding: 0 6px;
-  outline: none;
-  -moz-appearance: textfield;
-}
-
-.supersetRestInput::-webkit-inner-spin-button,
-.supersetRestInput::-webkit-outer-spin-button {
-  -webkit-appearance: none;
+.supersetStepperValWide {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--color-text);
+  min-width: 42px;
+  text-align: center;
 }
 
 .supersetDissolveBtn {
@@ -473,8 +511,8 @@
   background: none;
   border: 1px solid transparent;
   border-radius: 4px;
-  padding: 6px 8px;
-  min-height: 36px;
+  padding: 4px 8px;
+  min-height: 32px;
   cursor: pointer;
   transition: border-color var(--transition-fast), color var(--transition-fast);
 }
@@ -484,17 +522,57 @@
   color: var(--color-danger);
 }
 
-/* Items inside superset — no outer border, no radius */
+/* Items inside superset — flex row: badge left, content right */
 .itemRowInSuperset {
   border-radius: 0;
   border-left: none;
   border-top: none;
   border-right: none;
   border-bottom: 1px solid rgba(255, 159, 67, 0.1);
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  padding: 0;
+  gap: 0;
 }
 
 .itemRowInSuperset:last-child {
   border-bottom: none;
+}
+
+/* Order badge — orange number, aligned with the exercise name row */
+.ssOrderBadge {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--color-superset, #ff9f43);
+  background: rgba(255, 159, 67, 0.12);
+  border: 1px solid rgba(255, 159, 67, 0.25);
+  border-radius: 4px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+  align-self: flex-start;
+  margin: 21px 0 0 14px;
+}
+
+/* Body wrapper — fills remaining width, carries orange left separator */
+.itemBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.itemBodyInSuperset {
+  border-left: 1px solid rgba(255, 159, 67, 0.2);
+  margin-left: 12px;
+}
+
+/* Reduce left padding inside the border — badge already provides visual offset */
+.itemBodyInSuperset .itemHeader {
+  padding-left: 14px;
 }
 
 /* Start Workout button ───────────────────────────────────── */

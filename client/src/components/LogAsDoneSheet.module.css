@@ -160,10 +160,24 @@
   border-radius: var(--radius-md);
   padding: 14px var(--space-md);
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
   gap: 12px;
   flex-shrink: 0;
   transition: opacity var(--transition-fast);
+}
+
+.exCardBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.exCardBodyInSuperset {
+  border-left: 1px solid rgba(255, 159, 67, 0.2);
+  padding-left: 14px;
 }
 
 .exCardExcluded {
@@ -213,6 +227,22 @@
   font-size: 17px;
   color: var(--color-text);
   line-height: 1.1;
+}
+
+.ssOrderBadge {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--color-superset, #ff9f43);
+  background: rgba(255, 159, 67, 0.12);
+  border: 1px solid rgba(255, 159, 67, 0.25);
+  border-radius: 4px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
 }
 
 /* ── Exercise controls row ──────────────────────────────────── */
@@ -323,6 +353,37 @@
   color: rgba(255, 159, 67, 0.65);
 }
 
+/* Superset header controls: rounds + rest steppers */
+.supersetHeaderControls {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.supersetControlGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.supersetControlLabel {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 159, 67, 0.65);
+}
+
+/* Wider stepperVal variant for values like "120s" */
+.stepperValWide {
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--color-text);
+  min-width: 42px;
+  text-align: center;
+}
+
 /* Exercise cards inside a superset — flush edges, orange bottom divider, compact */
 .exCardInSuperset {
   border-radius: 0;
@@ -330,8 +391,7 @@
   border-right: none;
   border-top: none;
   border-bottom: 1px solid rgba(255, 159, 67, 0.12);
-  padding: 9px var(--space-md);
-  gap: 8px;
+  padding: 12px var(--space-md);
 }
 
 .exCardInSuperset:last-child {
