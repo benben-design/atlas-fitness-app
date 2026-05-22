@@ -1,0 +1,340 @@
+/* WorkoutShareCard.module.css
+   Fixed-size card for social sharing. All theme colours are driven
+   by CSS custom properties set inline on .card — this ensures
+   html2canvas can resolve them from the element itself.
+   ─────────────────────────────────────────────────────────────── */
+
+/* ── Root card ──────────────────────────────────────────────── */
+.card {
+  width: 390px;
+  height: 693px;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 26px 22px;
+  position: relative;
+  overflow: hidden;
+  font-family: 'DM Sans', sans-serif;
+  flex-shrink: 0;
+  background: var(--card-bg);
+  color: var(--card-text);
+  /* Never let the browser scale this with the viewport */
+  box-sizing: border-box;
+}
+
+/* ── Scan-grid texture ──────────────────────────────────────── */
+.gridTexture {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--card-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--card-border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.22;
+}
+
+/* ── Decorative corner cut ──────────────────────────────────── */
+.cornerAccent {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 52px 52px 0;
+  border-color: transparent var(--card-accent) transparent transparent;
+}
+
+/* ── Header: brand + date ───────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.brand {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 30px;
+  letter-spacing: 0.14em;
+  color: var(--card-accent);
+  line-height: 1;
+}
+
+.headerDate {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--card-muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: right;
+  padding-top: 5px;
+}
+
+/* ── Lime accent rule ───────────────────────────────────────── */
+.accentLine {
+  height: 2px;
+  background: var(--card-accent);
+  margin-bottom: 16px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Title block ────────────────────────────────────────────── */
+.titleSection {
+  margin-bottom: 16px;
+  position: relative;
+  z-index: 1;
+}
+
+.titleMain {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 50px;
+  letter-spacing: 0.04em;
+  line-height: 0.92;
+  color: var(--card-text);
+}
+
+.titleSub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--card-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 7px;
+}
+
+/* ── Stats strip ────────────────────────────────────────────── */
+.statsRow {
+  display: flex;
+  margin-bottom: 18px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--card-surface);
+  position: relative;
+  z-index: 1;
+}
+
+.statCell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 13px 8px;
+}
+
+.statCell + .statCell {
+  border-left: 1px solid var(--card-border);
+}
+
+.statValue {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 27px;
+  letter-spacing: 0.04em;
+  color: var(--card-text);
+  line-height: 1;
+}
+
+.statLabel {
+  font-size: 8px;
+  font-weight: 700;
+  color: var(--card-muted);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* ── Section header (label + rule) ─────────────────────────── */
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+  position: relative;
+  z-index: 1;
+}
+
+.sectionLabel {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--card-muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sectionLine {
+  flex: 1;
+  height: 1px;
+  background: var(--card-border);
+}
+
+/* ── Exercise list ──────────────────────────────────────────── */
+.exerciseList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 4px;
+  position: relative;
+  z-index: 1;
+}
+
+.exerciseRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.exerciseName {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--card-text);
+}
+
+.exerciseSets {
+  font-size: 11px;
+  color: var(--card-muted);
+  font-weight: 500;
+}
+
+.moreRow {
+  font-size: 11px;
+  color: var(--card-muted);
+  font-weight: 500;
+  margin-top: 3px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── PR rows ────────────────────────────────────────────────── */
+.prSection {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 14px;
+  position: relative;
+  z-index: 1;
+}
+
+.prRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card-pr-bg);
+  border-radius: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--card-accent-border);
+}
+
+.prBadge {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: #0a0a0f;
+  background: var(--card-accent);
+  padding: 1px 5px 0;
+  border-radius: 3px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+
+.prName {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--card-text);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prWeight {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 14px;
+  color: var(--card-accent);
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+/* ── Streak row ─────────────────────────────────────────────── */
+.streakRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 11px;
+  position: relative;
+  z-index: 1;
+}
+
+.streakIcon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.streakText {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--card-muted);
+}
+
+.streakText strong {
+  color: var(--card-text);
+  font-weight: 700;
+}
+
+/* ── Flexible gap ───────────────────────────────────────────── */
+.spacer {
+  flex: 1;
+}
+
+/* ── Muscle group tags ──────────────────────────────────────── */
+.muscleTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 14px;
+  position: relative;
+  z-index: 1;
+}
+
+.muscleTag {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--card-muted);
+  border: 1px solid var(--card-border);
+  border-radius: 3px;
+  padding: 2px 6px;
+}
+
+/* ── Bottom watermark ───────────────────────────────────────── */
+.watermark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--card-border);
+  gap: 7px;
+  position: relative;
+  z-index: 1;
+}
+
+.watermarkDot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--card-accent);
+  opacity: 0.6;
+}
+
+.watermarkText {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--card-muted);
+}

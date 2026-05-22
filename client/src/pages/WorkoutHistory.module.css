@@ -136,6 +136,28 @@
   gap: var(--space-sm);
 }
 
+.shareBtn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity var(--transition-fast), border-color var(--transition-fast),
+              color var(--transition-fast), background var(--transition-fast);
+  flex-shrink: 0;
+}
+.shareBtn:hover {
+  opacity: 1;
+  color: var(--color-accent);
+  border-color: rgba(232, 255, 71, 0.3);
+  background: rgba(232, 255, 71, 0.06);
+}
+
 .deleteBtn {
   display: grid;
   place-items: center;

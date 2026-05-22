@@ -1,9 +1,10 @@
 // client/src/pages/WorkoutHistory.jsx
 import { useState, useEffect } from 'react';
-import { useAuth }        from '../hooks/useAuth.jsx';
-import { authFetch }      from '../lib/api.js';
-import { formatWeight }   from '../lib/units.js';
-import styles             from './WorkoutHistory.module.css';
+import { useAuth }           from '../hooks/useAuth.jsx';
+import { authFetch }         from '../lib/api.js';
+import { formatWeight }      from '../lib/units.js';
+import WorkoutShareSheet     from '../components/WorkoutShareSheet.jsx';
+import styles                from './WorkoutHistory.module.css';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -72,7 +73,7 @@ function Skeleton() {
 // SessionCard
 // ─────────────────────────────────────────────────────────────────────────────
 
-function SessionCard({ session, onDelete, weightUnit }) {
+function SessionCard({ session, onDelete, onShare, weightUnit }) {
   const [expanded, setExpanded] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -108,6 +109,19 @@ function SessionCard({ session, onDelete, weightUnit }) {
             ? <span className={styles.sessionDuration}>{duration}</span>
             : <span className={styles.inProgress}>In progress</span>
           }
+          {session.finished_at && (
+            <button
+              className={styles.shareBtn}
+              onClick={e => { e.stopPropagation(); onShare(session); }}
+              aria-label="Share session"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
+              </svg>
+            </button>
+          )}
           <button
             className={styles.deleteBtn}
             onClick={handleDelete}
@@ -185,9 +199,10 @@ function SessionCard({ session, onDelete, weightUnit }) {
 export default function WorkoutHistory({ isTabActive }) {
   const { user }     = useAuth();
   const weightUnit   = user?.weight_unit ?? 'kg';
-  const [sessions, setSessions] = useState([]);
-  const [loading, setLoading]   = useState(true);
-  const [error, setError]       = useState(null);
+  const [sessions,       setSessions]       = useState([]);
+  const [loading,        setLoading]        = useState(true);
+  const [error,          setError]          = useState(null);
+  const [sharingSession, setSharingSession] = useState(null);
   function loadHistory(silent = false) {
     if (!silent) setLoading(true);
     authFetch('/api/workouts/history')
@@ -275,8 +290,23 @@ export default function WorkoutHistory({ isTabActive }) {
           session={s}
           weightUnit={weightUnit}
           onDelete={id => setSessions(prev => prev.filter(s => s.session_id !== id))}
+          onShare={session => setSharingSession(session)}
         />
       ))}
+
+      {sharingSession && (
+        <WorkoutShareSheet
+          date={sharingSession.started_at}
+          duration={Math.round(
+            (new Date(sharingSession.finished_at) - new Date(sharingSession.started_at)) / 1000
+          )}
+          sets={sharingSession.sets}
+          prs={[]}
+          streak={null}
+          weightUnit={weightUnit}
+          onClose={() => setSharingSession(null)}
+        />
+      )}
 
     </div>
   );

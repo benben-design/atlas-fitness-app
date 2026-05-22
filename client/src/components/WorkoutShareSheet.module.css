@@ -1,0 +1,340 @@
+/* client/src/components/WorkoutShareSheet.module.css */
+
+/* ── Backdrop ───────────────────────────────────────────────── */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 200;
+  animation: fadeIn 180ms ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Sheet ──────────────────────────────────────────────────── */
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  z-index: 201;
+  max-height: 95vh;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: slideUp 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 -16px 64px rgba(0, 0, 0, 0.55);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+/* ── Drag zone ──────────────────────────────────────────────── */
+.dragZone {
+  flex-shrink: 0;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.dragZone:active { cursor: grabbing; }
+
+.handle {
+  width: 40px;
+  height: 4px;
+  background: var(--color-border);
+  border-radius: 2px;
+  margin: 12px auto 0;
+}
+
+/* ── Sheet header ───────────────────────────────────────────── */
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px var(--space-lg) 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.headerText {
+  flex: 1;
+  min-width: 0;
+}
+
+.headerLabel {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: 3px;
+}
+
+.headerTitle {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--color-accent);
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+
+.closeBtn {
+  background: none;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.closeBtn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* ── Sheet body ─────────────────────────────────────────────── */
+.sheetBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-md) var(--space-md) calc(var(--space-md) + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  align-items: center;
+}
+
+/* ── Card preview ───────────────────────────────────────────── */
+/*
+  previewOuter clips the scaled card to its apparent visual size.
+  The actual WorkoutShareCard node (captured by html2canvas) lives
+  in a separate fixed-position element; this preview is a second
+  instance scaled purely for display.
+
+  Scale: 0.74  →  390 × 0.74 = 288.6 px wide
+                   693 × 0.74 = 512.8 px tall
+*/
+.previewOuter {
+  width: 289px;
+  height: 513px;
+  overflow: hidden;
+  border-radius: 12px;
+  flex-shrink: 0;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  align-self: center;
+}
+
+.previewScale {
+  transform: scale(0.74);
+  transform-origin: top left;
+  /* explicit dimensions prevent the wrapper from collapsing */
+  width: 390px;
+  height: 693px;
+}
+
+/* ── Card type selector ─────────────────────────────────────── */
+.cardTypeRow {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.cardTypePill {
+  flex: 1;
+  height: 38px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.cardTypePill[data-active='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.07);
+}
+
+/* ── Theme selector ─────────────────────────────────────────── */
+.themeRow {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.themePill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 99px;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.themePill[data-active='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: rgba(232, 255, 71, 0.07);
+}
+
+/* Small colour swatch inside each pill */
+.themeSwatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  display: block;
+  flex-shrink: 0;
+}
+
+.themeSwatch[data-id='dark'] {
+  background: #0a0a0f;
+}
+
+.themeSwatch[data-id='light'] {
+  background: #f4f4ef;
+  border-color: rgba(0, 0, 0, 0.18);
+}
+
+/* Checkerboard hints at transparency */
+.themeSwatch[data-id='transparent'] {
+  background-image:
+    linear-gradient(45deg, #888 25%, transparent 25%),
+    linear-gradient(-45deg, #888 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #888 75%),
+    linear-gradient(-45deg, transparent 75%, #888 75%);
+  background-size: 5px 5px;
+  background-position: 0 0, 0 2.5px, 2.5px -2.5px, -2.5px 0;
+  background-color: #222;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* ── Error message ──────────────────────────────────────────── */
+.errorMsg {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-danger);
+  text-align: center;
+  padding: 0 var(--space-md);
+  flex-shrink: 0;
+}
+
+/* ── Action buttons ─────────────────────────────────────────── */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+/* Primary: lime fill — main share action */
+.shareBtn {
+  width: 100%;
+  height: 50px;
+  background: var(--color-accent);
+  color: #0a0a0f;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: filter var(--transition-fast), opacity var(--transition-fast);
+}
+
+.shareBtn:hover:not(:disabled) { filter: brightness(1.08); }
+.shareBtn:disabled              { opacity: 0.5; cursor: not-allowed; }
+
+/* Secondary: outlined — always saves/downloads */
+.saveBtn {
+  width: 100%;
+  height: 46px;
+  background: transparent;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.saveBtn:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+  color: var(--color-text);
+}
+.saveBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Spinners ───────────────────────────────────────────────── */
+/* Dark spinner for lime (shareBtn) background */
+.spinnerDark {
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(10, 10, 15, 0.25);
+  border-top-color: #0a0a0f;
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+  display: block;
+}
+
+/* Light spinner for outlined (saveBtn) background */
+.spinnerLight {
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(240, 240, 245, 0.15);
+  border-top-color: var(--color-text-muted);
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+  display: block;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }

@@ -1,6 +1,8 @@
 // client/src/components/WorkoutSummaryOverlay.jsx
 import { useEffect, useState } from 'react';
 import { fetchStats, fetchStrength } from '../api/progress.js';
+import { useAuth } from '../hooks/useAuth.jsx';
+import WorkoutShareSheet from './WorkoutShareSheet.jsx';
 import styles from './WorkoutSummaryOverlay.module.css';
 
 // ─────────────────────────────────────────────────────────────
@@ -25,10 +27,14 @@ function formatVolume(kg) {
 // Component
 // ─────────────────────────────────────────────────────────────
 
-export default function WorkoutSummaryOverlay({ sets, duration, onContinue }) {
-  const [streak,   setStreak]   = useState(null);
-  const [prs,      setPrs]      = useState([]);   // [{ exercise_name, weight_kg }]
-  const [loading,  setLoading]  = useState(true);
+export default function WorkoutSummaryOverlay({ sets, duration, routineName = null, onContinue }) {
+  const { user }       = useAuth();
+  const weightUnit     = user?.weight_unit ?? 'kg';
+
+  const [streak,       setStreak]     = useState(null);
+  const [prs,          setPrs]        = useState([]);   // [{ exercise_name, weight_kg }]
+  const [loading,      setLoading]    = useState(true);
+  const [showShare,    setShowShare]  = useState(false);
 
   // ── Locally computed ────────────────────────────────────────
 
@@ -172,12 +178,32 @@ export default function WorkoutSummaryOverlay({ sets, duration, onContinue }) {
           </div>
         )}
 
+        {/* ── Share ───────────────────────────────────────────── */}
+        <button className={styles.shareBtn} onClick={() => setShowShare(true)}>
+          SHARE WORKOUT
+        </button>
+
         {/* ── Continue ────────────────────────────────────────── */}
         <button className={styles.continueBtn} onClick={onContinue}>
           CONTINUE
         </button>
 
       </div>
+
+      {/* ── Share sheet ─────────────────────────────────────────── */}
+      {showShare && (
+        <WorkoutShareSheet
+          routineName={routineName}
+          date={null}
+          duration={duration}
+          sets={sets}
+          prs={prs}
+          streak={streak}
+          weightUnit={weightUnit}
+          onClose={() => setShowShare(false)}
+        />
+      )}
+
     </div>
   );
 }
