@@ -8,6 +8,7 @@ import { fetchTemplates, fetchRoutine } from '../api/routines.js';
 import GenerateRoutineSheet    from '../components/GenerateRoutineSheet.jsx';
 import PaywallSheet            from '../components/PaywallSheet.jsx';
 import LogAsDoneSheet          from '../components/LogAsDoneSheet.jsx';
+import WorkoutSummaryOverlay   from '../components/WorkoutSummaryOverlay.jsx';
 import styles                  from './MyWorkoutsPage.module.css';
 
 // ─────────────────────────────────────────────────────────────
@@ -218,6 +219,7 @@ export default function MyWorkoutsPage() {
   const [showBanner,       setShowBanner]        = useState(!!location.state?.newPlan);
   const [logAsDoneRoutine, setLogAsDoneRoutine]  = useState(null);
   const [logAsDoneLoadingId, setLogAsDoneLoadingId] = useState(null);
+  const [completedSummary, setCompletedSummary]  = useState(null); // { sets, duration, routineName }
 
   // Load templates once
   useEffect(() => {
@@ -405,7 +407,18 @@ export default function MyWorkoutsPage() {
           routine={logAsDoneRoutine}
           weightUnit={weightUnit}
           onClose={() => setLogAsDoneRoutine(null)}
-          onSuccess={() => showToast('Workout logged to history!')}
+          onSuccess={({ sets }) => {
+            setCompletedSummary({ sets, routineName: logAsDoneRoutine.name });
+          }}
+        />
+      )}
+
+      {/* ── Post-log summary overlay ─────────────────────────── */}
+      {completedSummary && (
+        <WorkoutSummaryOverlay
+          sets={completedSummary.sets}
+          routineName={completedSummary.routineName}
+          onContinue={() => { setCompletedSummary(null); navigate('/history'); }}
         />
       )}
 

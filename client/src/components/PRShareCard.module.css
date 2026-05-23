@@ -1,7 +1,8 @@
-/* MuscleMapCard.module.css
-   Fixed 390×693 share card — muscle silhouette variant.
-   All theme colours driven by CSS custom properties set inline
-   on .card so html2canvas resolves them from the element itself.
+/* PRShareCard.module.css
+   Fixed-size card for sharing a personal record. All theme colours
+   are driven by CSS custom properties set inline on .card so
+   html2canvas resolves them from the element itself.
+   No pseudo-elements, no backdrop-filter — html2canvas compatibility.
    ─────────────────────────────────────────────────────────────── */
 
 /* ── Root card ──────────────────────────────────────────────── */
@@ -29,7 +30,7 @@
     linear-gradient(var(--card-border) 1px, transparent 1px),
     linear-gradient(90deg, var(--card-border) 1px, transparent 1px);
   background-size: 40px 40px;
-  opacity: 0.18;
+  opacity: 0.22;
 }
 
 /* ── Decorative corner cut ──────────────────────────────────── */
@@ -76,95 +77,104 @@
 .accentLine {
   height: 2px;
   background: var(--card-accent);
-  margin-bottom: 14px;
+  margin-bottom: 0;
   position: relative;
   z-index: 1;
 }
 
-/* ── Title block ────────────────────────────────────────────── */
-.titleSection {
-  margin-bottom: 10px;
-  position: relative;
-  z-index: 1;
-}
-
-.titleMain {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 42px;
-  letter-spacing: 0.04em;
-  line-height: 0.92;
-  color: var(--card-text);
-  white-space: pre-line;
-}
-
-.titleSub {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--card-muted);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-top: 7px;
-}
-
-/* ── Silhouette section ─────────────────────────────────────── */
-.silhouettesRow {
+/* ── Hero — fills remaining vertical space, contents centered ── */
+.hero {
   flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  position: relative;
-  z-index: 1;
-}
-
-.silhouetteCol {
-  flex: 1;
-  max-width: 160px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-}
-
-.silhouetteLabel {
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--card-muted);
-  line-height: 1;
-}
-
-.silhouetteSvg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-/* ── Spacer ─────────────────────────────────────────────────── */
-.spacer {
-  flex: 0 0 10px;
-}
-
-/* ── Muscle group tags ──────────────────────────────────────── */
-.muscleTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 12px;
+  justify-content: center;
+  gap: 0;
   position: relative;
   z-index: 1;
 }
 
-.muscleTag {
-  font-size: 8px;
+/* ── PR hexagon badge ───────────────────────────────────────── */
+.badgeWrap {
+  position: relative;
+  width: 152px;
+  /* height = width × (100/87) to preserve hex proportions */
+  height: 175px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 36px;
+}
+
+/* Glow ring — slightly larger, drawn first (behind badge) */
+.badgeGlow {
+  position: absolute;
+  /* 18px bleed on each axis so it reads as a soft aura */
+  top: -18px;
+  left: -18px;
+  width: calc(100% + 36px);
+  height: calc(100% + 36px);
+}
+
+.badgeSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.badgeText {
+  position: relative;
+  z-index: 1;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 58px;
+  letter-spacing: 0.14em;
+  /* Offset the letter-spacing so it looks optically centered */
+  padding-left: 0.14em;
+  color: var(--card-badge-text);
+  line-height: 1;
+}
+
+/* ── Weight number — dominant hero text ─────────────────────── */
+.weightDisplay {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 96px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--card-text);
+  margin-bottom: 20px;
+}
+
+/* ── Thin accent separator ──────────────────────────────────── */
+.separator {
+  width: 40px;
+  height: 2px;
+  background: var(--card-accent);
+  margin-bottom: 20px;
+}
+
+/* ── Exercise name ──────────────────────────────────────────── */
+.exerciseName {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--card-text);
+  text-align: center;
+  letter-spacing: 0.01em;
+  margin-bottom: 10px;
+  /* Prevent very long exercise names from overflowing */
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── "Personal Record" label ────────────────────────────────── */
+.prLabel {
+  font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--card-muted);
-  border: 1px solid var(--card-border);
-  border-radius: 3px;
-  padding: 2px 6px;
 }
 
 /* ── Bottom watermark ───────────────────────────────────────── */

@@ -1,5 +1,6 @@
 // client/src/components/WorkoutSummaryOverlay.jsx
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { fetchStats, fetchStrength } from '../api/progress.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import WorkoutShareSheet from './WorkoutShareSheet.jsx';
@@ -19,8 +20,7 @@ function formatDuration(seconds) {
 }
 
 function formatVolume(kg) {
-  if (kg >= 1000) return `${(kg / 1000).toFixed(1)}t`;
-  return `${Math.round(kg)}kg`;
+  return `${Math.round(kg).toLocaleString()} kg`;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -35,6 +35,7 @@ export default function WorkoutSummaryOverlay({ sets, duration, routineName = nu
   const [prs,          setPrs]        = useState([]);   // [{ exercise_name, weight_kg }]
   const [loading,      setLoading]    = useState(true);
   const [showShare,    setShowShare]  = useState(false);
+
 
   // ── Locally computed ────────────────────────────────────────
 
@@ -99,7 +100,7 @@ export default function WorkoutSummaryOverlay({ sets, duration, routineName = nu
   // Render
   // ─────────────────────────────────────────────────────────────
 
-  return (
+  return createPortal(
     <div className={styles.overlay}>
       <div className={styles.sheet}>
 
@@ -115,11 +116,15 @@ export default function WorkoutSummaryOverlay({ sets, duration, routineName = nu
 
         {/* ── Stats row ───────────────────────────────────────── */}
         <div className={styles.statsRow}>
-          <div className={styles.statCell}>
-            <span className={styles.statValue}>{formatDuration(duration)}</span>
-            <span className={styles.statLabel}>DURATION</span>
-          </div>
-          <div className={styles.statDivider} />
+          {duration > 0 && (
+            <>
+              <div className={styles.statCell}>
+                <span className={styles.statValue}>{formatDuration(duration)}</span>
+                <span className={styles.statLabel}>DURATION</span>
+              </div>
+              <div className={styles.statDivider} />
+            </>
+          )}
           <div className={styles.statCell}>
             <span className={styles.statValue}>{sets.length}</span>
             <span className={styles.statLabel}>SETS</span>
@@ -204,6 +209,7 @@ export default function WorkoutSummaryOverlay({ sets, duration, routineName = nu
         />
       )}
 
-    </div>
+    </div>,
+    document.body
   );
 }

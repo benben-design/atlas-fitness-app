@@ -380,13 +380,17 @@ export default function ActiveWorkoutPage() {
   const { user }   = useAuth();
   const weightUnit = user?.weight_unit ?? 'kg';
 
-  // Prefer location.state (fresh nav), fall back to localStorage (page refresh / continue)
-  const routine = location.state?.routine ?? (() => {
-    try {
-      const stored = localStorage.getItem(ROUTINE_KEY);
-      return stored ? JSON.parse(stored) : null;
-    } catch { return null; }
-  })();
+  // Captured once on mount — useState initializer prevents re-reads after
+  // localStorage is cleared by handleFinish, which would cause routine → null
+  // mid-render and show the "No workout selected" fallback instead of the overlay.
+  const [routine] = useState(() =>
+    location.state?.routine ?? (() => {
+      try {
+        const stored = localStorage.getItem(ROUTINE_KEY);
+        return stored ? JSON.parse(stored) : null;
+      } catch { return null; }
+    })()
+  );
 
   const { activeSession, loggedSets, isLogging, logSet, finishSession, discardSession, deleteSet } = useWorkout();
 
@@ -686,6 +690,7 @@ export default function ActiveWorkoutPage() {
         <WorkoutSummaryOverlay
           sets={summary.sets}
           duration={summary.duration}
+          routineName={routine.name}
           onContinue={() => navigate('/history')}
         />
       )}

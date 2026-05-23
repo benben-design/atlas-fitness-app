@@ -24,15 +24,10 @@ import { useRef, useState } from 'react';
 import { useDragDismiss }   from '../hooks/useDragDismiss.js';
 import { captureCard, shareWorkout } from '../lib/shareWorkout.js';
 import WorkoutShareCard from './WorkoutShareCard.jsx';
-import MuscleMapCard    from './MuscleMapCard.jsx';
+import PRShareCard      from './PRShareCard.jsx';
 import styles from './WorkoutShareSheet.module.css';
 
 // ── Constants ────────────────────────────────────────────────
-const CARD_TYPES = [
-  { id: 'summary',   label: 'Summary' },
-  { id: 'musclemap', label: 'Muscle Map' },
-];
-
 const THEMES = [
   { id: 'dark',        label: 'Dark' },
   { id: 'light',       label: 'Light' },
@@ -62,17 +57,23 @@ export default function WorkoutShareSheet({
   const [busy,     setBusy]     = useState(false);
   const [error,    setError]    = useState(null);
 
+  const hasPrs = prs.length > 0;
+
   // Ref for the capture card (full-size, hidden behind backdrop)
   const captureRef = useRef(null);
 
   const { elementRef: sheetRef, handleRef: dragZoneRef, backdropRef } =
     useDragDismiss({ onClose });
 
-  // ── Active card component ─────────────────────────────────
-  const CardComponent = cardType === 'musclemap' ? MuscleMapCard : WorkoutShareCard;
+  // ── Card component + props ────────────────────────────────
+  const isPR = hasPrs && cardType === 'pr';
 
-  // ── Shared card props ─────────────────────────────────────
-  const cardProps = { theme, routineName, date, duration, sets, prs, streak, weightUnit };
+  const captureProps = isPR
+    ? { theme, date, weightUnit, exerciseName: prs[0].exercise_name, weightKg: prs[0].weight_kg }
+    : { theme, routineName, date, duration, sets, prs, streak, weightUnit };
+
+  const CaptureCard  = isPR ? PRShareCard      : WorkoutShareCard;
+  const PreviewCard  = isPR ? PRShareCard      : WorkoutShareCard;
 
   // ── Actions ───────────────────────────────────────────────
 
@@ -129,7 +130,7 @@ export default function WorkoutShareSheet({
         zIndex: 0,
         pointerEvents: 'none',
       }}>
-        <CardComponent ref={captureRef} {...cardProps} />
+        <CaptureCard ref={captureRef} {...captureProps} />
       </div>
 
       {/* ── Backdrop ─────────────────────────────────────────── */}
@@ -158,24 +159,31 @@ export default function WorkoutShareSheet({
           {/* Preview card (scaled to 74% for display) */}
           <div className={styles.previewOuter}>
             <div className={styles.previewScale}>
-              <CardComponent {...cardProps} />
+              <PreviewCard {...captureProps} />
             </div>
           </div>
 
-          {/* Card type selector */}
-          <div className={styles.cardTypeRow}>
-            {CARD_TYPES.map(ct => (
+          {/* Card type selector — only when PRs exist */}
+          {hasPrs && (
+            <div className={styles.cardTypeRow}>
               <button
-                key={ct.id}
                 type="button"
                 className={styles.cardTypePill}
-                data-active={cardType === ct.id}
-                onClick={() => setCardType(ct.id)}
+                data-active={cardType === 'summary'}
+                onClick={() => setCardType('summary')}
               >
-                {ct.label}
+                Summary
               </button>
-            ))}
-          </div>
+              <button
+                type="button"
+                className={styles.cardTypePill}
+                data-active={cardType === 'pr'}
+                onClick={() => setCardType('pr')}
+              >
+                PR
+              </button>
+            </div>
+          )}
 
           {/* Theme selector */}
           <div className={styles.themeRow}>

@@ -9,6 +9,8 @@
   display: flex;
   align-items: flex-end;
   animation: backdropIn 0.25s ease;
+  overscroll-behavior: contain;
+  touch-action: none;
 }
 
 @keyframes backdropIn {
@@ -21,6 +23,8 @@
   width: 100%;
   max-height: 92dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   background: var(--color-surface);
   border-top: 1px solid var(--color-border);
   border-radius: 20px 20px 0 0;

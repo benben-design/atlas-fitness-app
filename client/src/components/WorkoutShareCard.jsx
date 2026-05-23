@@ -80,7 +80,7 @@ function formatDate(raw) {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-const MAX_EXERCISES = 4;
+const MAX_EXERCISES = 3;
 
 // ─────────────────────────────────────────────────────────────
 // Component
@@ -117,11 +117,10 @@ const WorkoutShareCard = forwardRef(function WorkoutShareCard(
     if (s.muscle_group) muscleSet.add(s.muscle_group);
   }
 
-  const exercises     = [...exerciseMap.values()];
-  const muscles       = [...muscleSet];
-  const visibleEx     = exercises.slice(0, MAX_EXERCISES);
-  const hiddenCount   = exercises.length - MAX_EXERCISES;
-  const showVolume    = totalVolume > 0;
+  const exercises  = [...exerciseMap.values()];
+  const muscles    = [...muscleSet];
+  const visibleEx  = exercises.slice(0, MAX_EXERCISES);
+  const showVolume = totalVolume > 0;
 
   // ─────────────────────────────────────────────────────────────
   // Render
@@ -172,36 +171,14 @@ const WorkoutShareCard = forwardRef(function WorkoutShareCard(
       </div>
 
       {/* ── Exercises ────────────────────────────────────────── */}
-      {exercises.length > 0 && (
-        <>
-          <div className={styles.sectionHeader}>
-            <span className={styles.sectionLabel}>Exercises</span>
-            <div className={styles.sectionLine} />
-          </div>
-          <div className={styles.exerciseList}>
-            {visibleEx.map(ex => (
-              <div key={ex.name} className={styles.exerciseRow}>
-                <span className={styles.exerciseName}>{ex.name}</span>
-                <span className={styles.exerciseSets}>
-                  {ex.count} {ex.count === 1 ? 'set' : 'sets'}
-                </span>
-              </div>
-            ))}
-          </div>
-          {hiddenCount > 0 && (
-            <span className={styles.moreRow}>+ {hiddenCount} more</span>
-          )}
-        </>
-      )}
-
-      {/* ── Personal records ─────────────────────────────────── */}
-      {prs.length > 0 && (
-        <div className={styles.prSection}>
-          {prs.map(pr => (
-            <div key={pr.exercise_name} className={styles.prRow}>
-              <span className={styles.prBadge}>PR</span>
-              <span className={styles.prName}>{pr.exercise_name}</span>
-              <span className={styles.prWeight}>{formatWeight(pr.weight_kg, weightUnit)}</span>
+      {visibleEx.length > 0 && (
+        <div className={styles.exerciseList}>
+          {visibleEx.map(ex => (
+            <div key={ex.name} className={styles.exerciseRow}>
+              <span className={styles.exerciseName}>{ex.name}</span>
+              <span className={styles.exerciseSets}>
+                {ex.count} {ex.count === 1 ? 'set' : 'sets'}
+              </span>
             </div>
           ))}
         </div>

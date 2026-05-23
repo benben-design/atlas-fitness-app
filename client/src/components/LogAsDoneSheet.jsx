@@ -240,12 +240,14 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
     const activeItems = items.filter(i => !excluded.has(i.id));
     setPhase('logging');
     setError(null);
+    const startedAt = Date.now();
     try {
       const sessionRes  = await authFetch('/api/workouts/sessions', { method: 'POST' });
       const sessionJson = await sessionRes.json();
       if (!sessionJson.data?.session_id) throw new Error();
       const { session_id } = sessionJson.data;
 
+      const loggedSets = [];
       for (const item of activeItems) {
         const weight_kg = item.weight && parseFloat(item.weight) > 0
           ? toKg(item.weight, weightUnit)
@@ -267,12 +269,19 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
               weight_kg,
             }),
           });
+          loggedSets.push({
+            exercise_id:   item.exercise_id,
+            exercise_name: item.exercise_name,
+            muscle_group:  item.muscle_group,
+            reps:          item.reps,
+            weight_kg,
+          });
         }
       }
 
       await authFetch(`/api/workouts/sessions/${session_id}/finish`, { method: 'PATCH' });
-      onSuccess();
       onClose();
+      onSuccess({ sets: loggedSets });
     } catch {
       setError('Something went wrong. Please try again.');
       setPhase('edit');
