@@ -1,0 +1,202 @@
+/* client/src/components/StreakShareCard.module.css */
+
+/* ── Root card ──────────────────────────────────────────────── */
+.card {
+  width: 390px;
+  height: 693px;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 26px 22px;
+  position: relative;
+  overflow: hidden;
+  font-family: 'DM Sans', sans-serif;
+  flex-shrink: 0;
+  background: var(--card-bg);
+  color: var(--card-text);
+  box-sizing: border-box;
+}
+
+/* ── Scan-grid texture ──────────────────────────────────────── */
+.gridTexture {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--card-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--card-border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.22;
+}
+
+/* ── Decorative corner cut ──────────────────────────────────── */
+.cornerAccent {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 52px 52px 0;
+  border-color: transparent var(--card-accent) transparent transparent;
+}
+
+/* ── Header ─────────────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.brand {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 30px;
+  letter-spacing: 0.14em;
+  color: var(--card-accent);
+  line-height: 1;
+}
+
+.headerDate {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--card-muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: right;
+  padding-top: 5px;
+}
+
+/* ── Accent rule ────────────────────────────────────────────── */
+.accentLine {
+  height: 2px;
+  background: var(--card-accent);
+  margin-bottom: 0;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Streak hero ────────────────────────────────────────────── */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 0 28px;
+  position: relative;
+  z-index: 1;
+}
+
+.streakNumber {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 140px;
+  letter-spacing: 0.02em;
+  line-height: 0.85;
+  color: var(--card-accent);
+}
+
+.streakLabel {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.22em;
+  color: var(--card-muted);
+  margin-top: 10px;
+}
+
+.streakHint {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--card-muted);
+  margin-top: 8px;
+  letter-spacing: 0.03em;
+  opacity: 0.7;
+}
+
+/* ── Separator ──────────────────────────────────────────────── */
+.separator {
+  height: 1px;
+  background: var(--card-border);
+  margin-bottom: 22px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Heatmap section ────────────────────────────────────────── */
+.heatmapSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.heatmapLabel {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--card-muted);
+  text-transform: uppercase;
+}
+
+/*
+  13 weeks × 7 days grid.
+  Cell: 22px, gap: 4px
+  Total width: 13×22 + 12×4 = 286 + 48 = 334px  (fits in 338px content area)
+  Total height: 7×22 + 6×4  = 154 + 24 = 178px
+*/
+.grid,
+.heatmapPlaceholder {
+  display: flex;
+  gap: 4px;
+}
+
+.gridCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gridCell {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.gridCellLoading {
+  background: var(--card-surface);
+  opacity: 0.5;
+}
+
+/* ── Flexible spacer ────────────────────────────────────────── */
+.spacer {
+  flex: 1;
+}
+
+/* ── Watermark ──────────────────────────────────────────────── */
+.watermark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--card-border);
+  gap: 7px;
+  position: relative;
+  z-index: 1;
+}
+
+.watermarkDot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--card-accent);
+  opacity: 0.6;
+}
+
+.watermarkText {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--card-muted);
+}

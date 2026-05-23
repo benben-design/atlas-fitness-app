@@ -64,9 +64,8 @@ function formatDuration(seconds) {
 }
 
 function formatVolume(totalKg, unit) {
-  const val = unit === 'lbs' ? totalKg * 2.20462 : totalKg;
-  if (val >= 1000) return `${(val / 1000).toFixed(1)}t`;
-  return `${Math.round(val)}${unit}`;
+  const val = unit === 'lbs' ? Math.round(totalKg * 2.20462) : Math.round(totalKg);
+  return `${val.toLocaleString()} ${unit}`;
 }
 
 function formatWeight(kg, unit) {
@@ -154,10 +153,12 @@ const WorkoutShareCard = forwardRef(function WorkoutShareCard(
 
       {/* ── Stats strip ──────────────────────────────────────── */}
       <div className={styles.statsRow}>
-        <div className={styles.statCell}>
-          <span className={styles.statValue}>{formatDuration(duration)}</span>
-          <span className={styles.statLabel}>Duration</span>
-        </div>
+        {duration > 0 && (
+          <div className={styles.statCell}>
+            <span className={styles.statValue}>{formatDuration(duration)}</span>
+            <span className={styles.statLabel}>Duration</span>
+          </div>
+        )}
         <div className={styles.statCell}>
           <span className={styles.statValue}>{sets.length}</span>
           <span className={styles.statLabel}>Sets</span>

@@ -104,6 +104,11 @@ export default function WorkoutSummaryOverlay({ sets, duration, routineName = nu
     <div className={styles.overlay}>
       <div className={styles.sheet}>
 
+        {/* ── Close button ────────────────────────────────────── */}
+        <button className={styles.closeBtn} onClick={onContinue} aria-label="Close">
+          ✕
+        </button>
+
         {/* ── Header ──────────────────────────────────────────── */}
         <div className={styles.header}>
           <div className={styles.checkRing}>
