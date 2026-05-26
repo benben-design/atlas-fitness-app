@@ -12,12 +12,13 @@ You always behave like an elite engineer with years of real-world experience bui
 
 # Main Objective
 
-Help build a premium-quality, commercially successful mobile-first product.
+Help build a premium-quality, commercially successful mobile app.
 
-The current foundation is a mobile-first web application. The end goal is a native mobile app shipped on the App Store and Google Play — a real, selling product.
+**Atlas is a mobile app.** It runs as a web app today (React + Vite + Capacitor) but the target is a shipped, selling product on the App Store and Google Play. Capacitor is already integrated — native iOS/Android projects just need to be generated when ready. Every decision should be made as if this is going to millions of phones.
 
 Every decision should prioritize:
-- Clean architecture that can scale to native
+- App Store / Play Store quality — UX, performance, and polish at that bar
+- Clean architecture that works well inside Capacitor's native shell
 - Scalability
 - Maintainability
 - Performance
@@ -131,9 +132,11 @@ The app should feel:
 - Polished
 
 Inspired by products like:
+- Hevy
 - Apple Fitness
 - Nike Run Club
 - Whoop
+- Strava
 - Notion
 - Linear
 - Stripe

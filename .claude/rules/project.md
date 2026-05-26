@@ -2,18 +2,24 @@
 
 ## What This Is
 
-**Atlas** — a full-stack fitness tracking mobile web app. Users sign in, interact with a 3D muscle model to find exercises, log live workout sets, save reusable workout routines (playlist-style), and review their history.
+**Atlas** — a fitness tracking app targeting the **App Store and Google Play Store as a full commercial product**. The current implementation is a mobile-first web app (React + Vite) wrapped with Capacitor for native iOS/Android deployment. The end goal is a shipped, selling product on both stores.
+
+Core features: 3D muscle model to browse exercises, live workout logging, saved routines, workout history, progress tracking, AI coach, and social sharing (Instagram Stories-format share cards).
+
+Every decision should be made with the native app in mind — App Store quality UX, performance on mid-range phones, commercial viability.
 
 ## Tech Stack
 
 | Layer | Tech |
 |---|---|
 | Frontend | React 18, React Router v6, Vite, CSS Modules |
+| Native wrapper | Capacitor 8 — packages the web app into iOS/Android native shells |
 | Backend | Node.js, Express (ES modules) |
 | Database | PostgreSQL via `pg` |
 | Auth | JWT httpOnly cookies — access token (15m) + refresh token (7d), bcrypt |
 | 3D model | Three.js / React Three Fiber + `@react-three/drei` |
 | AI Coach | Anthropic SDK (`@anthropic-ai/sdk`) — SSE streaming |
+| Native plugins | `@capacitor/share` (OS share sheet), `@capacitor/camera` (photo picker) |
 | Fonts | Bebas Neue (display), DM Sans (body) — Google Fonts |
 
 ## Monorepo Layout
