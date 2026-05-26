@@ -60,6 +60,12 @@ fitness-app/
 | AI Coach page (`/coach`) — streaming chat, PRO-gated via `is_pro` flag | ✅ Done |
 | PRO paywall sheet — shown to non-pro users who access coach | ✅ Done |
 | Generate routine from AI — PRO feature, sheet in MyWorkoutsPage | ✅ Done |
+| Coach conversation history — persistent multi-thread chat (`coach_messages` + `coach_conversations` tables) | ✅ Done |
+| Grip selection — per-exercise grip picker on routine items (pronation / supination / neutral / mixed) | ✅ Done |
+| Duration / isometric exercise support — `rep_type: 'duration'` stores seconds instead of reps (Plank, Side Plank, Dead Hang) | ✅ Done |
+| Log as Done — instantly log a full routine as complete from My Workouts, with confirm or review/edit flow | ✅ Done |
+| Workout sharing — post-workout + history share sheet; 4 card types: Summary, Streak, PR, Photo (Instagram Stories 9:16 format) | ✅ Done |
+| Share cards — `WorkoutShareCard`, `StreakShareCard`, `PRShareCard`, `PhotoWorkoutCard`; captured via html2canvas; 3-path share: Capacitor native → Web Share API → PNG download | ✅ Done |
 
 ## Design System
 
