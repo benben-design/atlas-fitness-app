@@ -36,11 +36,17 @@ Every file that matters — what it owns and when to touch it.
 | `client/src/components/ExercisePicker.jsx` | Full-screen exercise browser — add exercises to a routine or active session; supports superset multi-select mode |
 | `client/src/components/AddToWorkoutSheet.jsx` | Bottom sheet for adding an exercise to a saved routine; drag-to-dismiss |
 | `client/src/components/ExerciseConfigSheet.jsx` | Bottom sheet for editing sets/reps/weight/rest/RIR/notes on a routine item |
+| `client/src/components/ExerciseDetailSheet.jsx` | Bottom sheet showing full exercise detail (description, equipment, difficulty) — opened from ExercisePanel |
 | `client/src/components/SupersetConfigSheet.jsx` | Bottom sheet for configuring a superset group's rest time |
 | `client/src/components/StartWorkoutSheet.jsx` | Bottom sheet shown when tapping "START WORKOUT" — pick a routine or start a quick/empty session |
-| `client/src/components/ExerciseBlock.jsx` | Collapsible exercise card inside ActiveWorkoutPage — per-set logging, rest timer, progress dots |
+| `client/src/components/LogAsDoneSheet.jsx` | Bottom sheet for logging a routine as instantly complete without starting a live session — confirm or review/edit sets, then logs all sets via API |
 | `client/src/components/QuickLogPicker.jsx` | Exercise picker modal used in quick workout mode to add exercises on-the-fly |
-| `client/src/components/WorkoutSummaryOverlay.jsx` | Post-workout celebration overlay — shows total sets and duration, links to history |
+| `client/src/components/WorkoutSummaryOverlay.jsx` | Post-workout celebration overlay — shows total sets, duration, PRs, and streak; opens WorkoutShareSheet |
+| `client/src/components/WorkoutShareSheet.jsx` | Bottom sheet for sharing a workout — previews card, lets user pick card type (Summary/Streak/PR/Photo) and theme, then captures + shares via `shareWorkout.js` |
+| `client/src/components/WorkoutShareCard.jsx` | 390×693 Instagram Stories share card — workout summary with stats, PRs, streak; supports dark/light/transparent themes |
+| `client/src/components/PRShareCard.jsx` | 390×693 share card for a single personal record — exercise name + weight in bold |
+| `client/src/components/StreakShareCard.jsx` | 390×693 share card showing week streak + 13-week consistency heatmap |
+| `client/src/components/PhotoWorkoutCard.jsx` | 390×693 share card with a user photo as background and frosted-glass stats panel |
 | `client/src/components/GenerateRoutineSheet.jsx` | Bottom sheet for AI-generated routine (PRO) — shown inside MyWorkoutsPage |
 | `client/src/components/PaywallSheet.jsx` | Bottom sheet shown to non-PRO users who try to access a PRO feature |
 | `client/src/components/ProfileSheet.jsx` | Legacy bottom sheet profile editor — superseded by ProfilePage; kept but no longer linked from Navbar |
@@ -61,6 +67,7 @@ Every file that matters — what it owns and when to touch it.
 |---|---|
 | `client/src/lib/api.js` | `authFetch` — sends requests with credentials (httpOnly cookies); auto-refreshes access token on 401 with a queued retry |
 | `client/src/lib/units.js` | Unit conversion helpers: `displayWeight`, `formatWeight`, `toKg`, `cmToFtIn`, `ftInToCm` — all DB values stored in metric |
+| `client/src/lib/shareWorkout.js` | `captureCard(node)` — renders a DOM node to a PNG Blob via html2canvas. `shareWorkout(node)` — 3-path fallback: Capacitor native share → Web Share API (mobile browsers) → PNG download (desktop) |
 | `client/src/api/exercises.js` | Public exercise fetches (no auth, relative `/api` path) |
 | `client/src/api/routines.js` | All routines CRUD — wraps `authFetch` |
 | `client/src/api/progress.js` | All progress API calls — wraps `authFetch` |

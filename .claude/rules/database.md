@@ -15,6 +15,10 @@ PostgreSQL. All data verified live against the running `fitness_app` database.
 9. `database/migration_profile.sql` — adds `gender`, `body_weight_kg`, `height_cm`, `date_of_birth`, `weight_unit`, `avatar_color` to `users`
 10. `database/migration_performance.sql` — adds compound/partial indexes for analytics queries (all `CONCURRENTLY`, safe to run on live DB)
 11. `database/migration_pro.sql` — adds `is_pro BOOLEAN DEFAULT false` to `users`
+12. `database/migration_rep_type.sql` — adds `rep_type VARCHAR(10) DEFAULT 'reps'` to `exercises`; seeds `'duration'` for isometric exercises
+13. `database/migration_grips.sql` — adds `grips TEXT[]` to `exercises` and `grip VARCHAR(20)` to `user_workout_items`
+14. `database/migration_coach_messages.sql` — creates `coach_messages` table
+15. `database/migration_coach_conversations.sql` — creates `coach_conversations`; adds `conversation_id` FK to `coach_messages`
 
 ---
 
@@ -48,7 +52,7 @@ Created by `migration_users_sessions.sql`. Extended by multiple migrations.
 ---
 
 ### `exercises`
-Created by `init.sql`. `muscle_subgroup` added by `migration_subgroups.sql`. Seeded with 100+ rows.
+Created by `init.sql`. `muscle_subgroup` added by `migration_subgroups.sql`. `rep_type` added by `migration_rep_type.sql`. `grips` added by `migration_grips.sql`. Seeded with 100+ rows.
 
 | Column | Type | Nullable | Default | Notes |
 |---|---|---|---|---|
@@ -60,6 +64,8 @@ Created by `init.sql`. `muscle_subgroup` added by `migration_subgroups.sql`. See
 | `equipment` | VARCHAR(100) | YES | `'bodyweight'` | `'barbell'`, `'dumbbell'`, `'cable'`, `'machine'`, `'bodyweight'` |
 | `created_at` | TIMESTAMP | YES | `now()` | |
 | `muscle_subgroup` | VARCHAR(100) | YES | — | e.g. `'upper'`, `'lats'`, `'whole'` |
+| `rep_type` | VARCHAR(10) | NOT NULL | `'reps'` | `'reps'` \| `'duration'`; duration exercises store seconds in the `reps` column |
+| `grips` | TEXT[] | YES | NULL | Array of allowed grip options; NULL = no grip picker shown. Values: `'pronation'`, `'supination'`, `'neutral'`, `'mixed'` |
 
 **Indexes:** `idx_exercises_muscle_group` on `muscle_group`
 
@@ -117,7 +123,7 @@ Created by `migration_routines.sql`. Saved routines (playlists).
 ---
 
 ### `user_workout_items`
-Created by `migration_routines.sql`. Exercises inside a routine. `superset_group_id` added by `migration_supersets.sql`. `rir` added by `migration_rir.sql`.
+Created by `migration_routines.sql`. `superset_group_id` added by `migration_supersets.sql`. `rir` added by `migration_rir.sql`. `grip` added by `migration_grips.sql`.
 
 | Column | Type | Nullable | Default | Notes |
 |---|---|---|---|---|
@@ -133,6 +139,7 @@ Created by `migration_routines.sql`. Exercises inside a routine. `superset_group
 | `created_at` | TIMESTAMP | YES | `now()` | |
 | `superset_group_id` | INTEGER | YES | — | FK → `superset_groups.id` ON DELETE SET NULL; NULL = regular exercise |
 | `rir` | INTEGER | YES | — | CHECK (0–20); Reps In Reserve |
+| `grip` | VARCHAR(20) | YES | — | User-chosen grip for this item; only set when the exercise has `grips` options |
 
 **Indexes:** `idx_workout_items_workout_id` on `workout_id`
 
@@ -185,6 +192,37 @@ Created by `migration_progress.sql`. Per-user, per-exercise weight targets.
 
 ---
 
+### `coach_messages`
+Created by `migration_coach_messages.sql`. One row per message in a coach conversation. `conversation_id` FK added by `migration_coach_conversations.sql`.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | SERIAL | NOT NULL | auto | PK |
+| `user_id` | UUID | NOT NULL | — | FK → `users.id` ON DELETE CASCADE |
+| `role` | VARCHAR(20) | NOT NULL | — | `'user'` \| `'assistant'` |
+| `content` | TEXT | NOT NULL | — | |
+| `created_at` | TIMESTAMP | NOT NULL | `now()` | |
+| `conversation_id` | UUID | YES | — | FK → `coach_conversations.id` ON DELETE CASCADE |
+
+**Indexes:** `idx_coach_messages_user_id` on `(user_id, created_at DESC)`
+
+---
+
+### `coach_conversations`
+Created by `migration_coach_conversations.sql`. One row per named chat thread.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | NOT NULL | `gen_random_uuid()` | PK |
+| `user_id` | UUID | NOT NULL | — | FK → `users.id` ON DELETE CASCADE |
+| `title` | TEXT | NOT NULL | `'New chat'` | |
+| `created_at` | TIMESTAMP | NOT NULL | `now()` | |
+| `last_message_at` | TIMESTAMP | NOT NULL | `now()` | updated on each new message |
+
+**Indexes:** `idx_coach_conversations_user` on `(user_id, last_message_at DESC)`
+
+---
+
 ## Relationship Map
 
 ```
@@ -197,7 +235,10 @@ users
  │    │    └── superset_groups (superset_group_id → SET NULL)
  │    └── superset_groups     (workout_id → CASCADE)
  ├── user_goals         (user_id → CASCADE)
- └── user_exercise_targets (user_id → CASCADE)
+ ├── user_exercise_targets (user_id → CASCADE)
+ ├── coach_conversations (user_id → CASCADE)
+ │    └── coach_messages (conversation_id → CASCADE)
+ └── coach_messages     (user_id → CASCADE)
 
 exercises
  ├── workout_sets           (exercise_id → CASCADE)
