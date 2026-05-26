@@ -413,7 +413,7 @@ function PlaceholderBody({ onMuscleClick, hoveredMesh, setHoveredMesh, selectedM
 // ──────────────────────────────────────────────────────────────
 // Public component — exported to HomePage
 // ──────────────────────────────────────────────────────────────
-export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
+export default function MuscleModel({ onMuscleClick, selectedMuscle, controlsEnabled = true }) {
   const [hoveredMesh, setHoveredMesh] = useState(null);
   const [selectedMesh, setSelectedMesh] = useState(null);
   const cameraControlsRef = useRef();
@@ -501,6 +501,7 @@ export default function MuscleModel({ onMuscleClick, selectedMuscle }) {
           maxPolarAngle={Math.PI - Math.PI / 6}
           autoRotateSpeed={0.3}
           makeDefault
+          enabled={controlsEnabled}
         />
 
         {/* ── Model ──────────────────────────────────────── */}

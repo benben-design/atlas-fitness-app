@@ -294,19 +294,24 @@ export default function WorkoutHistory({ isTabActive }) {
         />
       ))}
 
-      {sharingSession && (
-        <WorkoutShareSheet
-          date={sharingSession.started_at}
-          duration={Math.round(
-            (new Date(sharingSession.finished_at) - new Date(sharingSession.started_at)) / 1000
-          )}
-          sets={sharingSession.sets}
-          prs={[]}
-          streak={null}
-          weightUnit={weightUnit}
-          onClose={() => setSharingSession(null)}
-        />
-      )}
+      {sharingSession && (() => {
+        // Sessions created via "Log as Done" finish in under 10s (just API round-trips).
+        // Treat anything under 60s as instant-log and suppress the duration stat.
+        const rawSecs = Math.round(
+          (new Date(sharingSession.finished_at) - new Date(sharingSession.started_at)) / 1000
+        );
+        return (
+          <WorkoutShareSheet
+            date={sharingSession.started_at}
+            duration={rawSecs >= 60 ? rawSecs : 0}
+            sets={sharingSession.sets}
+            prs={[]}
+            streak={null}
+            weightUnit={weightUnit}
+            onClose={() => setSharingSession(null)}
+          />
+        );
+      })()}
 
     </div>
   );

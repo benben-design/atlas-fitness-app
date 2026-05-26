@@ -12,9 +12,18 @@ export default function StartWorkoutSheet({ onClose, onStartSession, hasActiveSe
   const navigate = useNavigate();
   const { elementRef, handleRef, backdropRef } = useDragDismiss({ onClose });
 
+  const [visible,  setVisible]    = useState(false);
   const [routines, setRoutines]   = useState([]);
   const [loading, setLoading]     = useState(true);
   const [starting, setStarting]   = useState(null); // routine id being fetched
+
+  // Trigger the slide-in transition on the next frame, exactly like ExercisePanel.
+  // This ensures the sheet starts off-screen (via CSS), then transitions in —
+  // no FOUC flash at the final position before the animation begins.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setVisible(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   useEffect(() => {
     fetchRoutines()
@@ -59,9 +68,14 @@ export default function StartWorkoutSheet({ onClose, onStartSession, hasActiveSe
   return createPortal(
     <>
       <div className={styles.overlay} ref={backdropRef} onClick={onClose} />
-      <div className={styles.sheet} ref={elementRef}>
-        <div className={styles.handle} ref={handleRef} />
-        <h2 className={styles.title}>START WORKOUT</h2>
+      <div className={`${styles.sheet} ${visible ? styles.sheetVisible : ''}`} ref={elementRef}>
+        <div className={styles.dragZone} ref={handleRef}>
+          <div className={styles.handle} />
+          <div className={styles.header}>
+            <h2 className={styles.title}>START WORKOUT</h2>
+            <button className={styles.closeBtn} onClick={onClose} aria-label="Close">✕</button>
+          </div>
+        </div>
 
         {/* ── Continue last workout ─────────────────────────── */}
         {hasActiveSession && (

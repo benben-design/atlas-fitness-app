@@ -140,7 +140,7 @@ export default function HomePage() {
         {/* 3D Model column */}
         <div className={styles.modelCol}>
           <div className={styles.modelWrapper} id="muscle-model">
-            <MuscleModel onMuscleClick={handleMuscleClick} selectedMuscle={selectedMuscle} />
+            <MuscleModel onMuscleClick={handleMuscleClick} selectedMuscle={selectedMuscle} controlsEnabled={!sheetOpen} />
           </div>
           <p className={styles.modelHint}>
             <span className={styles.modelHintItem}><MousePointer size={10} strokeWidth={2} />Tap a muscle to begin</span>

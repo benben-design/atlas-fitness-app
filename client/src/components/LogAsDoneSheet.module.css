@@ -30,6 +30,16 @@
 @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
+.dragZone {
+  flex-shrink: 0;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  padding-bottom: 4px;
+}
+
+.dragZone:active { cursor: grabbing; }
+
 .handle {
   width: 36px;
   height: 4px;
@@ -37,8 +47,6 @@
   border-radius: 2px;
   margin: 14px auto 0;
   flex-shrink: 0;
-  cursor: grab;
-  touch-action: none;
 }
 
 /* ── Shared text ────────────────────────────────────────────── */

@@ -17,23 +17,42 @@ export function useDragDismiss({ onClose, threshold = 150 }) {
   const onCloseRef  = useRef(onClose);
   onCloseRef.current = onClose;
 
-  const dragState = useRef({ startY: 0, dragging: false });
+  const dragState     = useRef({ startY: 0, dragging: false });
+  const lastPositions = useRef([]);
 
   useEffect(() => {
     const handle  = handleRef.current;
     const element = elementRef.current;
     if (!handle || !element) return;
 
+    // Ghost events from the button tap that opened the sheet arrive within ~350ms.
+    // Block the handle (and backdrop) until they've passed.
+    handle.style.pointerEvents = 'none';
+    if (backdropRef.current) backdropRef.current.style.pointerEvents = 'none';
+    const unblockTimer = setTimeout(() => {
+      handle.style.pointerEvents = '';
+      if (backdropRef.current) backdropRef.current.style.pointerEvents = '';
+    }, 400);
+
     function begin(clientY) {
-      dragState.current = { startY: clientY, dragging: true };
-      element.style.transition = 'none';
-      if (backdropRef.current) backdropRef.current.style.transition = 'none';
+      // Don't touch transitions yet — wait for confirmed movement in move().
+      // This prevents ghost events from interrupting the entry animation.
+      dragState.current = { startY: clientY, dragging: true, moved: false };
+      lastPositions.current = [{ y: clientY, t: Date.now() }];
     }
 
     function move(clientY) {
       if (!dragState.current.dragging) return;
       const dy = clientY - dragState.current.startY;
       if (dy <= 0) return;
+      if (!dragState.current.moved) {
+        // First real downward movement — now safe to freeze transitions
+        dragState.current.moved = true;
+        element.style.transition = 'none';
+        if (backdropRef.current) backdropRef.current.style.transition = 'none';
+      }
+      lastPositions.current.push({ y: clientY, t: Date.now() });
+      if (lastPositions.current.length > 5) lastPositions.current.shift();
       element.style.transform = `translateY(${dy}px)`;
       if (backdropRef.current) {
         backdropRef.current.style.opacity = Math.max(0, 1 - dy / 200);
@@ -43,14 +62,34 @@ export function useDragDismiss({ onClose, threshold = 150 }) {
     function end(clientY) {
       if (!dragState.current.dragging) return;
       dragState.current.dragging = false;
+
+      // No real movement means this was a ghost event — leave the sheet untouched.
+      if (!dragState.current.moved) return;
+
       const dy = clientY - dragState.current.startY;
-      element.style.transition = '';
-      if (backdropRef.current) backdropRef.current.style.transition = '';
-      if (dy > threshold) {
+
+      // Calculate release velocity (px/ms) from recent tracked positions
+      const positions = lastPositions.current;
+      let velocity = 0;
+      if (positions.length >= 2) {
+        const recent = positions[positions.length - 1];
+        const older  = positions[Math.max(0, positions.length - 3)];
+        const dt = recent.t - older.t;
+        if (dt > 0) velocity = (recent.y - older.y) / dt;
+      }
+
+      const shouldDismiss = dy > threshold || velocity > 0.5;
+
+      if (shouldDismiss) {
+        element.style.transition = 'transform 300ms cubic-bezier(0.4, 0, 1, 1)';
+        if (backdropRef.current) backdropRef.current.style.transition = 'opacity 300ms ease';
         element.style.transform = 'translateY(100%)';
         if (backdropRef.current) backdropRef.current.style.opacity = '0';
         setTimeout(() => onCloseRef.current(), 300);
       } else {
+        // Smooth snap-back — no overshoot so the sheet never goes above resting position
+        element.style.transition = 'transform 400ms cubic-bezier(0.25, 1, 0.5, 1)';
+        if (backdropRef.current) backdropRef.current.style.transition = 'opacity 300ms ease';
         element.style.transform = '';
         if (backdropRef.current) backdropRef.current.style.opacity = '';
       }
@@ -80,6 +119,7 @@ export function useDragDismiss({ onClose, threshold = 150 }) {
     document.addEventListener('mouseup',   onMouseUp);
 
     return () => {
+      clearTimeout(unblockTimer);
       handle.removeEventListener('touchstart', onTouchStart);
       handle.removeEventListener('touchmove',  onTouchMove);
       handle.removeEventListener('touchend',   onTouchEnd);

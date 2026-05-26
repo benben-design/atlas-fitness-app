@@ -297,7 +297,9 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
     <>
       <div className={styles.overlay} ref={backdropRef} onClick={onClose} />
       <div className={styles.sheet} ref={elementRef}>
-        <div className={styles.handle} ref={handleRef} />
+        <div className={styles.dragZone} ref={handleRef}>
+          <div className={styles.handle} />
+        </div>
 
         {/* ── Phase: Confirm ──────────────────────────────── */}
         {phase === 'confirm' && (
