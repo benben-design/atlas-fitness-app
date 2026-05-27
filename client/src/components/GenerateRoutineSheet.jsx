@@ -1,8 +1,9 @@
 // client/src/components/GenerateRoutineSheet.jsx
-import { useState } from 'react';
-import { createPortal } from 'react-dom';
-import { authFetch } from '../lib/api.js';
-import styles from './GenerateRoutineSheet.module.css';
+import { useState, useEffect } from 'react';
+import { createPortal }        from 'react-dom';
+import { authFetch }           from '../lib/api.js';
+import { useDragDismiss }      from '../hooks/useDragDismiss.js';
+import styles                  from './GenerateRoutineSheet.module.css';
 
 // ─────────────────────────────────────────────────────────────
 
@@ -27,15 +28,22 @@ const DURATIONS = [45, 60, 75, 90];
 // GenerateRoutineSheet
 // ─────────────────────────────────────────────────────────────
 
-export default function GenerateRoutineSheet({ isOpen, onClose, onGenerated, onShowPaywall }) {
+export default function GenerateRoutineSheet({ onClose, onGenerated, onShowPaywall }) {
   const [goal,     setGoal]     = useState('Muscle Gain');
   const [equip,    setEquip]    = useState('Full Gym');
   const [days,     setDays]     = useState(4);
   const [duration, setDuration] = useState(60);
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState('');
+  const [visible,  setVisible]  = useState(false);
 
-  if (!isOpen) return null;
+  const { elementRef, handleRef, backdropRef } = useDragDismiss({ onClose });
+
+  // Trigger slide-in on the next frame (no FOUC)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setVisible(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   async function handleGenerate() {
     setLoading(true);
@@ -68,15 +76,29 @@ export default function GenerateRoutineSheet({ isOpen, onClose, onGenerated, onS
 
   return createPortal(
     <>
-      <div className={styles.overlay} onClick={loading ? undefined : onClose} />
-      <div className={styles.sheet}>
-        <div className={styles.handle} />
-        <h2 className={styles.title}>GENERATE WORKOUT</h2>
-        <p className={styles.subtitle}>AI builds a routine for you</p>
+      <div className={styles.overlay} ref={backdropRef} onClick={loading ? undefined : onClose} />
 
+      <div className={`${styles.sheet} ${visible ? styles.sheetVisible : ''}`} ref={elementRef}>
+
+        {/* ── Drag zone: handle + header ───────────────────────── */}
+        <div className={styles.dragZone} ref={handleRef}>
+          <div className={styles.handle} />
+          <div className={styles.header}>
+            <div>
+              <h2 className={styles.title}>GENERATE WORKOUT</h2>
+              <p className={styles.subtitle}>AI builds a routine for you</p>
+            </div>
+            <button
+              className={styles.closeBtn}
+              onClick={loading ? undefined : onClose}
+              aria-label="Close"
+            >✕</button>
+          </div>
+        </div>
+
+        {/* ── Options ──────────────────────────────────────────── */}
         <div className={styles.groups}>
 
-          {/* ── Goal ──────────────────────────────────────────── */}
           <div className={styles.group}>
             <span className={styles.groupLabel}>Goal</span>
             <div className={styles.chips}>
@@ -93,7 +115,6 @@ export default function GenerateRoutineSheet({ isOpen, onClose, onGenerated, onS
             </div>
           </div>
 
-          {/* ── Equipment ─────────────────────────────────────── */}
           <div className={styles.group}>
             <span className={styles.groupLabel}>Equipment</span>
             <div className={styles.chips}>
@@ -110,7 +131,6 @@ export default function GenerateRoutineSheet({ isOpen, onClose, onGenerated, onS
             </div>
           </div>
 
-          {/* ── Days per week ──────────────────────────────────── */}
           <div className={styles.group}>
             <span className={styles.groupLabel}>Days per week</span>
             <div className={styles.chips}>
@@ -127,7 +147,6 @@ export default function GenerateRoutineSheet({ isOpen, onClose, onGenerated, onS
             </div>
           </div>
 
-          {/* ── Session length ─────────────────────────────────── */}
           <div className={styles.group}>
             <span className={styles.groupLabel}>Session length</span>
             <div className={styles.chips}>
@@ -146,7 +165,7 @@ export default function GenerateRoutineSheet({ isOpen, onClose, onGenerated, onS
 
         </div>
 
-        {/* ── Generate button ────────────────────────────────── */}
+        {/* ── Generate button ───────────────────────────────────── */}
         <button
           className={styles.generateBtn}
           onClick={handleGenerate}

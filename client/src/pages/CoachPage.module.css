@@ -397,6 +397,172 @@
   filter: brightness(1.12);
 }
 
+/* ── History toggle button ──────────────────────────────────── */
+.historyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 100px;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  padding: 6px 13px;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    color        var(--transition-fast),
+    background   var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.historyBtn:hover {
+  border-color: rgba(232, 255, 71, 0.3);
+  color: var(--color-accent);
+}
+
+.historyBtnActive {
+  background: rgba(232, 255, 71, 0.08);
+  border-color: rgba(232, 255, 71, 0.4);
+  color: var(--color-accent);
+}
+
+/* ── New chat button ────────────────────────────────────────── */
+.newChatBtn {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 100px;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  padding: 6px 13px;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    color        var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.newChatBtn:hover {
+  border-color: rgba(232, 255, 71, 0.3);
+  color: var(--color-accent);
+}
+
+/* ── History panel ──────────────────────────────────────────── */
+.historyPanel {
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 var(--space-lg) var(--space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: fadeSlideDown 180ms ease;
+}
+
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.historyRow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: left;
+  gap: 12px;
+  transition:
+    border-color var(--transition-fast),
+    background   var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.historyRow:hover {
+  border-color: rgba(232, 255, 71, 0.2);
+  background: rgba(28, 28, 40, 0.9);
+}
+
+.historyRowActive {
+  border-color: rgba(232, 255, 71, 0.35);
+  background: rgba(232, 255, 71, 0.05);
+}
+
+.historyRowActive .historyTitle {
+  color: var(--color-accent);
+}
+
+.historyRowInner {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.historyTitle {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--transition-fast);
+}
+
+.historyTime {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.historyDeleteBtn {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.65rem;
+  color: var(--color-text-muted);
+  opacity: 0;
+  transition:
+    opacity      var(--transition-fast),
+    color        var(--transition-fast),
+    background   var(--transition-fast);
+  cursor: pointer;
+}
+
+.historyRow:hover .historyDeleteBtn {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .historyDeleteBtn { opacity: 0.5; }
+}
+
+.historyDeleteBtn:hover {
+  color: #ff6b6b;
+  background: rgba(255, 80, 80, 0.1);
+}
+
+.historyEmpty {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  padding: 12px 14px;
+  text-align: center;
+}
+
 /* ── Desktop overrides ──────────────────────────────────────── */
 @media (min-width: 706px) {
   .inputBar {

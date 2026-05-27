@@ -2,12 +2,26 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
-import { Zap, Brain } from 'lucide-react';
+import { Zap, Brain, Clock } from 'lucide-react';
 import { authFetch } from '../lib/api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import GenerateRoutineSheet from '../components/GenerateRoutineSheet.jsx';
 import PaywallSheet         from '../components/PaywallSheet.jsx';
 import styles from './CoachPage.module.css';
+
+// ─────────────────────────────────────────────────────────────
+
+function relativeTime(iso) {
+  const diff  = Date.now() - new Date(iso).getTime();
+  const mins  = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days  = Math.floor(diff / 86400000);
+  if (mins  < 1)  return 'just now';
+  if (mins  < 60) return `${mins}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  if (days  < 7)  return `${days}d ago`;
+  return new Date(iso).toLocaleDateString();
+}
 
 // ─────────────────────────────────────────────────────────────
 
@@ -33,6 +47,9 @@ export default function CoachPage({ isTabActive = false }) {
   const [showPaywall, setShowPaywall]   = useState(false);
   const [paywallFeature, setPaywallFeature] = useState('AI Coach');
   const [historyLoaded, setHistoryLoaded]   = useState(false);
+  const [conversationId, setConversationId] = useState(null);
+  const [conversations, setConversations]   = useState([]);
+  const [showHistory, setShowHistory]       = useState(false);
 
   function openPaywall(feature) {
     setPaywallFeature(feature);
@@ -41,16 +58,30 @@ export default function CoachPage({ isTabActive = false }) {
   const bottomRef = useRef(null);
   const inputRef  = useRef(null);
 
-  // Load persisted conversation history on mount
-  useEffect(() => {
-    authFetch('/api/coach/messages')
+  function loadConversations() {
+    return authFetch('/api/coach/conversations')
       .then(r => r.ok ? r.json() : null)
       .then(data => {
-        if (data?.messages?.length) setMessages(data.messages);
+        const list = data?.conversations ?? [];
+        setConversations(list);
+        return list;
       })
-      .catch(() => {})
+      .catch(() => []);
+  }
+
+  // Load most recent conversation + its messages on mount
+  useEffect(() => {
+    loadConversations()
+      .then(list => {
+        if (!list.length) return;
+        const latest = list[0];
+        setConversationId(latest.id);
+        return authFetch(`/api/coach/messages?conversation_id=${latest.id}`)
+          .then(r => r.ok ? r.json() : null)
+          .then(msgs => { if (msgs?.messages?.length) setMessages(msgs.messages); });
+      })
       .finally(() => setHistoryLoaded(true));
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-scroll to bottom whenever messages update
   useEffect(() => {
@@ -73,7 +104,7 @@ export default function CoachPage({ isTabActive = false }) {
     try {
       const res = await authFetch('/api/coach/chat', {
         method: 'POST',
-        body: JSON.stringify({ messages: history }),
+        body: JSON.stringify({ messages: history, conversation_id: conversationId }),
       });
 
       if (!res.ok) {
@@ -88,6 +119,9 @@ export default function CoachPage({ isTabActive = false }) {
         }
         throw new Error('Request failed');
       }
+
+      const returnedId = res.headers.get('X-Conversation-Id');
+      if (returnedId) setConversationId(returnedId);
 
       const reader  = res.body.getReader();
       const decoder = new TextDecoder();
@@ -130,6 +164,7 @@ export default function CoachPage({ isTabActive = false }) {
       });
     } finally {
       setStreaming(false);
+      loadConversations();
     }
   }
 
@@ -145,9 +180,40 @@ export default function CoachPage({ isTabActive = false }) {
     inputRef.current?.focus();
   }
 
+  function handleNewChat() {
+    setConversationId(null);
+    setMessages([]);
+    setShowHistory(false);
+  }
+
+  async function handleSelectConversation(conv) {
+    setShowHistory(false);
+    setConversationId(conv.id);
+    setMessages([]);
+    setHistoryLoaded(false);
+    const r    = await authFetch(`/api/coach/messages?conversation_id=${conv.id}`).catch(() => null);
+    const data = r?.ok ? await r.json() : null;
+    if (data?.messages?.length) setMessages(data.messages);
+    setHistoryLoaded(true);
+  }
+
+  async function handleDeleteConversation(id, e) {
+    e.stopPropagation();
+    await authFetch(`/api/coach/conversations/${id}`, { method: 'DELETE' }).catch(() => {});
+    setConversations(prev => prev.filter(c => c.id !== id));
+    if (id === conversationId) {
+      setConversationId(null);
+      setMessages([]);
+    }
+  }
+
   async function handleClearHistory() {
     if (streaming) return;
-    await authFetch('/api/coach/messages', { method: 'DELETE' }).catch(() => {});
+    if (conversationId) {
+      await authFetch(`/api/coach/conversations/${conversationId}`, { method: 'DELETE' }).catch(() => {});
+      setConversations(prev => prev.filter(c => c.id !== conversationId));
+    }
+    setConversationId(null);
     setMessages([]);
   }
 
@@ -181,10 +247,22 @@ export default function CoachPage({ isTabActive = false }) {
               <Zap size={13} strokeWidth={2.5} />
               Generate Routine
             </button>
+            <button
+              className={`${styles.historyBtn} ${showHistory ? styles.historyBtnActive : ''}`}
+              onClick={() => setShowHistory(v => !v)}
+            >
+              <Clock size={13} strokeWidth={2} />
+              History
+            </button>
             {messages.length > 0 && !streaming && (
-              <button className={styles.clearBtn} onClick={handleClearHistory}>
-                Clear chat
-              </button>
+              <>
+                <button className={styles.newChatBtn} onClick={handleNewChat}>
+                  + New chat
+                </button>
+                <button className={styles.clearBtn} onClick={handleClearHistory}>
+                  Clear chat
+                </button>
+              </>
             )}
             {user?.email === PRO_EMAIL && (
               <button className={styles.proBadge}>
@@ -193,6 +271,34 @@ export default function CoachPage({ isTabActive = false }) {
             )}
           </div>
         </div>
+
+        {/* ── History panel ──────────────────────────────────── */}
+        {showHistory && (
+          <div className={styles.historyPanel}>
+            {conversations.length === 0 ? (
+              <p className={styles.historyEmpty}>No previous conversations</p>
+            ) : (
+              conversations.map(conv => (
+                <button
+                  key={conv.id}
+                  className={`${styles.historyRow} ${conv.id === conversationId ? styles.historyRowActive : ''}`}
+                  onClick={() => handleSelectConversation(conv)}
+                >
+                  <div className={styles.historyRowInner}>
+                    <span className={styles.historyTitle}>{conv.title}</span>
+                    <span className={styles.historyTime}>{relativeTime(conv.last_message_at)}</span>
+                  </div>
+                  <span
+                    className={styles.historyDeleteBtn}
+                    role="button"
+                    onClick={e => handleDeleteConversation(conv.id, e)}
+                    aria-label="Delete conversation"
+                  >✕</span>
+                </button>
+              ))
+            )}
+          </div>
+        )}
 
         {/* ── Message list ───────────────────────────────────── */}
         <div className={styles.messages}>
@@ -240,12 +346,13 @@ export default function CoachPage({ isTabActive = false }) {
         </div>
 
         {/* ── Generate Routine sheet ─────────────────────────── */}
-        <GenerateRoutineSheet
-          isOpen={showGenerate}
-          onClose={() => setShowGenerate(false)}
-          onGenerated={handleRoutineGenerated}
-          onShowPaywall={openPaywall}
-        />
+        {showGenerate && (
+          <GenerateRoutineSheet
+            onClose={() => setShowGenerate(false)}
+            onGenerated={handleRoutineGenerated}
+            onShowPaywall={openPaywall}
+          />
+        )}
 
         {/* ── Paywall sheet ──────────────────────────────────── */}
         <PaywallSheet

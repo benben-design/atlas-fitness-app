@@ -379,12 +379,13 @@ export default function MyWorkoutsPage() {
       )}
 
       {/* ── Generate Routine sheet ──────────────────────────── */}
-      <GenerateRoutineSheet
-        isOpen={showGenerate}
-        onClose={() => setShowGenerate(false)}
-        onGenerated={id => { setShowGenerate(false); navigate(`/workouts/${id}`); }}
-        onShowPaywall={feature => { setPaywallFeature(feature); setShowPaywall(true); }}
-      />
+      {showGenerate && (
+        <GenerateRoutineSheet
+          onClose={() => setShowGenerate(false)}
+          onGenerated={id => { setShowGenerate(false); navigate(`/workouts/${id}`); }}
+          onShowPaywall={feature => { setPaywallFeature(feature); setShowPaywall(true); }}
+        />
+      )}
 
       {/* ── Paywall sheet ───────────────────────────────────── */}
       <PaywallSheet

@@ -56,6 +56,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  exposedHeaders: ['X-Conversation-Id'],
 }));
 
 app.use(cookieParser());
