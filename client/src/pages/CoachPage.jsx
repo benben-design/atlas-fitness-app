@@ -69,18 +69,9 @@ export default function CoachPage({ isTabActive = false }) {
       .catch(() => []);
   }
 
-  // Load most recent conversation + its messages on mount
+  // Populate the history panel on mount — always start with a fresh chat
   useEffect(() => {
-    loadConversations()
-      .then(list => {
-        if (!list.length) return;
-        const latest = list[0];
-        setConversationId(latest.id);
-        return authFetch(`/api/coach/messages?conversation_id=${latest.id}`)
-          .then(r => r.ok ? r.json() : null)
-          .then(msgs => { if (msgs?.messages?.length) setMessages(msgs.messages); });
-      })
-      .finally(() => setHistoryLoaded(true));
+    loadConversations().finally(() => setHistoryLoaded(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-scroll to bottom whenever messages update

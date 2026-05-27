@@ -528,19 +528,21 @@
 
 .historyDeleteBtn {
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: none;
   display: grid;
   place-items: center;
   font-size: 0.65rem;
   color: var(--color-text-muted);
   opacity: 0;
+  cursor: pointer;
   transition:
     opacity      var(--transition-fast),
-    color        var(--transition-fast),
-    background   var(--transition-fast);
-  cursor: pointer;
+    border-color var(--transition-fast),
+    color        var(--transition-fast);
 }
 
 .historyRow:hover .historyDeleteBtn {
@@ -548,12 +550,12 @@
 }
 
 @media (hover: none) {
-  .historyDeleteBtn { opacity: 0.5; }
+  .historyDeleteBtn { opacity: 0.6; }
 }
 
 .historyDeleteBtn:hover {
+  border-color: rgba(255, 80, 80, 0.5);
   color: #ff6b6b;
-  background: rgba(255, 80, 80, 0.1);
 }
 
 .historyEmpty {
