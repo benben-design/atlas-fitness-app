@@ -388,11 +388,12 @@ export default function MyWorkoutsPage() {
       )}
 
       {/* ── Paywall sheet ───────────────────────────────────── */}
-      <PaywallSheet
-        isOpen={showPaywall}
-        onClose={() => setShowPaywall(false)}
-        feature={paywallFeature}
-      />
+      {showPaywall && (
+        <PaywallSheet
+          onClose={() => setShowPaywall(false)}
+          feature={paywallFeature}
+        />
+      )}
 
       {/* ── Create modal ────────────────────────────────────── */}
       {showCreate && (

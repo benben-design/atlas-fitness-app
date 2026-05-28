@@ -50,6 +50,7 @@ export default function CoachPage({ isTabActive = false }) {
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations]   = useState([]);
   const [showHistory, setShowHistory]       = useState(false);
+  const [monthlyCount, setMonthlyCount]     = useState(null);
 
   function openPaywall(feature) {
     setPaywallFeature(feature);
@@ -86,6 +87,11 @@ export default function CoachPage({ isTabActive = false }) {
     const content = input.trim();
     if (!content || streaming) return;
 
+    if (!user?.is_pro) {
+      openPaywall('AI Coach');
+      return;
+    }
+
     const userMsg = { role: 'user', content };
     const history = [...messages, userMsg];
     setMessages([...history, { role: 'assistant', content: '' }]);
@@ -99,20 +105,31 @@ export default function CoachPage({ isTabActive = false }) {
       });
 
       if (!res.ok) {
-        if (res.status === 403) {
-          let body = {};
-          try { body = await res.json(); } catch {}
-          if (body.error === 'PRO_REQUIRED') {
-            setMessages(prev => prev.slice(0, -1));
-            openPaywall('AI Coach');
-            return;
-          }
+        let body = {};
+        try { body = await res.json(); } catch {}
+        if (res.status === 403 && body.error === 'PRO_REQUIRED') {
+          setMessages(prev => prev.slice(0, -1));
+          openPaywall('AI Coach');
+          return;
+        }
+        if (res.status === 429) {
+          const msg = body.error === 'MONTHLY_LIMIT_REACHED'
+            ? `That's your 350 messages for this month — great work putting in the reps! 💪 Your coach will be ready for you again on ${body.reset_date ?? 'the 1st'}. See you then.`
+            : 'Something went wrong. Please try again.';
+          setMessages(prev => {
+            const updated = [...prev];
+            updated[updated.length - 1] = { ...updated[updated.length - 1], content: msg };
+            return updated;
+          });
+          return;
         }
         throw new Error('Request failed');
       }
 
-      const returnedId = res.headers.get('X-Conversation-Id');
+      const returnedId    = res.headers.get('X-Conversation-Id');
       if (returnedId) setConversationId(returnedId);
+      const rawCount = res.headers.get('X-Monthly-Message-Count');
+      if (rawCount) setMonthlyCount(parseInt(rawCount, 10));
 
       const reader  = res.body.getReader();
       const decoder = new TextDecoder();
@@ -175,6 +192,7 @@ export default function CoachPage({ isTabActive = false }) {
     setConversationId(null);
     setMessages([]);
     setShowHistory(false);
+    setMonthlyCount(null);
   }
 
   async function handleSelectConversation(conv) {
@@ -233,7 +251,7 @@ export default function CoachPage({ isTabActive = false }) {
           <div className={styles.headerActions}>
             <button
               className={styles.actionBtn}
-              onClick={() => setShowGenerate(true)}
+              onClick={() => user?.is_pro ? setShowGenerate(true) : openPaywall('AI Workout Generator')}
             >
               <Zap size={13} strokeWidth={2.5} />
               Generate Routine
@@ -257,7 +275,7 @@ export default function CoachPage({ isTabActive = false }) {
             )}
             {user?.email === PRO_EMAIL && (
               <button className={styles.proBadge}>
-                PRO — $12/mo
+                PRO — $9.99/mo
               </button>
             )}
           </div>
@@ -288,6 +306,13 @@ export default function CoachPage({ isTabActive = false }) {
                 </button>
               ))
             )}
+          </div>
+        )}
+
+        {/* ── Monthly usage warning ──────────────────────────── */}
+        {monthlyCount !== null && monthlyCount >= 315 && monthlyCount < 350 && (
+          <div className={styles.monthlyWarning}>
+            You've used {monthlyCount} of your 350 monthly messages.
           </div>
         )}
 
@@ -346,11 +371,12 @@ export default function CoachPage({ isTabActive = false }) {
         )}
 
         {/* ── Paywall sheet ──────────────────────────────────── */}
-        <PaywallSheet
-          isOpen={showPaywall}
-          onClose={() => setShowPaywall(false)}
-          feature={paywallFeature}
-        />
+        {showPaywall && (
+          <PaywallSheet
+            onClose={() => setShowPaywall(false)}
+            feature={paywallFeature}
+          />
+        )}
 
       </div>
 

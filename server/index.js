@@ -19,6 +19,7 @@ import progressRouter   from './routes/progress.js';
 import onboardingRouter from './routes/onboarding.js';
 import coachRouter      from './routes/coach.js';
 import profileRouter    from './routes/profile.js';
+import paymentsRouter   from './routes/payments.js';
 
 dotenv.config();
 
@@ -56,10 +57,15 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-  exposedHeaders: ['X-Conversation-Id'],
+  exposedHeaders: ['X-Conversation-Id', 'X-Monthly-Message-Count'],
 }));
 
 app.use(cookieParser());
+
+// Raw body required for Stripe webhook signature verification —
+// must be registered before the global JSON parser.
+app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
+
 app.use(express.json({ limit: '100kb' }));
 
 // ── Rate limiting ────────────────────────────────────────────
@@ -94,6 +100,7 @@ app.use('/api/progress',   progressRouter);
 app.use('/api/onboarding', onboardingRouter);
 app.use('/api/coach',     coachRouter);
 app.use('/api/profile',   profileRouter);
+app.use('/api/payments',  paymentsRouter);
 
 // ── Health check ─────────────────────────────────────────────
 // Pings the DB and reports pool stats — useful for uptime monitors

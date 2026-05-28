@@ -17,15 +17,25 @@ router.post('/chat', requirePro, async (req, res) => {
   const userId   = req.user.id;
   const { messages } = req.body;
 
-  // ── Daily message limit ──────────────────────────────────────
-  const { rows: [limitRow] } = await pool.query(
+  // ── Monthly message limit ─────────────────────────────────────
+  const { rows: [monthlyRow] } = await pool.query(
     `SELECT COUNT(*) AS count FROM coach_messages
      WHERE user_id = $1 AND role = 'user'
-       AND created_at >= CURRENT_DATE`,
+       AND created_at >= DATE_TRUNC('month', NOW())`,
     [userId]
   );
-  if (parseInt(limitRow.count, 10) >= 50) {
-    return res.status(429).json({ success: false, error: 'Daily message limit reached (50). Your limit resets at midnight.' });
+
+  const monthlyCount = parseInt(monthlyRow.count, 10);
+  if (monthlyCount >= 350) {
+    const now          = new Date();
+    const resetDate    = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const resetDateStr = resetDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    return res.status(429).json({
+      success:    false,
+      error:      'MONTHLY_LIMIT_REACHED',
+      message:    `Monthly message limit reached (350 messages). Your limit resets on ${resetDateStr}.`,
+      reset_date: resetDateStr,
+    });
   }
 
   if (!Array.isArray(messages) || messages.length === 0) {
@@ -181,6 +191,8 @@ router.post('/chat', requirePro, async (req, res) => {
     res.setHeader('Content-Type',  'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection',    'keep-alive');
+    // +1 to include the user message we're about to persist
+    res.setHeader('X-Monthly-Message-Count', String(monthlyCount + 1));
 
     // Resolve or create conversation
     const { conversation_id } = req.body;
@@ -216,7 +228,7 @@ router.post('/chat', requirePro, async (req, res) => {
     if (trimmedMessages[0]?.role === 'assistant') trimmedMessages = trimmedMessages.slice(1);
 
     const stream = anthropic.messages.stream({
-      model:      'claude-haiku-4-5-20251001',
+      model:      'claude-sonnet-4-6',
       max_tokens: 1024,
       system:     [{ type: 'text', text: systemPrompt, cache_control: { type: 'ephemeral' } }],
       messages:   trimmedMessages,
@@ -482,7 +494,7 @@ Return ONLY a valid JSON object — no markdown fences, no commentary, no extra 
 
     // ── Call Claude (no streaming) ───────────────────────────
     const message = await anthropic.messages.create({
-      model:      'claude-haiku-4-5-20251001',
+      model:      'claude-sonnet-4-6',
       max_tokens: 2048,
       messages:   [{ role: 'user', content: prompt }],
     });

@@ -1,11 +1,11 @@
 // client/src/pages/ProfilePage.jsx
-import { useState, useEffect } from 'react';
-import { useNavigate }          from 'react-router-dom';
-import styles                   from './ProfilePage.module.css';
-import { useAuth }              from '../hooks/useAuth.jsx';
-import { authFetch }            from '../lib/api.js';
+import { useState, useEffect }      from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import styles                       from './ProfilePage.module.css';
+import { useAuth }                  from '../hooks/useAuth.jsx';
+import { authFetch }                from '../lib/api.js';
 import { cmToFtIn, ftInToCm, toKg, displayWeight } from '../lib/units.js';
-import AvatarCharacter          from '../components/AvatarCharacter.jsx';
+import AvatarCharacter              from '../components/AvatarCharacter.jsx';
 
 const AVATAR_COLORS = [
   '#e8ff47', '#00e5ff', '#ff4d94', '#b14dff',
@@ -15,10 +15,14 @@ const AVATAR_COLORS = [
 export default function ProfilePage() {
   const { user, patchUser, signOut } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [loading,  setLoading]  = useState(true);
-  const [saving,   setSaving]   = useState(false);
-  const [error,    setError]    = useState(null);
+  const [loading,       setLoading]       = useState(true);
+  const [saving,        setSaving]        = useState(false);
+  const [error,         setError]         = useState(null);
+  const [showUpgradeBanner, setShowUpgradeBanner] = useState(false);
+  const [portalLoading, setPortalLoading] = useState(false);
+  const [portalError,   setPortalError]   = useState(null);
 
   const [avatarColor, setAvatarColor] = useState(user?.avatar_color ?? '#e8ff47');
   const [gender,      setGender]      = useState(null);
@@ -53,6 +57,26 @@ export default function ProfilePage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  // ── Stripe upgrade confirmation ───────────────────────────────
+  // If Stripe redirected back with ?upgraded=true, fetch fresh user state
+  // from the server to confirm PRO status — never trust the URL param itself.
+  useEffect(() => {
+    if (searchParams.get('upgraded') !== 'true') return;
+
+    // Remove the param immediately so a refresh doesn't re-trigger this
+    setSearchParams({}, { replace: true });
+
+    authFetch('/api/auth/me')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data?.user?.is_pro) {
+          patchUser({ is_pro: true });
+          setShowUpgradeBanner(true);
+        }
+      })
+      .catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Unit switches ─────────────────────────────────────────────
   function switchWeightUnit(newUnit) {
@@ -125,9 +149,35 @@ export default function ProfilePage() {
     navigate('/signin', { replace: true });
   }
 
+  async function handleManageSubscription() {
+    setPortalLoading(true);
+    setPortalError(null);
+    try {
+      const res  = await authFetch('/api/payments/portal', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Something went wrong');
+      window.location.href = data.url;
+    } catch (err) {
+      setPortalError(err.message || 'Could not open billing portal. Please try again.');
+      setPortalLoading(false);
+    }
+  }
+
   // ── Render ────────────────────────────────────────────────────
   return (
     <div className={styles.page}>
+
+      {/* ── PRO upgrade success banner ────────────────────────── */}
+      {showUpgradeBanner && (
+        <div className={styles.upgradeBanner}>
+          <span>✦ Welcome to Atlas PRO! Your account has been upgraded.</span>
+          <button
+            className={styles.upgradeBannerClose}
+            onClick={() => setShowUpgradeBanner(false)}
+            aria-label="Dismiss"
+          >✕</button>
+        </div>
+      )}
 
       {/* ── Top bar ──────────────────────────────────────────── */}
       <div className={styles.topBar}>
@@ -157,7 +207,10 @@ export default function ProfilePage() {
             <div className={styles.avatarPreviewRow}>
               <AvatarCharacter gender={gender} color={avatarColor} size={72} username={user?.username ?? ''} />
               <div className={styles.avatarInfo}>
-                <span className={styles.avatarUsername}>{user?.username ?? user?.email}</span>
+                <div className={styles.avatarNameRow}>
+                  <span className={styles.avatarUsername}>{user?.username ?? user?.email}</span>
+                  {user?.is_pro && <span className={styles.proBadge}>PRO</span>}
+                </div>
                 <span className={styles.avatarSub}>
                   {gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : 'No gender set'}
                 </span>
@@ -264,6 +317,23 @@ export default function ProfilePage() {
             </div>
 
             {error && <p className={styles.errorMsg}>{error}</p>}
+
+            {/* Manage Subscription — PRO users only */}
+            {user?.is_pro && (
+              <div className={styles.section}>
+                <p className={styles.sectionLabel}>Subscription</p>
+                <button
+                  className={styles.manageSubBtn}
+                  onClick={handleManageSubscription}
+                  disabled={portalLoading}
+                >
+                  {portalLoading
+                    ? <span className={styles.portalSpinner} aria-hidden="true" />
+                    : 'Manage Subscription'}
+                </button>
+                {portalError && <p className={styles.portalError}>{portalError}</p>}
+              </div>
+            )}
 
             {/* Sign out */}
             <button className={styles.signOutBtn} onClick={handleSignOut}>
