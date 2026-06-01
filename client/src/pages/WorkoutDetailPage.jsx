@@ -562,7 +562,7 @@ export default function WorkoutDetailPage() {
       const cfg = configs[exerciseId] ?? {};
       const defaults = {
         reps: cfg.reps,
-        ...(cfg.weight !== '' && cfg.weight != null ? { weight_kg: parseFloat(cfg.weight) } : {}),
+        ...(cfg.weight !== '' && cfg.weight != null ? { weight_kg: toKg(cfg.weight, weightUnit) } : {}),
       };
       const itemRes  = await addItem(id, exerciseId, defaults);
       const itemJson = await itemRes.json();

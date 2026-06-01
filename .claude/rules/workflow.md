@@ -11,7 +11,7 @@ At the very beginning of every conversation, before doing anything else, ask:
 
 ## Current Branch
 
-Active branch: `12-05-26_fixxing-bugs-2`
+Active branch: `main`
 
 Do not skip this step, even for small tasks or quick questions.
 

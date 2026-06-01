@@ -199,6 +199,31 @@ function CreateModal({ onClose, onCreate }) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// DeleteConfirmSheet — bottom sheet replacing window.confirm
+// ─────────────────────────────────────────────────────────────
+
+function DeleteConfirmSheet({ name, onConfirm, onCancel }) {
+  return (
+    <>
+      <div className={styles.confirmOverlay} onClick={onCancel} />
+      <div className={styles.confirmSheet} role="dialog" aria-modal="true">
+        <div className={styles.confirmHandle} />
+        <h2 className={styles.confirmTitle}>{name}</h2>
+        <p className={styles.confirmSub}>Delete this workout? This cannot be undone.</p>
+        <div className={styles.confirmActions}>
+          <button className={styles.confirmDeleteBtn} onClick={onConfirm}>
+            Delete
+          </button>
+          <button className={styles.confirmCancelBtn} onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
 // MyWorkoutsPage
 // ─────────────────────────────────────────────────────────────
 
@@ -220,6 +245,7 @@ export default function MyWorkoutsPage() {
   const [logAsDoneRoutine, setLogAsDoneRoutine]  = useState(null);
   const [logAsDoneLoadingId, setLogAsDoneLoadingId] = useState(null);
   const [completedSummary, setCompletedSummary]  = useState(null); // { sets, duration, routineName }
+  const [deleteTarget,     setDeleteTarget]      = useState(null); // { id, name }
 
   // Load templates once
   useEffect(() => {
@@ -246,12 +272,18 @@ export default function MyWorkoutsPage() {
     else showToast(`"${data.name}" created`);
   }
 
-  async function handleDelete(id) {
+  function handleDelete(id) {
     const r = routines.find(r => r.id === id);
-    if (!window.confirm(`Delete "${r?.name}"? This cannot be undone.`)) return;
-    const { error } = await remove(id);
+    setDeleteTarget({ id, name: r?.name ?? '' });
+  }
+
+  async function confirmDelete() {
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    if (!target) return;
+    const { error } = await remove(target.id);
     if (error) showToast('Could not delete');
-    else showToast(`"${r?.name}" deleted`);
+    else showToast(`"${target.name}" deleted`);
   }
 
   async function handleStart(id) {
@@ -421,6 +453,15 @@ export default function MyWorkoutsPage() {
           sets={completedSummary.sets}
           routineName={completedSummary.routineName}
           onContinue={() => { setCompletedSummary(null); navigate('/history'); }}
+        />
+      )}
+
+      {/* ── Delete confirmation sheet ───────────────────────── */}
+      {deleteTarget && (
+        <DeleteConfirmSheet
+          name={deleteTarget.name}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleteTarget(null)}
         />
       )}
 

@@ -38,7 +38,7 @@ function Stepper({ value, onChange, min = 1, max = 99, step = 1, suffix = '' }) 
 //   exercises  — array of exercise objects (id, exercise_name, …)
 //   onConfirm(configs, rest_secs) — called when user taps Add Superset
 //   onClose    — called on back/dismiss
-export default function SupersetConfigSheet({ exercises, onConfirm, onClose }) {
+export default function SupersetConfigSheet({ exercises, onConfirm, onClose, weightUnit = 'kg' }) {
   const [configs, setConfigs] = useState(() =>
     Object.fromEntries(exercises.map(ex => [ex.id, { reps: 10, weight: '' }]))
   );
@@ -113,7 +113,7 @@ export default function SupersetConfigSheet({ exercises, onConfirm, onClose }) {
                       onChange={e => setCfg(ex.id, 'weight', e.target.value)}
                     />
                     {configs[ex.id].weight !== '' && (
-                      <span className={styles.weightUnit}>kg</span>
+                      <span className={styles.weightUnit}>{weightUnit}</span>
                     )}
                   </div>
                 </div>

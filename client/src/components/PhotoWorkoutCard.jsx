@@ -27,8 +27,9 @@ function formatDuration(seconds) {
   return `${s}s`;
 }
 
-function formatVolume(totalKg) {
-  return `${Math.round(totalKg).toLocaleString()} kg`;
+function formatVolume(totalKg, unit) {
+  const value = unit === 'lbs' ? Math.round(totalKg * 2.20462) : Math.round(totalKg);
+  return `${value.toLocaleString()} ${unit}`;
 }
 
 function formatDate(raw) {
@@ -52,7 +53,7 @@ const PhotoWorkoutCard = forwardRef(function PhotoWorkoutCard(
   const stats = [
     ...(duration > 0      ? [{ label: 'TIME',    value: formatDuration(duration) }] : []),
     { label: 'SETS',    value: sets.length },
-    ...(totalVolume > 0   ? [{ label: 'VOLUME',  value: formatVolume(totalVolume) }] : []),
+    ...(totalVolume > 0   ? [{ label: 'VOLUME',  value: formatVolume(totalVolume, weightUnit) }] : []),
     ...(prs.length > 0    ? [{ label: 'RECORDS', value: prs.length }]               : []),
   ];
 

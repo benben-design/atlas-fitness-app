@@ -8,6 +8,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Info, Plus, Minus }           from 'lucide-react';
 import { authFetch }                   from '../lib/api.js';
+import { useAuth }                     from '../hooks/useAuth.jsx';
 import { addItem, deleteItem }         from '../api/routines.js';
 import SupersetConfigSheet             from './SupersetConfigSheet.jsx';
 import ExerciseConfigSheet             from './ExerciseConfigSheet.jsx';
@@ -26,6 +27,9 @@ function capitalize(s) {
 
 // ── Main component ─────────────────────────────────────────────
 export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSuperset, onClose }) {
+  const { user }   = useAuth();
+  const weightUnit = user?.weight_unit ?? 'kg';
+
   const [allExercises, setAllExercises] = useState([]);
   const [query,        setQuery]        = useState('');
   const [muscle,       setMuscle]       = useState('all');
@@ -181,6 +185,7 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
           exercises={ssConfigExs}
           onConfirm={handleSupersetConfirm}
           onClose={() => setSsConfigExs(null)}
+          weightUnit={weightUnit}
         />
       )}
       {pendingEx && (

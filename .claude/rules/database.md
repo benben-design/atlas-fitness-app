@@ -15,10 +15,11 @@ PostgreSQL. All data verified live against the running `fitness_app` database.
 9. `database/migration_profile.sql` — adds `gender`, `body_weight_kg`, `height_cm`, `date_of_birth`, `weight_unit`, `avatar_color` to `users`
 10. `database/migration_performance.sql` — adds compound/partial indexes for analytics queries (all `CONCURRENTLY`, safe to run on live DB)
 11. `database/migration_pro.sql` — adds `is_pro BOOLEAN DEFAULT false` to `users`
-12. `database/migration_rep_type.sql` — adds `rep_type VARCHAR(10) DEFAULT 'reps'` to `exercises`; seeds `'duration'` for isometric exercises
-13. `database/migration_grips.sql` — adds `grips TEXT[]` to `exercises` and `grip VARCHAR(20)` to `user_workout_items`
-14. `database/migration_coach_messages.sql` — creates `coach_messages` table
-15. `database/migration_coach_conversations.sql` — creates `coach_conversations`; adds `conversation_id` FK to `coach_messages`
+12. `database/migration_stripe.sql` — adds Stripe subscription fields to `users` (runs after migration_pro.sql)
+13. `database/migration_rep_type.sql` — adds `rep_type VARCHAR(10) DEFAULT 'reps'` to `exercises`; seeds `'duration'` for isometric exercises
+14. `database/migration_grips.sql` — adds `grips TEXT[]` to `exercises` and `grip VARCHAR(20)` to `user_workout_items`
+15. `database/migration_coach_messages.sql` — creates `coach_messages` table
+16. `database/migration_coach_conversations.sql` — creates `coach_conversations`; adds `conversation_id` FK to `coach_messages`
 
 ---
 

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fetchStats, fetchStrength } from '../api/progress.js';
 import { useAuth } from '../hooks/useAuth.jsx';
+import { formatWeight } from '../lib/units.js';
 import WorkoutShareSheet from './WorkoutShareSheet.jsx';
 import styles from './WorkoutSummaryOverlay.module.css';
 
@@ -19,8 +20,9 @@ function formatDuration(seconds) {
   return `${s}s`;
 }
 
-function formatVolume(kg) {
-  return `${Math.round(kg).toLocaleString()} kg`;
+function formatVolume(kg, unit) {
+  const value = unit === 'lbs' ? Math.round(kg * 2.20462) : Math.round(kg);
+  return `${value.toLocaleString()} ${unit}`;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -138,7 +140,7 @@ export default function WorkoutSummaryOverlay({ sets, duration, routineName = nu
             <>
               <div className={styles.statDivider} />
               <div className={styles.statCell}>
-                <span className={styles.statValue}>{formatVolume(totalVolume)}</span>
+                <span className={styles.statValue}>{formatVolume(totalVolume, weightUnit)}</span>
                 <span className={styles.statLabel}>VOLUME</span>
               </div>
             </>
@@ -169,7 +171,7 @@ export default function WorkoutSummaryOverlay({ sets, duration, routineName = nu
                 <div key={pr.exercise_name} className={styles.prRow}>
                   <span className={styles.prBadge}>PR</span>
                   <span className={styles.prName}>{pr.exercise_name}</span>
-                  <span className={styles.prWeight}>{pr.weight_kg} kg</span>
+                  <span className={styles.prWeight}>{formatWeight(pr.weight_kg, weightUnit)}</span>
                 </div>
               ))}
             </div>

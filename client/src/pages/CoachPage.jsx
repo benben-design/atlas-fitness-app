@@ -36,7 +36,6 @@ const SUGGESTIONS = [
 // CoachPage
 // ─────────────────────────────────────────────────────────────
 
-const PRO_EMAIL = import.meta.env.VITE_PRO_EMAIL;
 
 export default function CoachPage({ isTabActive = false }) {
   const { user } = useAuth();
@@ -273,7 +272,7 @@ export default function CoachPage({ isTabActive = false }) {
                 </button>
               </>
             )}
-            {user?.email === PRO_EMAIL && (
+            {user?.is_pro && (
               <button className={styles.proBadge}>
                 PRO — $9.99/mo
               </button>

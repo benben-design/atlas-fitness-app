@@ -83,12 +83,10 @@ export default function PaywallSheet({ onClose, feature = 'Pro Features' }) {
         >
           {loading
             ? <span className={styles.spinner} aria-hidden="true" />
-            : 'START FREE TRIAL'}
+            : 'UPGRADE TO PRO'}
         </button>
 
         {error && <p className={styles.errorMsg}>{error}</p>}
-
-        <p className={styles.pricing}>Then $9.99/month · Cancel anytime</p>
 
         <button
           className={styles.laterLink}
