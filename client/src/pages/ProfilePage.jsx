@@ -17,6 +17,18 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  // Captured on first render — the ?upgraded=true param is stripped in an
+  // effect below, so we snapshot it now. When true, the user arrived here via
+  // an external Stripe redirect and has no valid history entry to go back to,
+  // so every exit path must route into the app instead of navigate(-1).
+  const [arrivedFromUpgrade] = useState(() => searchParams.get('upgraded') === 'true');
+
+  // Single exit point: avoids navigate(-1) dead-ends after the Stripe redirect.
+  function exitProfile() {
+    if (arrivedFromUpgrade) navigate('/workouts', { replace: true });
+    else                    navigate(-1);
+  }
+
   const [loading,       setLoading]       = useState(true);
   const [saving,        setSaving]        = useState(false);
   const [error,         setError]         = useState(null);
@@ -133,7 +145,7 @@ export default function ProfilePage() {
       const data = await res.json();
       if (data.success) {
         patchUser({ avatar_color: avatarColor, weight_unit: weightUnit, gender: gender ?? user?.gender });
-        navigate(-1);
+        exitProfile();
       } else {
         setError(data.error ?? 'Failed to save');
       }
@@ -173,7 +185,7 @@ export default function ProfilePage() {
           <span>✦ Welcome to Atlas PRO! Your account has been upgraded.</span>
           <button
             className={styles.upgradeBannerClose}
-            onClick={() => setShowUpgradeBanner(false)}
+            onClick={() => { setShowUpgradeBanner(false); exitProfile(); }}
             aria-label="Dismiss"
           >✕</button>
         </div>
@@ -181,7 +193,7 @@ export default function ProfilePage() {
 
       {/* ── Top bar ──────────────────────────────────────────── */}
       <div className={styles.topBar}>
-        <button className={styles.backBtn} onClick={() => navigate(-1)} aria-label="Go back">
+        <button className={styles.backBtn} onClick={exitProfile} aria-label="Go back">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15 18 9 12 15 6" />
