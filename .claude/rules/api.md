@@ -14,7 +14,7 @@ Auth-required routes read `req.user.id` from the JWT cookie — never from the r
 | GET | `/api/auth/me` | — (reads cookie automatically) | `{ user }` |
 | POST | `/api/auth/refresh` | — (reads refresh cookie) | `{ success: true }` — issues new access token cookie |
 
-`user` shape: `{ id, email, username, onboarding_completed, goal, experience, equipment, weight_unit, avatar_color, gender }`
+`user` shape: `{ id, email, username, onboarding_completed, goal, experience, equipment, weight_unit, avatar_color, gender, is_pro }`
 
 ## Onboarding — `/api/onboarding`  (auth required)
 

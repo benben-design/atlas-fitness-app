@@ -145,14 +145,6 @@ router.post('/webhook', async (req, res) => {
         const customerId = session.customer;
         const userId     = session.metadata?.atlas_user_id;
 
-        // ── DEBUG: inspect exactly what Stripe is sending ──
-        console.log('[webhook] checkout.session.completed');
-        console.log('[webhook]   session.id       =', session.id);
-        console.log('[webhook]   session.mode     =', session.mode);
-        console.log('[webhook]   session.customer =', customerId);
-        console.log('[webhook]   session.metadata =', JSON.stringify(session.metadata));
-        console.log('[webhook]   resolved userId  =', userId);
-
         if (userId) {
           // Idempotent: sets is_pro = true and records the customer ID
           // (customer ID may already be set from checkout creation — safe to overwrite with same value)
@@ -176,9 +168,6 @@ router.post('/webhook', async (req, res) => {
         const sub        = event.data.object;
         const customerId = sub.customer;
 
-        console.log('[webhook] customer.subscription.created');
-        console.log('[webhook]   sub.customer =', customerId);
-
         // Idempotent: only updates if not already pro
         await pool.query(
           `UPDATE users SET is_pro = true
@@ -193,9 +182,6 @@ router.post('/webhook', async (req, res) => {
       case 'invoice.payment_succeeded': {
         const invoice    = event.data.object;
         const customerId = invoice.customer;
-
-        console.log('[webhook] invoice.payment_succeeded');
-        console.log('[webhook]   invoice.customer =', customerId);
 
         // Idempotent: only updates if not already pro
         await pool.query(
