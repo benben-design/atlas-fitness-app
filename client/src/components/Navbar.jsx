@@ -56,13 +56,16 @@ export default function Navbar() {
     <>
       <header id="main-navbar" className={styles.navbar}>
 
-        {/* Logo */}
-        <button
-          className={styles.logo}
-          onClick={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-        >
-          <img src="/assets/circle-logo.png" alt="Atlas" className={styles.logoImg} />
-        </button>
+        {/* Logo + PRO lockup */}
+        <div className={styles.logoLockup}>
+          <button
+            className={styles.logo}
+            onClick={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+          >
+            <img src="/assets/circle-logo.png" alt="Atlas" className={styles.logoImg} />
+          </button>
+          {user?.is_pro && <span className={styles.proBadge}>PRO</span>}
+        </div>
 
         {/* ── Desktop nav ──────────────────────────────────── */}
         <nav className={styles.nav}>
