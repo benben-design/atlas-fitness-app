@@ -105,7 +105,7 @@ router.post('/portal', requireAuth, async (req, res) => {
 
     const session = await getStripe().billingPortal.sessions.create({
       customer:   customerId,
-      return_url: `${process.env.CLIENT_ORIGIN}/profile`,
+      return_url: `${process.env.CLIENT_ORIGIN}/profile?from=portal`,
     });
 
     res.json({ url: session.url });
@@ -146,14 +146,15 @@ router.post('/webhook', async (req, res) => {
         const userId     = session.metadata?.atlas_user_id;
 
         if (userId) {
-          // Idempotent: sets is_pro = true and records the customer ID
-          // (customer ID may already be set from checkout creation — safe to overwrite with same value)
+          // Idempotent: sets is_pro = true and records the customer ID.
+          // Always overwrite stripe_customer_id with the latest from Stripe so the
+          // most recent checkout's customer is the one we cancel against — important
+          // when a test user has run multiple checkouts.
           await pool.query(
             `UPDATE users
                 SET is_pro = true,
-                    stripe_customer_id = COALESCE(stripe_customer_id, $1)
-              WHERE id = $2
-                AND (is_pro = false OR stripe_customer_id IS NULL)`,
+                    stripe_customer_id = $1
+              WHERE id = $2`,
             [customerId, userId],
           );
         }

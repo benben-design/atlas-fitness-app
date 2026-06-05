@@ -90,6 +90,22 @@ export default function ProfilePage() {
       .catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // If Stripe's billing portal redirected back with ?from=portal, the user may
+  // have changed their subscription (e.g. cancelled), so re-sync user state from
+  // the server. Then replace the URL to strip the param AND drop the portal's
+  // history entry — fixes the stale PRO badge and the broken back button.
+  useEffect(() => {
+    if (searchParams.get('from') !== 'portal') return;
+
+    authFetch('/api/auth/me')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data?.user) patchUser(data.user);
+      })
+      .catch(() => {})
+      .finally(() => navigate('/profile', { replace: true }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Unit switches ─────────────────────────────────────────────
   function switchWeightUnit(newUnit) {
     if (newUnit === weightUnit) return;
