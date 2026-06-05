@@ -201,20 +201,16 @@ export default function ProfilePage() {
   async function handleManageSubscription() {
     setPortalLoading(true);
     setPortalError(null);
-    // Open the tab synchronously, BEFORE the await — browsers only allow
-    // window.open inside the user-gesture context. After the async fetch
-    // resolves we point this already-open tab at the Stripe portal URL.
-    // The app stays mounted, so back-navigation never breaks; on return the
-    // visibilitychange effect above re-syncs PRO status.
-    const portalWindow = window.open('', '_blank');
     try {
       const res  = await authFetch('/api/payments/portal', { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) { portalWindow.close(); throw new Error(data.error || 'Something went wrong'); }
-      portalWindow.location.href = data.url;
+      if (!res.ok) throw new Error(data.error || 'Something went wrong');
+      // Same-window redirect — identical to the checkout flow in PaywallSheet.
+      // Stripe's return_url (/profile?from=portal) brings the user back, where
+      // the ?from=portal effect re-syncs PRO state and strips the query param.
+      window.location.href = data.url;
     } catch (err) {
       setPortalError(err.message || 'Could not open billing portal. Please try again.');
-    } finally {
       setPortalLoading(false);
     }
   }

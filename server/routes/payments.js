@@ -193,6 +193,28 @@ router.post('/webhook', async (req, res) => {
         break;
       }
 
+      // ── Subscription updated — covers portal cancellations ───
+      // The billing portal's "Cancel plan" button schedules cancellation
+      // (cancel_at_period_end = true) or moves the subscription to a non-active
+      // status, and fires THIS event — NOT subscription.deleted (which only
+      // arrives once the period actually ends). Sync is_pro from the
+      // subscription's current state so a cancellation applies immediately.
+      case 'customer.subscription.updated': {
+        const sub        = event.data.object;
+        const customerId = sub.customer;
+        const grantsPro  =
+          (sub.status === 'active' || sub.status === 'trialing') &&
+          !sub.cancel_at_period_end;
+
+        // Idempotent: only writes when the value actually changes
+        await pool.query(
+          `UPDATE users SET is_pro = $1
+            WHERE stripe_customer_id = $2 AND is_pro <> $1`,
+          [grantsPro, customerId],
+        );
+        break;
+      }
+
       // ── Subscription deleted / cancelled ─────────────────────
       case 'customer.subscription.deleted': {
         const sub        = event.data.object;
