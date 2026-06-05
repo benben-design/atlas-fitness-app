@@ -116,6 +116,54 @@ router.post('/portal', requireAuth, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────
+// POST /api/payments/sync  (auth required)
+// Authoritatively reconciles is_pro with Stripe by querying the customer's
+// live subscriptions — does NOT depend on webhook delivery, event-type
+// configuration, or timing. Called when the user returns from the billing
+// portal so a cancellation is reflected immediately. Returns { is_pro }.
+// ─────────────────────────────────────────────────────────────
+router.post('/sync', requireAuth, async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      'SELECT stripe_customer_id FROM users WHERE id = $1',
+      [req.user.id],
+    );
+    const customerId = rows[0]?.stripe_customer_id;
+
+    // No Stripe customer => definitionally not PRO
+    if (!customerId) {
+      await pool.query(
+        'UPDATE users SET is_pro = false WHERE id = $1 AND is_pro <> false',
+        [req.user.id],
+      );
+      return res.json({ is_pro: false });
+    }
+
+    const subs = await getStripe().subscriptions.list({
+      customer: customerId,
+      status:   'all',
+      limit:    10,
+    });
+
+    // PRO if any subscription is currently active/trialing and not scheduled
+    // to cancel. Mirrors the customer.subscription.updated webhook logic.
+    const isPro = subs.data.some(
+      s => (s.status === 'active' || s.status === 'trialing') && !s.cancel_at_period_end,
+    );
+
+    await pool.query(
+      'UPDATE users SET is_pro = $1 WHERE id = $2 AND is_pro <> $1',
+      [isPro, req.user.id],
+    );
+
+    res.json({ is_pro: isPro });
+  } catch (err) {
+    console.error('sync error:', err.message);
+    res.status(500).json({ error: 'Failed to sync subscription status' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
 // POST /api/payments/webhook  (no auth — Stripe calls this directly)
 //
 // Receives the raw body (wired before express.json() in index.js).

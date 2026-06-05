@@ -17,16 +17,19 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Captured on first render — the ?upgraded=true param is stripped in an
-  // effect below, so we snapshot it now. When true, the user arrived here via
-  // an external Stripe redirect and has no valid history entry to go back to,
-  // so every exit path must route into the app instead of navigate(-1).
-  const [arrivedFromUpgrade] = useState(() => searchParams.get('upgraded') === 'true');
+  // Captured on first render — the ?upgraded / ?from=portal params are stripped
+  // in effects below, so we snapshot now. When the user arrived here via an
+  // external Stripe redirect (checkout OR billing portal), the previous history
+  // entry is the Stripe page itself — navigate(-1) would bounce them straight
+  // back to Stripe. In that case every exit path must route into the app instead.
+  const [arrivedFromStripe] = useState(() =>
+    searchParams.get('upgraded') === 'true' || searchParams.get('from') === 'portal',
+  );
 
   // Single exit point: avoids navigate(-1) dead-ends after the Stripe redirect.
   function exitProfile() {
-    if (arrivedFromUpgrade) navigate('/workouts', { replace: true });
-    else                    navigate(-1);
+    if (arrivedFromStripe) navigate('/workouts', { replace: true });
+    else                   navigate(-1);
   }
 
   const [loading,       setLoading]       = useState(true);
@@ -90,17 +93,17 @@ export default function ProfilePage() {
       .catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // If Stripe's billing portal redirected back with ?from=portal, the user may
-  // have changed their subscription (e.g. cancelled), so re-sync user state from
-  // the server. Then replace the URL to strip the param AND drop the portal's
-  // history entry — fixes the stale PRO badge and the broken back button.
+  // If Stripe's billing portal redirected back with ?from=portal, authoritatively
+  // reconcile PRO status against Stripe (POST /api/payments/sync) — this does NOT
+  // rely on webhook delivery, so a cancellation is reflected immediately. Then
+  // replace the URL to strip the param.
   useEffect(() => {
     if (searchParams.get('from') !== 'portal') return;
 
-    authFetch('/api/auth/me')
+    authFetch('/api/payments/sync', { method: 'POST' })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
-        if (data?.user) patchUser(data.user);
+        if (data && typeof data.is_pro === 'boolean') patchUser({ is_pro: data.is_pro });
       })
       .catch(() => {})
       .finally(() => navigate('/profile', { replace: true }));
