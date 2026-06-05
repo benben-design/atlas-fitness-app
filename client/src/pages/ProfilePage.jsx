@@ -106,6 +106,27 @@ export default function ProfilePage() {
       .finally(() => navigate('/profile', { replace: true }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Keep PRO status fresh without a page redirect. The Stripe billing portal now
+  // opens in a new tab, so when the user closes it and switches back to the app
+  // the tab becomes visible again — that's our cue to re-sync user data so a
+  // cancellation (or any subscription change) is reflected immediately.
+  useEffect(() => {
+    function syncUser() {
+      authFetch('/api/auth/me')
+        .then(r => r.ok ? r.json() : null)
+        .then(data => { if (data?.user) patchUser(data.user); })
+        .catch(() => {});
+    }
+
+    function handleVisibility() {
+      if (document.visibilityState === 'visible') syncUser();
+    }
+
+    syncUser(); // also sync once on mount
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Unit switches ─────────────────────────────────────────────
   function switchWeightUnit(newUnit) {
     if (newUnit === weightUnit) return;
@@ -184,9 +205,14 @@ export default function ProfilePage() {
       const res  = await authFetch('/api/payments/portal', { method: 'POST' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Something went wrong');
-      window.location.href = data.url;
+      // Open the Stripe portal in a NEW tab so the app stays mounted — avoids
+      // the broken back-navigation that a full redirect caused. When the user
+      // closes the portal tab and returns, the visibilitychange effect below
+      // re-syncs their PRO status.
+      window.open(data.url, '_blank');
     } catch (err) {
       setPortalError(err.message || 'Could not open billing portal. Please try again.');
+    } finally {
       setPortalLoading(false);
     }
   }
