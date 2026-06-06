@@ -180,26 +180,6 @@
   box-shadow: none;
 }
 
-/* ── Spinner ─────────────────────────────────────────────────── */
-.spinner {
-  display: block;
-  width: 20px;
-  height: 20px;
-  border: 2.5px solid rgba(10, 10, 15, 0.25);
-  border-top-color: #0a0a0f;
-  border-radius: 50%;
-  animation: spin 0.65s linear infinite;
-}
-
-/* ── Inline error ─────────────────────────────────────────────── */
-.errorMsg {
-  font-size: 0.78rem;
-  color: #ff6b6b;
-  margin-bottom: 8px;
-  text-align: center;
-  max-width: 280px;
-}
-
 /* ── Pricing line ────────────────────────────────────────────── */
 .pricing {
   font-size: 0.75rem;

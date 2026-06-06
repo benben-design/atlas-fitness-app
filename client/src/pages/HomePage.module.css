@@ -316,6 +316,26 @@
   border-radius: var(--radius-lg);
 }
 
+/* ── 3D model loading fallback (while Three.js chunk loads) ── */
+.modelLoading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+}
+
+.modelSpinner {
+  width: 36px;
+  height: 36px;
+  border: 2px solid rgba(232, 255, 71, 0.16);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: model-spin 0.7s linear infinite;
+}
+
+@keyframes model-spin { to { transform: rotate(360deg); } }
+
 /* ── Dimming overlay when panel is open ─────────────────── */
 .overlay {
   position: fixed;

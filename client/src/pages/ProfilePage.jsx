@@ -1,6 +1,6 @@
 // client/src/pages/ProfilePage.jsx
 import { useState, useEffect }      from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate }              from 'react-router-dom';
 import styles                       from './ProfilePage.module.css';
 import { useAuth }                  from '../hooks/useAuth.jsx';
 import { authFetch }                from '../lib/api.js';
@@ -15,29 +15,20 @@ const AVATAR_COLORS = [
 export default function ProfilePage() {
   const { user, patchUser, signOut } = useAuth();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Captured on first render — the ?upgraded / ?from=portal params are stripped
-  // in effects below, so we snapshot now. When the user arrived here via an
-  // external Stripe redirect (checkout OR billing portal), the previous history
-  // entry is the Stripe page itself — navigate(-1) would bounce them straight
-  // back to Stripe. In that case every exit path must route into the app instead.
-  const [arrivedFromStripe] = useState(() =>
-    searchParams.get('upgraded') === 'true' || searchParams.get('from') === 'portal',
-  );
-
-  // Single exit point: avoids navigate(-1) dead-ends after the Stripe redirect.
   function exitProfile() {
-    if (arrivedFromStripe) navigate('/workouts', { replace: true });
-    else                   navigate(-1);
+    navigate(-1);
   }
 
   const [loading,       setLoading]       = useState(true);
   const [saving,        setSaving]        = useState(false);
   const [error,         setError]         = useState(null);
-  const [showUpgradeBanner, setShowUpgradeBanner] = useState(false);
-  const [portalLoading, setPortalLoading] = useState(false);
-  const [portalError,   setPortalError]   = useState(null);
+
+  // Account deletion
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletePassword,    setDeletePassword]    = useState('');
+  const [deleting,          setDeleting]          = useState(false);
+  const [deleteError,       setDeleteError]       = useState(null);
 
   const [avatarColor, setAvatarColor] = useState(user?.avatar_color ?? '#e8ff47');
   const [gender,      setGender]      = useState(null);
@@ -72,63 +63,6 @@ export default function ProfilePage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
-
-  // ── Stripe upgrade confirmation ───────────────────────────────
-  // If Stripe redirected back with ?upgraded=true, fetch fresh user state
-  // from the server to confirm PRO status — never trust the URL param itself.
-  useEffect(() => {
-    if (searchParams.get('upgraded') !== 'true') return;
-
-    // Remove the param immediately so a refresh doesn't re-trigger this
-    setSearchParams({}, { replace: true });
-
-    authFetch('/api/auth/me')
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (data?.user?.is_pro) {
-          patchUser({ is_pro: true });
-          setShowUpgradeBanner(true);
-        }
-      })
-      .catch(() => {});
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // If Stripe's billing portal redirected back with ?from=portal, authoritatively
-  // reconcile PRO status against Stripe (POST /api/payments/sync) — this does NOT
-  // rely on webhook delivery, so a cancellation is reflected immediately. Then
-  // replace the URL to strip the param.
-  useEffect(() => {
-    if (searchParams.get('from') !== 'portal') return;
-
-    authFetch('/api/payments/sync', { method: 'POST' })
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (data && typeof data.is_pro === 'boolean') patchUser({ is_pro: data.is_pro });
-      })
-      .catch(() => {})
-      .finally(() => navigate('/profile', { replace: true }));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Keep PRO status fresh without a page redirect. The Stripe billing portal now
-  // opens in a new tab, so when the user closes it and switches back to the app
-  // the tab becomes visible again — that's our cue to re-sync user data so a
-  // cancellation (or any subscription change) is reflected immediately.
-  useEffect(() => {
-    function syncUser() {
-      authFetch('/api/auth/me')
-        .then(r => r.ok ? r.json() : null)
-        .then(data => { if (data?.user) patchUser(data.user); })
-        .catch(() => {});
-    }
-
-    function handleVisibility() {
-      if (document.visibilityState === 'visible') syncUser();
-    }
-
-    syncUser(); // also sync once on mount
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Unit switches ─────────────────────────────────────────────
   function switchWeightUnit(newUnit) {
@@ -201,38 +135,35 @@ export default function ProfilePage() {
     navigate('/signin', { replace: true });
   }
 
-  async function handleManageSubscription() {
-    setPortalLoading(true);
-    setPortalError(null);
+  function openDeleteConfirm() {
+    setDeletePassword('');
+    setDeleteError(null);
+    setShowDeleteConfirm(true);
+  }
+
+  async function handleDeleteAccount() {
+    if (!deletePassword || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
     try {
-      const res  = await authFetch('/api/payments/portal', { method: 'POST' });
+      const res  = await authFetch('/api/auth/account', {
+        method:  'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ password: deletePassword }),
+      });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Something went wrong');
-      // Same-window redirect — identical to the checkout flow in PaywallSheet.
-      // Stripe's return_url (/profile?from=portal) brings the user back, where
-      // the ?from=portal effect re-syncs PRO state and strips the query param.
-      window.location.href = data.url;
+      if (!res.ok) throw new Error(data.error ?? 'Could not delete account.');
+      await signOut();
+      navigate('/signin', { replace: true });
     } catch (err) {
-      setPortalError(err.message || 'Could not open billing portal. Please try again.');
-      setPortalLoading(false);
+      setDeleteError(err.message ?? 'Could not delete account.');
+      setDeleting(false);
     }
   }
 
   // ── Render ────────────────────────────────────────────────────
   return (
     <div className={styles.page}>
-
-      {/* ── PRO upgrade success banner ────────────────────────── */}
-      {showUpgradeBanner && (
-        <div className={styles.upgradeBanner}>
-          <span>✦ Welcome to Atlas PRO! Your account has been upgraded.</span>
-          <button
-            className={styles.upgradeBannerClose}
-            onClick={() => { setShowUpgradeBanner(false); exitProfile(); }}
-            aria-label="Dismiss"
-          >✕</button>
-        </div>
-      )}
 
       {/* ── Top bar ──────────────────────────────────────────── */}
       <div className={styles.topBar}>
@@ -373,30 +304,63 @@ export default function ProfilePage() {
 
             {error && <p className={styles.errorMsg}>{error}</p>}
 
-            {/* Manage Subscription — PRO users only */}
-            {user?.is_pro && (
-              <div className={styles.section}>
-                <p className={styles.sectionLabel}>Subscription</p>
-                <button
-                  className={styles.manageSubBtn}
-                  onClick={handleManageSubscription}
-                  disabled={portalLoading}
-                >
-                  {portalLoading
-                    ? <span className={styles.portalSpinner} aria-hidden="true" />
-                    : 'Manage Subscription'}
-                </button>
-                {portalError && <p className={styles.portalError}>{portalError}</p>}
-              </div>
-            )}
-
             {/* Sign out */}
             <button className={styles.signOutBtn} onClick={handleSignOut}>
               Sign Out
             </button>
+
+            {/* Delete account — subtle, destructive */}
+            <button
+              type="button"
+              className={styles.deleteAccountLink}
+              onClick={openDeleteConfirm}
+            >
+              Delete Account
+            </button>
           </>
         )}
       </div>
+
+      {/* ── Delete account confirmation ──────────────────────── */}
+      {showDeleteConfirm && (
+        <div
+          className={styles.deleteOverlay}
+          onClick={deleting ? undefined : () => setShowDeleteConfirm(false)}
+        >
+          <div className={styles.deleteModal} onClick={e => e.stopPropagation()}>
+            <h2 className={styles.deleteTitle}>Delete account?</h2>
+            <p className={styles.deleteText}>
+              This permanently erases your account and all your data — workouts,
+              routines, progress, and history. This cannot be undone.
+            </p>
+            <input
+              type="password"
+              className={styles.deleteInput}
+              placeholder="Enter your password to confirm"
+              value={deletePassword}
+              onChange={e => setDeletePassword(e.target.value)}
+              autoFocus
+            />
+            {deleteError && <p className={styles.deleteErrorMsg}>{deleteError}</p>}
+            <button
+              className={styles.deleteConfirmBtn}
+              onClick={handleDeleteAccount}
+              disabled={!deletePassword || deleting}
+            >
+              {deleting
+                ? <span className={styles.spinner} aria-hidden="true" />
+                : 'Permanently Delete'}
+            </button>
+            <button
+              className={styles.deleteCancelBtn}
+              onClick={() => setShowDeleteConfirm(false)}
+              disabled={deleting}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

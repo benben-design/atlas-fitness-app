@@ -19,7 +19,6 @@ import progressRouter   from './routes/progress.js';
 import onboardingRouter from './routes/onboarding.js';
 import coachRouter      from './routes/coach.js';
 import profileRouter    from './routes/profile.js';
-import paymentsRouter   from './routes/payments.js';
 
 dotenv.config();
 
@@ -27,7 +26,17 @@ const app  = express();
 const PORT = process.env.PORT || 3001;
 
 const IS_PROD        = process.env.NODE_ENV === 'production';
-const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',');
+
+// Capacitor native app origins (the in-app WebView). Android (androidScheme:
+// 'https') runs at https://localhost; iOS WKWebView at capacitor://localhost.
+// These are fixed, known values — always allowed so the native app can reach
+// the API in production.
+const NATIVE_ORIGINS = ['https://localhost', 'capacitor://localhost'];
+
+const allowedOrigins = [
+  ...(process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(','),
+  ...NATIVE_ORIGINS,
+];
 
 // ── Trust Vercel / reverse-proxy headers ─────────────────────
 // Required so req.ip is the real client IP (rate-limiter, logging)
@@ -61,10 +70,6 @@ app.use(cors({
 }));
 
 app.use(cookieParser());
-
-// Raw body required for Stripe webhook signature verification —
-// must be registered before the global JSON parser.
-app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
 
 app.use(express.json({ limit: '100kb' }));
 
@@ -100,7 +105,6 @@ app.use('/api/progress',   progressRouter);
 app.use('/api/onboarding', onboardingRouter);
 app.use('/api/coach',     coachRouter);
 app.use('/api/profile',   profileRouter);
-app.use('/api/payments',  paymentsRouter);
 
 // ── Health check ─────────────────────────────────────────────
 // Pings the DB and reports pool stats — useful for uptime monitors

@@ -1,7 +1,6 @@
 // client/src/components/PaywallSheet.jsx
 import { useState, useEffect } from 'react';
 import { createPortal }        from 'react-dom';
-import { authFetch }           from '../lib/api.js';
 import { useDragDismiss }      from '../hooks/useDragDismiss.js';
 import styles from './PaywallSheet.module.css';
 
@@ -13,8 +12,6 @@ const BULLETS = [
 
 export default function PaywallSheet({ onClose, feature = 'Pro Features' }) {
   const [visible, setVisible] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState(null);
 
   const { elementRef, handleRef, backdropRef } = useDragDismiss({ onClose });
 
@@ -23,26 +20,12 @@ export default function PaywallSheet({ onClose, feature = 'Pro Features' }) {
     return () => cancelAnimationFrame(id);
   }, []);
 
-  async function handleUpgrade() {
-    setLoading(true);
-    setError(null);
-    try {
-      const res  = await authFetch('/api/payments/checkout', { method: 'POST' });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Something went wrong');
-      window.location.href = data.url;
-    } catch (err) {
-      setError(err.message || 'Could not start checkout. Please try again.');
-      setLoading(false);
-    }
-  }
-
   return createPortal(
     <>
       <div
         className={styles.overlay}
         ref={backdropRef}
-        onClick={loading ? undefined : onClose}
+        onClick={onClose}
       />
       <div
         className={`${styles.sheet} ${visible ? styles.sheetVisible : ''}`}
@@ -57,7 +40,6 @@ export default function PaywallSheet({ onClose, feature = 'Pro Features' }) {
         <button
           className={styles.closeBtn}
           onClick={onClose}
-          disabled={loading}
           aria-label="Close"
         >✕</button>
 
@@ -78,20 +60,14 @@ export default function PaywallSheet({ onClose, feature = 'Pro Features' }) {
 
         <button
           className={styles.trialBtn}
-          onClick={handleUpgrade}
-          disabled={loading}
+          disabled
         >
-          {loading
-            ? <span className={styles.spinner} aria-hidden="true" />
-            : 'UPGRADE TO PRO'}
+          COMING SOON
         </button>
-
-        {error && <p className={styles.errorMsg}>{error}</p>}
 
         <button
           className={styles.laterLink}
           onClick={onClose}
-          disabled={loading}
         >
           Maybe later
         </button>

@@ -1,8 +1,9 @@
 // server/routes/auth.js
-import { Router } from 'express';
-import bcrypt     from 'bcrypt';
-import jwt        from 'jsonwebtoken';
-import pool       from '../db/pool.js';
+import { Router }      from 'express';
+import bcrypt          from 'bcrypt';
+import jwt             from 'jsonwebtoken';
+import pool            from '../db/pool.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router      = Router();
 const SALT_ROUNDS = 10;
@@ -202,6 +203,43 @@ router.get('/me', async (req, res) => {
     res.json({ user: safeUser(rows[0]) });
   } catch {
     res.status(401).json({ error: 'Invalid or expired token.' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// DELETE /api/auth/account
+// Permanently deletes the signed-in user and ALL their data.
+// Required by the App Store / Play Store. Re-confirms the password
+// because the action is irreversible. ON DELETE CASCADE on every
+// child table (sessions, sets, routines, goals, coach history…)
+// wipes the rest automatically.
+// ─────────────────────────────────────────────────────────────
+
+router.delete('/account', requireAuth, async (req, res) => {
+  const { password } = req.body ?? {};
+  if (!password) {
+    return res.status(400).json({ error: 'Password confirmation is required.' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      'SELECT password FROM users WHERE id = $1',
+      [req.user.id],
+    );
+    if (!rows[0]) {
+      clearAuthCookies(res);
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+
+    const match = await bcrypt.compare(password, rows[0].password);
+    if (!match) return res.status(401).json({ error: 'Incorrect password.' });
+
+    await pool.query('DELETE FROM users WHERE id = $1', [req.user.id]);
+    clearAuthCookies(res);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('account deletion error:', err);
+    res.status(500).json({ error: 'Failed to delete account.' });
   }
 });
 

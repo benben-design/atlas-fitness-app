@@ -1,9 +1,10 @@
 // client/src/components/ExercisePanel.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { createPortal }        from 'react-dom';
 import { Info, Plus }          from 'lucide-react';
 import styles                  from './ExercisePanel.module.css';
-import MusclePreview           from './MusclePreview';
+// Lazy — pulls in Three.js; deferred so it's not in the initial bundle.
+const MusclePreview = lazy(() => import('./MusclePreview'));
 import AddToWorkoutSheet       from './AddToWorkoutSheet.jsx';
 import ExerciseDetailSheet     from './ExerciseDetailSheet.jsx';
 import { useDragDismiss }      from '../hooks/useDragDismiss.js';
@@ -138,7 +139,9 @@ export default function ExercisePanel({ muscle, exercises, loading, error, onClo
       </div>
 
       {/* ── Muscle preview ──────────────────────────────────── */}
-      <MusclePreview muscle={muscle} selectedSubgroup={selectedSubgroup} />
+      <Suspense fallback={null}>
+        <MusclePreview muscle={muscle} selectedSubgroup={selectedSubgroup} />
+      </Suspense>
 
       {/* ── Subgroup tabs ────────────────────────────────────── */}
       {!loading && !error && hasSubgroups && (

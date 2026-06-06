@@ -13,6 +13,7 @@ import ProfilePage       from './pages/ProfilePage.jsx';
 import ProgressPage      from './pages/ProgressPage.jsx';
 import CoachPage         from './pages/CoachPage.jsx';
 import OnboardingPage    from './pages/OnboardingPage.jsx';
+import { Capacitor }     from '@capacitor/core';
 import { useAuth }       from './hooks/useAuth.jsx';
 import styles            from './App.module.css';
 
@@ -397,6 +398,25 @@ function AppLayout() {
 // ─────────────────────────────────────────────────────────────
 
 export default function App() {
+  // Native chrome setup (native only): match the status bar to the dark
+  // theme, then hide the splash once the web app has painted. launchAutoHide
+  // is false, so the splash bridges the native launch straight into the
+  // painted app with no white flash.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    import('@capacitor/status-bar')
+      .then(({ StatusBar, Style }) => {
+        StatusBar.setStyle({ style: Style.Dark });               // light icons on dark
+        StatusBar.setBackgroundColor({ color: '#0a0a0f' }).catch(() => {}); // Android only
+      })
+      .catch(() => {});
+
+    import('@capacitor/splash-screen')
+      .then(({ SplashScreen }) => SplashScreen.hide())
+      .catch(() => {});
+  }, []);
+
   return (
     <Routes>
 <Route path="/signin" element={<PublicRoute><AuthPage initialMode="signin" /></PublicRoute>} />

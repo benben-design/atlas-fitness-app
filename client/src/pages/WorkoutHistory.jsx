@@ -1,9 +1,10 @@
 // client/src/pages/WorkoutHistory.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useAuth }           from '../hooks/useAuth.jsx';
 import { authFetch }         from '../lib/api.js';
 import { formatWeight }      from '../lib/units.js';
-import WorkoutShareSheet     from '../components/WorkoutShareSheet.jsx';
+// Lazy — pulls in html2canvas + the share cards; only needed when sharing.
+const WorkoutShareSheet = lazy(() => import('../components/WorkoutShareSheet.jsx'));
 import styles                from './WorkoutHistory.module.css';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -301,15 +302,17 @@ export default function WorkoutHistory({ isTabActive }) {
           (new Date(sharingSession.finished_at) - new Date(sharingSession.started_at)) / 1000
         );
         return (
-          <WorkoutShareSheet
-            date={sharingSession.started_at}
-            duration={rawSecs >= 60 ? rawSecs : 0}
-            sets={sharingSession.sets}
-            prs={[]}
-            streak={null}
-            weightUnit={weightUnit}
-            onClose={() => setSharingSession(null)}
-          />
+          <Suspense fallback={null}>
+            <WorkoutShareSheet
+              date={sharingSession.started_at}
+              duration={rawSecs >= 60 ? rawSecs : 0}
+              sets={sharingSession.sets}
+              prs={[]}
+              streak={null}
+              weightUnit={weightUnit}
+              onClose={() => setSharingSession(null)}
+            />
+          </Suspense>
         );
       })()}
 

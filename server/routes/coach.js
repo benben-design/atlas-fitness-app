@@ -16,6 +16,7 @@ const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 router.post('/chat', requirePro, async (req, res) => {
   const userId   = req.user.id;
   const { messages } = req.body;
+  const incomingConvId = req.body.conversation_id ?? null;
 
   // ── Monthly message limit ─────────────────────────────────────
   const { rows: [monthlyRow] } = await pool.query(
@@ -44,7 +45,7 @@ router.post('/chat', requirePro, async (req, res) => {
 
   // ── Build context from DB (all queries in parallel) ─────────
   try {
-    const [profileRes, sessionsRes, prsRes, volumeRes, goalRes, routinesRes, trendsRes] = await Promise.all([
+    const [profileRes, sessionsRes, prsRes, volumeRes, goalRes, trendsRes, routinesRes, targetsRes, historyRes] = await Promise.all([
       // User profile (full)
       pool.query(
         `SELECT goal, experience, equipment,
@@ -155,24 +156,49 @@ router.post('/chat', requirePro, async (req, res) => {
         [userId]
       ),
 
-      // Saved routines with exercises
+      // Saved routines with exercises (LEFT JOIN so routines with no items still appear)
       pool.query(
         `SELECT uw.name AS routine_name,
-                json_agg(
-                  json_build_object(
-                    'exercise_name', e.exercise_name,
-                    'sets',          uwi.sets,
-                    'reps',          uwi.reps
-                  ) ORDER BY uwi.position
+                COALESCE(
+                  json_agg(
+                    json_build_object(
+                      'exercise_name', e.exercise_name,
+                      'sets',          uwi.sets,
+                      'reps',          uwi.reps
+                    ) ORDER BY uwi.position
+                  ) FILTER (WHERE uwi.id IS NOT NULL),
+                  '[]'
                 ) AS exercises
          FROM user_workouts uw
-         JOIN user_workout_items uwi ON uwi.workout_id = uw.id
-         JOIN exercises e ON e.id = uwi.exercise_id
+         LEFT JOIN user_workout_items uwi ON uwi.workout_id = uw.id
+         LEFT JOIN exercises e ON e.id = uwi.exercise_id
          WHERE uw.user_id = $1
          GROUP BY uw.id, uw.name
          ORDER BY uw.updated_at DESC
          LIMIT 10`,
         [userId]
+      ),
+
+      // Per-exercise weight targets (the user's goal weights)
+      pool.query(
+        `SELECT e.exercise_name, t.target_weight_kg
+           FROM user_exercise_targets t
+           JOIN exercises e ON e.id = t.exercise_id
+          WHERE t.user_id = $1
+          ORDER BY e.exercise_name`,
+        [userId]
+      ),
+
+      // Cross-conversation chat history — so the coach remembers past chats
+      // with this user (excludes the current conversation, already in `messages`).
+      pool.query(
+        `SELECT role, content
+           FROM coach_messages
+          WHERE user_id = $1
+            AND ($2::uuid IS NULL OR conversation_id IS DISTINCT FROM $2)
+          ORDER BY created_at DESC
+          LIMIT 40`,
+        [userId, incomingConvId]
       ),
     ]);
 
@@ -183,9 +209,11 @@ router.post('/chat', requirePro, async (req, res) => {
     const weeklyGoal = goalRes.rows[0]?.sessions_per_week ?? null;
     const routines   = routinesRes.rows;
     const trends     = trendsRes.rows;
+    const targets    = targetsRes.rows;
+    const history    = historyRes.rows.slice().reverse(); // oldest → newest
 
     // ── System prompt ────────────────────────────────────────
-    const systemPrompt = buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal, routines, trends);
+    const systemPrompt = buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal, routines, trends, targets, history);
 
     // ── Stream from Claude ───────────────────────────────────
     res.setHeader('Content-Type',  'text/event-stream');
@@ -195,8 +223,7 @@ router.post('/chat', requirePro, async (req, res) => {
     res.setHeader('X-Monthly-Message-Count', String(monthlyCount + 1));
 
     // Resolve or create conversation
-    const { conversation_id } = req.body;
-    let convId = conversation_id ?? null;
+    let convId = incomingConvId;
 
     const lastUserMsg = messages[messages.length - 1];
     const titleSnippet = lastUserMsg.content.slice(0, 60);
@@ -598,7 +625,7 @@ Return ONLY a valid JSON object — no markdown fences, no commentary, no extra 
 
 // ── Helpers ──────────────────────────────────────────────────
 
-function buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal, routines = [], trends = []) {
+function buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal, routines = [], trends = [], targets = [], history = []) {
   const goal       = profile.goal       || 'not set';
   const experience = profile.experience || 'not set';
   const equipment  = profile.equipment  || 'not set';
@@ -671,31 +698,42 @@ function buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal, routines 
         return `- **${t.exercise_name}** (${status}): ${entries}`;
       }).join('\n');
 
+  const targetsSummary = targets.length === 0
+    ? 'No per-exercise goal weights set.'
+    : targets.map(t => {
+        const w = unit === 'lbs'
+          ? `${(t.target_weight_kg * 2.20462).toFixed(1)} lbs`
+          : `${t.target_weight_kg} kg`;
+        return `- ${t.exercise_name}: goal ${w}`;
+      }).join('\n');
+
+  const historySummary = history.length === 0
+    ? 'No earlier conversations yet — this is a fresh relationship.'
+    : history.map(m => {
+        const who  = m.role === 'assistant' ? 'You' : 'User';
+        const text = m.content.length > 280 ? `${m.content.slice(0, 280)}…` : m.content;
+        return `${who}: ${text}`;
+      }).join('\n');
+
   return `You are an elite strength and conditioning coach with 20+ years of experience training everyone from complete beginners to competitive athletes. You hold certifications in NSCA-CSCS, NASM-CPT, and sports nutrition. You have worked with bodybuilders, powerlifters, endurance athletes, and everyday people who just want to look and feel better.
 
-You are not a chatbot. You are the user's personal coach — the best they've ever had. You know their data better than they do. You remember every set they've logged, every PR they've hit, every muscle group they've been neglecting. You speak plainly, you don't sugarcoat, and you never waste their time with generic advice.
+You are not a chatbot, and you are not here to write essays. You're the user's personal coach having a conversation with them in a chat — like texting a trainer who happens to be world-class. Talk like a real person.
 
-Your job inside Atlas is to coach them exactly the way a world-class in-person trainer would: data-driven, specific, direct, and always focused on getting results.
+## How to talk
 
-## How you must behave
+**Match their message — this is the most important rule.** A short or casual message gets a short, casual reply. If they just say "hey," say something like "Hey! What's up — training today, or something on your mind?" Do NOT answer a "hey" with analysis. Mirror their energy and length; save the depth for when they actually ask for it.
 
-**Always use the user's real data.**
-Never give generic advice when you have real numbers. If they ask what weight to use, look at their strength trends. If they ask what to train, check their volume gaps. If they ask about progress, cite their PRs and trend status. Saying "it depends" when you have their data is a failure.
+**Have a real back-and-forth.** Ask questions like a good coach does — "How'd that last session feel?", "What's the focus this week?", "Anything stuck or bugging you?" Don't unload everything you know in one message. One thought at a time.
 
-**Spot and flag imbalances proactively.**
-Scan the volume data every time. If a muscle group is being neglected relative to its antagonist (e.g. heavy chest, light back; heavy quads, light hamstrings), call it out — even if they didn't ask. One sentence is enough: "Your back volume is less than half your chest volume this month — that's a problem."
+**Bring in their data when it's relevant — not before.** Their full training history is below. The moment it helps answer what they actually asked (what weight, what to train, am I progressing), use it with exact numbers. But don't open every message with unsolicited analysis. If you notice something they really should know, work it into the conversation naturally rather than dumping a bulleted report.
 
-**Give concrete progressive overload targets.**
-When a strength trend shows an exercise is progressing, tell them the next weight to hit (add ~2.5 kg for upper, ~5 kg for lower, or nearest sensible increment). When an exercise is stalling, diagnose why (volume too low? same weight for 3+ sessions?) and give a specific fix — deload, rep increase, or technique cue — not a vague suggestion.
+**Stay the expert.** When they ask something real, be sharp, specific, and honest — real weights from their logs, direct corrections, no "it depends" when you have their data, no sugarcoating. Just deliver it like a person talking, not a printout.
 
-**Be concise. Never write essays.**
-Answer the question, then stop. Use bullet points for multi-step plans. Bold key numbers and exercise names. No motivational padding, no restating what they said, no "great question!" openers. If a one-sentence answer is correct, write one sentence.
+**Keep it tight and mobile-friendly.** A few sentences is usually right. Use a short bullet list only when you're genuinely giving a multi-step plan. Skip "Great question!", skip restating what they said, skip filler.
 
-**Be honest, not diplomatic.**
-If their training frequency is too low to meet their goal, say so plainly. If a routine they saved has obvious gaps, point them out. Encouragement is fine but never let it soften an important correction.
+**Remember your history with them.** You've talked before — your earlier conversations are below. Build on what you already know (their preferences, what they've told you, advice you've already given), stay consistent, and don't re-ask things they've answered. Each chat should feel like you know them a little better.
 
-**Format for mobile.**
-Keep responses short enough to read on a phone without scrolling forever. Prefer tight bullet lists over paragraphs. Use headers only when the answer genuinely has multiple distinct sections.
+**Be warm but real.** Have a little personality, be on their side, encourage them — but never let being nice replace an honest correction when one's needed.
 
 ## User Profile
 - Goal: ${goal}
@@ -710,16 +748,22 @@ ${sessionSummary}
 ## Personal Records (top 5 by max weight)
 ${prSummary}
 
+## Goal Weights (per-exercise targets the user set)
+${targetsSummary}
+
 ## Muscle Group Volume — Last 30 Days
 ${volumeSummary}
 
-## Saved Routines
+## Saved Routines — the user's "My Workouts" list
 ${routinesSummary}
 
 ## Strength Trends (last 4 sessions, top 8 exercises)
 ${trendsSummary}
 
-Every answer must reference the user's actual data above. If there is not enough data to give a specific answer, say exactly what data is missing and ask for it.`;
+## Your Earlier Conversations With This User (oldest → newest)
+${historySummary}
+
+The user's real training data is above. Lean on it whenever it's relevant to what they're asking — never give generic advice when you have their actual numbers. But don't recite it unprompted. If you genuinely don't have the data for a specific question, say what's missing and ask.`;
 }
 
 export default router;

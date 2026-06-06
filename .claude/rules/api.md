@@ -13,6 +13,7 @@ Auth-required routes read `req.user.id` from the JWT cookie — never from the r
 | POST | `/api/auth/logout` | — | `{ success: true }` — clears cookies |
 | GET | `/api/auth/me` | — (reads cookie automatically) | `{ user }` |
 | POST | `/api/auth/refresh` | — (reads refresh cookie) | `{ success: true }` — issues new access token cookie |
+| DELETE | `/api/auth/account` | `{ password }` | **auth required** — re-confirms password, then permanently deletes the user + all their data (CASCADE) and clears cookies |
 
 `user` shape: `{ id, email, username, onboarding_completed, goal, experience, equipment, weight_unit, avatar_color, gender, is_pro }`
 
@@ -105,7 +106,7 @@ Template IDs: `'push'`, `'pull'`, `'legs'`, `'full-body'`
 | POST | `/api/coach/chat` | `{ messages: [{ role, content }] }` | SSE stream — `data: JSON` lines ending with `data: [DONE]` |
 
 - Non-PRO users receive `403 { error: 'PRO_REQUIRED' }` — client shows `PaywallSheet`
-- The server builds context (user profile, last 10 sessions, PRs, weekly volume) from the DB before calling Claude
+- The server builds context from the DB before calling Claude: user profile, last 10 sessions, top PRs, per-exercise goal weights, 30-day muscle volume, saved routines, strength trends, and recent cross-conversation chat history (so the coach remembers past chats)
 - Uses Anthropic SDK with streaming; client reads via `EventSource`-style fetch with `ReadableStream`
 
 ## Client-side API helpers

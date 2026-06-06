@@ -1,10 +1,11 @@
 // client/src/components/WorkoutSummaryOverlay.jsx
-import { useEffect, useState } from 'react';
+import { useEffect, useState, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { fetchStats, fetchStrength } from '../api/progress.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { formatWeight } from '../lib/units.js';
-import WorkoutShareSheet from './WorkoutShareSheet.jsx';
+// Lazy — pulls in html2canvas + the share cards; only needed when sharing.
+const WorkoutShareSheet = lazy(() => import('./WorkoutShareSheet.jsx'));
 import styles from './WorkoutSummaryOverlay.module.css';
 
 // ─────────────────────────────────────────────────────────────
@@ -204,16 +205,18 @@ export default function WorkoutSummaryOverlay({ sets, duration, routineName = nu
 
       {/* ── Share sheet ─────────────────────────────────────────── */}
       {showShare && (
-        <WorkoutShareSheet
-          routineName={routineName}
-          date={null}
-          duration={duration}
-          sets={sets}
-          prs={prs}
-          streak={streak}
-          weightUnit={weightUnit}
-          onClose={() => setShowShare(false)}
-        />
+        <Suspense fallback={null}>
+          <WorkoutShareSheet
+            routineName={routineName}
+            date={null}
+            duration={duration}
+            sets={sets}
+            prs={prs}
+            streak={streak}
+            weightUnit={weightUnit}
+            onClose={() => setShowShare(false)}
+          />
+        </Suspense>
       )}
 
     </div>,

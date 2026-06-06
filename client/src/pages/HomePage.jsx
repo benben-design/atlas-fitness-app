@@ -5,17 +5,31 @@
 //  • Exercise panel that slides in on muscle click
 //  • Start Workout CTA + sheet
 // ─────────────────────────────────────────────────────────────
-import { useState, useCallback } from 'react';
+import { useState, useCallback, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { MousePointer, RotateCcw } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth.jsx';
-import MuscleModel        from '../components/MuscleModel.jsx';
 import ExercisePanel      from '../components/ExercisePanel.jsx';
 import StartWorkoutSheet  from '../components/StartWorkoutSheet.jsx';
 import { useExercises }   from '../hooks/useExercises.js';
 import { useWorkout }     from '../hooks/useWorkout.js';
 import styles from './HomePage.module.css';
+
+// Lazy — MuscleModel pulls in Three.js (~0.8 MB). Deferring it keeps the
+// initial bundle (and the auth/sign-in screen) light; the 3D chunk loads
+// only when Home actually mounts.
+const MuscleModel = lazy(() => import('../components/MuscleModel.jsx'));
+
+// On-brand fallback shown in the (already-sized) model area while the
+// Three.js chunk loads — no layout shift, matches the app's lime accent.
+function ModelLoading() {
+  return (
+    <div className={styles.modelLoading} aria-hidden="true">
+      <span className={styles.modelSpinner} />
+    </div>
+  );
+}
 
 const SESSION_KEY = 'atlas_active_session';
 
@@ -140,7 +154,9 @@ export default function HomePage() {
         {/* 3D Model column */}
         <div className={styles.modelCol}>
           <div className={styles.modelWrapper} id="muscle-model">
-            <MuscleModel onMuscleClick={handleMuscleClick} selectedMuscle={selectedMuscle} controlsEnabled={!sheetOpen} />
+            <Suspense fallback={<ModelLoading />}>
+              <MuscleModel onMuscleClick={handleMuscleClick} selectedMuscle={selectedMuscle} controlsEnabled={!sheetOpen} />
+            </Suspense>
           </div>
           <p className={styles.modelHint}>
             <span className={styles.modelHintItem}><MousePointer size={10} strokeWidth={2} />Tap a muscle to begin</span>
