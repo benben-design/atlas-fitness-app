@@ -8,24 +8,44 @@ Capacitor wraps the Vite-built React web app in a native iOS/Android shell, givi
 |---|---|
 | Packages installed | ✅ — `@capacitor/core`, `@capacitor/cli`, `@capacitor/ios`, `@capacitor/android` |
 | Config file | ✅ — `client/capacitor.config.ts` |
-| Plugins installed | ✅ — `@capacitor/share`, `@capacitor/camera` |
-| `ios/` native project | ❌ — not yet added (`npx cap add ios`) |
-| `android/` native project | ❌ — not yet added (`npx cap add android`) |
+| Plugins installed | ✅ — `@capacitor/share`, `@capacitor/camera`, `@capacitor/splash-screen`, `@capacitor/status-bar` |
+| `android/` native project | ✅ — added at `client/android/` (tracked in git, see Key Notes) |
+| `ios/` native project | ❌ — not yet added (`npx cap add ios`); needs a Mac, out of scope for now |
+| Production API URL for native builds | ✅ — `client/.env.production` → `https://fitness-app-f1xe.vercel.app` (see "Production Build for Native") |
+| Android media permissions | ✅ — `READ_MEDIA_IMAGES` + `READ_EXTERNAL_STORAGE` (maxSdk 32) in `AndroidManifest.xml` |
+| On-device cookie-auth verification | ⏳ — pending; follow [android-device-test.md](android-device-test.md) |
 
 ## Config — `client/capacitor.config.ts`
 
 ```ts
 {
-  appId:   'com.atlas.app',   // Bundle ID — used in App Store / Play Store
+  appId:   'com.benbarshai.atlas', // Bundle ID — locked, used in App Store / Play Store
   appName: 'Atlas',
-  webDir:  'dist',            // Vite build output that Capacitor packages
+  webDir:  'dist',                 // Vite build output that Capacitor packages
   server: {
-    androidScheme: 'https',   // Required for Android WebView cookie security
+    androidScheme: 'https',        // WebView origin = https://localhost (secure cookies)
+  },
+  plugins: {
+    SplashScreen: { /* launchAutoHide:false, hidden from JS on app mount */ },
   },
 }
 ```
 
 `webDir: 'dist'` means you must run `npm run build` inside `client/` before syncing to native.
+
+## Production Build for Native
+
+The native app cannot reach `localhost` — it must talk to the deployed server. The API URL
+is selected by build mode, not by editing code:
+
+- `npm run dev` → development mode → app routes `/api` through the **Vite proxy** to
+  `localhost:3001`. `VITE_API_URL` is effectively ignored (see `client/src/lib/api.js`).
+- `npm run build` → production mode → Vite loads **`client/.env.production`**, which sets
+  `VITE_API_URL=https://fitness-app-f1xe.vercel.app`. That URL is baked into the JS bundle
+  Capacitor packages, so every native build ships pointed at production — never localhost.
+
+So the only file that controls the native app's backend is `client/.env.production`. Editing it
+never affects the localhost dev flow. Full follow-along: [android-device-test.md](android-device-test.md).
 
 ## Installed Plugins
 
@@ -59,9 +79,24 @@ This pattern is already used in `shareWorkout.js` and `WorkoutShareSheet.jsx`.
 
 ## Camera / Photo Picker Flow (already implemented)
 
-`WorkoutShareSheet.jsx` photo mode:
-1. **Native app** — `Camera.pickImages()` → native photo library picker
+`WorkoutShareSheet.jsx` photo mode (`pickPhoto()`):
+1. **Native app** — `Camera.requestPermissions({ permissions: ['photos'] })` then
+   `Camera.getPhoto({ source: CameraSource.Photos })` → native photo **library** picker.
+   We only pick from the gallery — we never capture from the camera, so **no `CAMERA`
+   permission** is declared.
 2. **Web** — `<input type="file" accept="image/*">` → browser file picker
+
+### Android media permissions (in `AndroidManifest.xml`)
+
+```xml
+<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />          <!-- API 33+ -->
+<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+    android:maxSdkVersion="32" />                                                <!-- API <= 32 -->
+```
+
+These map to the Capacitor `'photos'` permission. The `@capacitor/camera` plugin itself
+declares **no** `<uses-permission>` (only `<queries>` for intent visibility), so the app must
+declare these. Don't add `CAMERA` or `WRITE_EXTERNAL_STORAGE` — we use neither.
 
 ## Workflow: Adding Native Platforms (when ready)
 
@@ -100,9 +135,24 @@ server: { url: 'http://YOUR_LOCAL_IP:5173', cleartext: true }
 # IMPORTANT: remove server.url before production build
 ```
 
+## Cookie Auth in the WebView
+
+Auth depends on `SameSite=None; Secure` httpOnly cookies, which native WebViews can block.
+**`CapacitorHttp` is intentionally left OFF** — enabling it routes `fetch` through the native
+cookie jar (fixes auth) but **buffers responses, breaking the AI coach's SSE streaming**
+(`res.body.getReader()` in `CoachPage.jsx`). Do not enable it blindly. The on-device test
+checklist and the exact reversible fallback (Plan A / Plan B, with the coach endpoint
+protected) live in [android-device-test.md](android-device-test.md). Decide during device
+testing, not before. Roadmap: [store-launch.md](store-launch.md).
+
 ## Key Notes
 
-- The `ios/` and `android/` folders are gitignored — they are generated artifacts, not source code
+- `client/android/` **is tracked in git** (it contains hand-edited source like
+  `AndroidManifest.xml`). Do not delete/regenerate `android/` casually — you'd lose the
+  manifest permission edits. Generated bits are ignored via `client/android/.gitignore`:
+  the synced web bundle (`app/src/main/assets/public/`) and Gradle build outputs. The Vite
+  build dir `client/dist/` is also gitignored (root `.gitignore`). `client/ios/` is **not**
+  added yet and is **not** currently in `.gitignore` — add an ignore entry when iOS is set up.
 - All business logic stays in the React/JS layer; native plugins are only called at the boundary
 - `@capacitor/ios` and `@capacitor/android` are `devDependencies` — they provide the native project templates and CLI tooling, not runtime JS code
 - `@capacitor/core` and plugin packages (`share`, `camera`) are `dependencies` — they ship in the JS bundle

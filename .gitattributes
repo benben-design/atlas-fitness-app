@@ -1,0 +1,38 @@
+# ──────────────────────────────────────────────────────────────
+# Line-ending policy — Windows + Vite/React + Capacitor + Android
+# ──────────────────────────────────────────────────────────────
+# Normalize ALL text files to LF in the repository AND the working tree.
+# The entire toolchain here emits LF (Node, Vite, Capacitor `cap sync`,
+# Gradle), so forcing LF removes the CRLF<->LF churn that the Git-for-Windows
+# default `core.autocrlf=true` was causing (it kept wanting to rewrite
+# tool-generated files as CRLF). This makes endings deterministic regardless
+# of who checks out the repo or which OS they use.
+* text=auto eol=lf
+
+# ── Windows-only scripts MUST stay CRLF (break under cmd.exe otherwise) ──
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+*.ps1   text eol=crlf
+
+# ── Binary assets — never normalize, never diff ──
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.webp   binary
+*.ico    binary
+*.glb    binary
+*.woff   binary
+*.woff2  binary
+*.ttf    binary
+*.otf    binary
+*.eot    binary
+*.jar    binary
+*.keystore binary
+*.jks    binary
+*.wasm   binary
+*.bin    binary
+*.pdf    binary
+*.docx   binary
+*.mp4    binary
+*.zip    binary
