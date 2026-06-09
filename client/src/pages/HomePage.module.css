@@ -467,6 +467,19 @@
 }
 .confirmNo:hover { color: var(--color-text); }
 
+/* ── Desktop: raise the hero text column toward the top ───── */
+@media (min-width: 901px) {
+  .hero {
+    align-items: start;
+    padding-top: var(--space-xl);
+  }
+
+  /* Nudge just the Start Workout CTA down a little */
+  .startCta {
+    margin-top: var(--space-md);
+  }
+}
+
 /* ── Responsive ─────────────────────────────────────────── */
 @media (max-width: 900px) {
   .hero {

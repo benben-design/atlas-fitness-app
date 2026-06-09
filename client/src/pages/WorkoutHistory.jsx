@@ -285,15 +285,19 @@ export default function WorkoutHistory({ isTabActive }) {
         </div>
       )}
 
-      {!loading && !error && sessions.map(s => (
-        <SessionCard
-          key={s.session_id}
-          session={s}
-          weightUnit={weightUnit}
-          onDelete={id => setSessions(prev => prev.filter(s => s.session_id !== id))}
-          onShare={session => setSharingSession(session)}
-        />
-      ))}
+      {!loading && !error && sessions.length > 0 && (
+        <div className={styles.sessionList}>
+          {sessions.map(s => (
+            <SessionCard
+              key={s.session_id}
+              session={s}
+              weightUnit={weightUnit}
+              onDelete={id => setSessions(prev => prev.filter(s => s.session_id !== id))}
+              onShare={session => setSharingSession(session)}
+            />
+          ))}
+        </div>
+      )}
 
       {sharingSession && (() => {
         // Sessions created via "Log as Done" finish in under 10s (just API round-trips).

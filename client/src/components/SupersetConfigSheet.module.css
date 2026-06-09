@@ -72,6 +72,14 @@
   min-width: 0;
 }
 
+.supersetCaption {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
+}
+
 .sheetLabel {
   font-size: 10px;
   font-weight: 700;
@@ -142,9 +150,41 @@
   padding: 0 4px 6px;
 }
 
-/* ── Rest card ──────────────────────────────────────────────── */
-.restCard {
-  margin-top: 2px;
+/* ── Header Rounds + Rest controls (next to the close button) ── */
+.headerControls {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.controlGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.controlLabel {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Compact accent steppers for the header (mirrors Log-as-Done) */
+.headerControls .stepBtn {
+  width: 28px;
+  height: 32px;
+  font-size: 17px;
+  color: var(--color-accent);
+}
+
+.headerControls .stepValue {
+  min-width: 26px;
+  font-size: 14px;
+  padding: 5px 2px;
 }
 
 /* ── Config grid ────────────────────────────────────────────── */

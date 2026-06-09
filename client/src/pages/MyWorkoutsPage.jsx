@@ -361,18 +361,22 @@ export default function MyWorkoutsPage() {
       )}
 
       {/* ── Workout list ────────────────────────────────────── */}
-      {!loading && !error && routines.map(r => (
-        <WorkoutCard
-          key={r.id}
-          routine={r}
-          onOpen={id => navigate(`/workouts/${id}`)}
-          onStart={handleStart}
-          onLogAsDone={handleLogAsDone}
-          logAsDoneLoadingId={logAsDoneLoadingId}
-          onDuplicate={handleDuplicate}
-          onDelete={handleDelete}
-        />
-      ))}
+      {!loading && !error && routines.length > 0 && (
+        <div className={styles.routineList}>
+          {routines.map(r => (
+            <WorkoutCard
+              key={r.id}
+              routine={r}
+              onOpen={id => navigate(`/workouts/${id}`)}
+              onStart={handleStart}
+              onLogAsDone={handleLogAsDone}
+              logAsDoneLoadingId={logAsDoneLoadingId}
+              onDuplicate={handleDuplicate}
+              onDelete={handleDelete}
+            />
+          ))}
+        </div>
+      )}
 
       {/* ── New workout button — below the list ─────────────── */}
       {!loading && !error && (

@@ -358,6 +358,25 @@
   padding: 40px 0;
 }
 
+/* ── Desktop (≥920px) — wider canvas + 2-up session grid ─────── */
+@media (min-width: 920px) {
+  .page {
+    max-width: 1040px;
+  }
+
+  .sessionList {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+    /* start-align so expanding one card's sets never stretches its row neighbour */
+    align-items: start;
+  }
+
+  .sessionList .sessionCard {
+    margin-bottom: 0;
+  }
+}
+
 /* ── Mobile ─────────────────────────────────────────────────── */
 @media (max-width: 600px) {
   .page {
