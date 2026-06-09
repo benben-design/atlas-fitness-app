@@ -67,18 +67,20 @@ export default function Navbar() {
           {user?.is_pro && <span className={styles.proBadge}>PRO</span>}
         </div>
 
-        {/* ── Desktop nav ──────────────────────────────────── */}
-        <nav className={styles.nav}>
-          <a href="#muscle-model" className={styles.navLink}>Muscles</a>
-        </nav>
+        {/* ── Desktop nav — centered primary navigation ────── */}
+        {user && (
+          <nav className={styles.nav}>
+            <button className={`${styles.navLink} ${at('/workouts') ? styles.navLinkActive : ''}`} onClick={() => navigate('/workouts')}>My Workouts</button>
+            <button className={`${styles.navLink} ${at('/') ? styles.navLinkActive : ''}`} onClick={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Home</button>
+            <button className={`${styles.navLink} ${at('/history') ? styles.navLinkActive : ''}`} onClick={() => navigate('/history')}>History</button>
+            <button className={`${styles.navLink} ${at('/progress') ? styles.navLinkActive : ''}`} onClick={() => navigate('/progress')}>Progress</button>
+            <button className={`${styles.navLink} ${at('/coach') ? styles.navLinkActive : ''}`} onClick={() => navigate('/coach')}>Coach</button>
+          </nav>
+        )}
 
-        {/* ── Desktop: nav links + avatar ──────────────────── */}
+        {/* ── Desktop: avatar (right) ──────────────────────── */}
         {user && (
           <div className={styles.userSlot}>
-            <button className={styles.historyBtn} onClick={() => navigate('/workouts')}>My Workouts</button>
-            <button className={styles.historyBtn} onClick={() => navigate('/history')}>History</button>
-            <button className={styles.historyBtn} onClick={() => navigate('/progress')}>Progress</button>
-            <button className={styles.historyBtn} onClick={() => navigate('/coach')}>Coach</button>
             <AvatarBtn user={user} />
           </div>
         )}

@@ -713,6 +713,33 @@
   to   { opacity: 1; transform: translateX(-50%) translateY(0);   }
 }
 
+/* ── Desktop dashboard (≥920px) ─────────────────────────────── */
+/* Mobile keeps the single stacked column untouched; only wide
+   screens get the 2-up analytics grid. */
+@media (min-width: 920px) {
+  .page {
+    max-width: 1140px;
+  }
+
+  .dashboard {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-lg) 28px;
+    align-items: start;
+  }
+
+  .metric {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Grid gap owns the spacing between cards now */
+  .metric .chartCard {
+    flex: 1;
+    margin-bottom: 0;
+  }
+}
+
 /* ── Mobile ─────────────────────────────────────────────────── */
 @media (max-width: 705px) {
   /* Toast: sit above the tab bar — must match tab bar breakpoint */

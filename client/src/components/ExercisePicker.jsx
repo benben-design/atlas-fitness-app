@@ -142,10 +142,10 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
     setSsConfigExs(selectedExercises);
   }
 
-  async function handleSupersetConfirm(configs, rest_secs) {
+  async function handleSupersetConfirm(configs, rest_secs, rounds) {
     if (ssAdding) return;
     setSsAdding(true);
-    await onAddSuperset?.([...ssSelected], configs, rest_secs);
+    await onAddSuperset?.([...ssSelected], configs, rest_secs, rounds);
     setSsAdding(false);
     setSsConfigExs(null);
     setSsSelected(new Set());

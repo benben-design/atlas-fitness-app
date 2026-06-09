@@ -549,19 +549,22 @@ export default function WorkoutDetailPage() {
 
   // ── Superset created from picker ──────────────────────────
 
-  async function handleAddSuperset(exerciseIds, configs = {}, rest_secs = 60) {
+  async function handleAddSuperset(exerciseIds, configs = {}, rest_secs = 60, rounds = 3) {
     // 1. Create the group with the chosen rest time
     const groupRes  = await createSupersetGroup(id, rest_secs);
     const groupJson = await groupRes.json();
     if (!groupJson.success) return;
     const group = groupJson.data;
 
-    // 2. Add each exercise as an item (with per-exercise config) then assign to group
+    // 2. Add each exercise as an item (with per-exercise config) then assign to group.
+    //    The chosen rounds is stored as each member's `sets` — the superset's
+    //    SETS/ROUNDS control (here + Log-as-Done) reads that as the round count.
     const newItems = [];
     for (const exerciseId of exerciseIds) {
       const cfg = configs[exerciseId] ?? {};
       const defaults = {
         reps: cfg.reps,
+        sets: rounds,
         ...(cfg.weight !== '' && cfg.weight != null ? { weight_kg: toKg(cfg.weight, weightUnit) } : {}),
       };
       const itemRes  = await addItem(id, exerciseId, defaults);

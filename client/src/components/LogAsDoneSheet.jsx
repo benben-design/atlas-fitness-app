@@ -34,11 +34,45 @@ function buildSegments(items, supersetGroups) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// Per-set helpers
+// ─────────────────────────────────────────────────────────────
+
+// An item is "custom" when its per-set details diverge from the
+// uniform reps/weight (i.e. the user actually edited a set).
+function isCustomItem(item) {
+  const sd = item.setDetails;
+  if (!sd || sd.length === 0) return false;
+  return sd.some(
+    s => Number(s.reps) !== Number(item.reps) || String(s.weight ?? '') !== String(item.weight ?? ''),
+  );
+}
+
+// Build a per-set array of `count` rows: keep existing rows, pad new
+// ones from the last row (or the uniform value), truncate extras.
+function buildDetails(item, count) {
+  const base     = item.setDetails ?? [];
+  const fallback = { reps: item.reps, weight: item.weight };
+  return Array.from({ length: count }, (_, i) => ({ ...(base[i] ?? base[base.length - 1] ?? fallback) }));
+}
+
+// ─────────────────────────────────────────────────────────────
 // ExerciseCard — single exercise row (used standalone + in superset)
 // ─────────────────────────────────────────────────────────────
 
-function ExerciseCard({ item, idx, excluded, onToggleExclude, onUpdate, weightUnit, inSuperset, orderNum }) {
-  const isExcluded = excluded.has(item.id);
+function ExerciseCard({
+  item, idx, excluded, onToggleExclude, onUpdate, weightUnit,
+  inSuperset, orderNum, expanded, onToggleExpand, effSets, onUpdateSetDetail, onReset,
+}) {
+  const isExcluded   = excluded.has(item.id);
+  const isDuration   = item.rep_type === 'duration';
+  const repLabel     = isDuration ? 'SECS' : 'REPS';
+  const repMin       = isDuration ? '15'  : '1';
+  const repMax       = isDuration ? '300' : '100';
+  const repStep      = isDuration ? '15'  : '1';
+  const repFallback  = isDuration ? 15    : 1;
+  const custom       = isCustomItem(item);
+  // Controls row is only meaningful when it has something to show
+  const showControls = !inSuperset || !expanded;
 
   return (
     <div className={`${styles.exCard} ${isExcluded ? styles.exCardExcluded : ''} ${inSuperset ? styles.exCardInSuperset : ''}`}>
@@ -47,10 +81,19 @@ function ExerciseCard({ item, idx, excluded, onToggleExclude, onUpdate, weightUn
       )}
       <div className={`${styles.exCardBody} ${inSuperset ? styles.exCardBodyInSuperset : ''}`}>
         <div className={styles.exCardTop}>
-          <div className={styles.exInfo}>
-            <span className={styles.exMuscle}>{item.muscle_group?.toUpperCase()}</span>
-            <span className={styles.exName}>{item.exercise_name}</span>
-          </div>
+          <button
+            type="button"
+            className={styles.exInfoBtn}
+            onClick={() => { if (!isExcluded) onToggleExpand(item); }}
+          >
+            <span className={styles.exInfo}>
+              <span className={styles.exMuscle}>{item.muscle_group?.toUpperCase()}</span>
+              <span className={styles.exName}>{item.exercise_name}</span>
+            </span>
+            {!isExcluded && (
+              <span className={`${styles.chevron} ${expanded ? styles.chevronOpen : ''}`} aria-hidden="true">⌄</span>
+            )}
+          </button>
           <button
             className={styles.excludeBtn}
             onClick={() => onToggleExclude(item.id)}
@@ -60,56 +103,112 @@ function ExerciseCard({ item, idx, excluded, onToggleExclude, onUpdate, weightUn
           </button>
         </div>
 
-      {!isExcluded && (
-        <div className={styles.exControls}>
-          {!inSuperset && (
-            <div className={styles.controlGroup}>
-              <span className={styles.controlLabel}>SETS</span>
-              <div className={styles.stepper}>
-                <button
-                  className={styles.stepperBtn}
-                  onClick={() => onUpdate(idx, 'sets', Math.max(1, item.sets - 1))}
-                >−</button>
-                <span className={styles.stepperVal}>{item.sets}</span>
-                <button
-                  className={styles.stepperBtn}
-                  onClick={() => onUpdate(idx, 'sets', Math.min(20, item.sets + 1))}
-                >+</button>
+        {!isExcluded && showControls && (
+          <div className={styles.exControls}>
+            {!inSuperset && (
+              <div className={styles.controlGroup}>
+                <span className={styles.controlLabel}>SETS</span>
+                <div className={styles.stepper}>
+                  <button
+                    className={styles.stepperBtn}
+                    onClick={() => onUpdate(idx, 'sets', Math.max(1, item.sets - 1))}
+                  >−</button>
+                  <span className={styles.stepperVal}>{item.sets}</span>
+                  <button
+                    className={styles.stepperBtn}
+                    onClick={() => onUpdate(idx, 'sets', Math.min(20, item.sets + 1))}
+                  >+</button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <div className={styles.controlGroup}>
-            <span className={styles.controlLabel}>{item.rep_type === 'duration' ? 'SECS' : 'REPS'}</span>
-            <input
-              className={styles.controlInput}
-              type="number"
-              inputMode="numeric"
-              min={item.rep_type === 'duration' ? '15' : '1'}
-              max={item.rep_type === 'duration' ? '300' : '100'}
-              step={item.rep_type === 'duration' ? '15' : '1'}
-              value={item.reps}
-              onChange={e => onUpdate(idx, 'reps', parseInt(e.target.value) || (item.rep_type === 'duration' ? 15 : 1))}
-              onFocus={e => e.target.select()}
-            />
-          </div>
+            {!expanded && !custom && (
+              <>
+                <div className={styles.controlGroup}>
+                  <span className={styles.controlLabel}>{repLabel}</span>
+                  <input
+                    className={styles.controlInput}
+                    type="number"
+                    inputMode="numeric"
+                    min={repMin}
+                    max={repMax}
+                    step={repStep}
+                    value={item.reps}
+                    onChange={e => onUpdate(idx, 'reps', parseInt(e.target.value) || repFallback)}
+                    onFocus={e => e.target.select()}
+                  />
+                </div>
 
-          <div className={styles.controlGroup}>
-            <span className={styles.controlLabel}>{weightUnit.toUpperCase()}</span>
-            <input
-              className={styles.controlInput}
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.5"
-              placeholder="—"
-              value={item.weight}
-              onChange={e => onUpdate(idx, 'weight', e.target.value)}
-              onFocus={e => e.target.select()}
-            />
+                <div className={styles.controlGroup}>
+                  <span className={styles.controlLabel}>{weightUnit.toUpperCase()}</span>
+                  <input
+                    className={styles.controlInput}
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.5"
+                    placeholder="—"
+                    value={item.weight}
+                    onChange={e => onUpdate(idx, 'weight', e.target.value)}
+                    onFocus={e => e.target.select()}
+                  />
+                </div>
+              </>
+            )}
+
+            {!expanded && custom && (
+              <button className={styles.customSummary} onClick={() => onToggleExpand(item)}>
+                Custom sets · tap to edit
+              </button>
+            )}
           </div>
-        </div>
-      )}
+        )}
+
+        {!isExcluded && expanded && (
+          <div className={styles.setList}>
+            {Array.from({ length: effSets }).map((_, i) => {
+              const sd = item.setDetails?.[i] ?? { reps: item.reps, weight: item.weight };
+              return (
+                <div className={styles.setRow} key={i}>
+                  <span className={styles.setNum}>SET {i + 1}</span>
+                  <div className={styles.setField}>
+                    <span className={styles.setFieldLabel}>{repLabel}</span>
+                    <input
+                      className={styles.setInput}
+                      type="number"
+                      inputMode="numeric"
+                      min={repMin}
+                      max={repMax}
+                      step={repStep}
+                      value={sd.reps}
+                      onChange={e => onUpdateSetDetail(idx, i, 'reps', parseInt(e.target.value) || repFallback)}
+                      onFocus={e => e.target.select()}
+                    />
+                  </div>
+                  <div className={styles.setField}>
+                    <span className={styles.setFieldLabel}>{weightUnit.toUpperCase()}</span>
+                    <input
+                      className={styles.setInput}
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="0.5"
+                      placeholder="—"
+                      value={sd.weight}
+                      onChange={e => onUpdateSetDetail(idx, i, 'weight', e.target.value)}
+                      onFocus={e => e.target.select()}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            {custom && (
+              <button className={styles.resetLink} onClick={() => onReset(idx)}>
+                Reset — same for all sets
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -119,7 +218,10 @@ function ExerciseCard({ item, idx, excluded, onToggleExclude, onUpdate, weightUn
 // SupersetBlock — orange-bordered group container
 // ─────────────────────────────────────────────────────────────
 
-function SupersetBlock({ segment, excluded, onToggleExclude, onUpdate, weightUnit, settings, onUpdateSettings }) {
+function SupersetBlock({
+  segment, excluded, onToggleExclude, onUpdate, weightUnit, settings, onUpdateSettings,
+  expandedIds, onToggleExpand, onUpdateSetDetail, onReset,
+}) {
   const { items } = segment;
   const rounds   = settings?.rounds    ?? items[0]?.sets ?? 3;
   const restSecs = settings?.rest_secs ?? segment.group?.rest_secs ?? 60;
@@ -170,6 +272,11 @@ function SupersetBlock({ segment, excluded, onToggleExclude, onUpdate, weightUni
           weightUnit={weightUnit}
           inSuperset
           orderNum={i + 1}
+          expanded={expandedIds.has(item.id)}
+          onToggleExpand={onToggleExpand}
+          effSets={rounds}
+          onUpdateSetDetail={onUpdateSetDetail}
+          onReset={onReset}
         />
       ))}
     </div>
@@ -186,6 +293,7 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
   const { elementRef, handleRef, backdropRef } = useDragDismiss({ onClose });
 
   const [excluded, setExcluded] = useState(new Set());
+  const [expandedIds, setExpandedIds] = useState(new Set()); // item ids shown as per-set
 
   const [editItems, setEditItems] = useState(
     (routine.items || []).map(item => ({
@@ -215,12 +323,27 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
     return map;
   });
 
+  // Effective set count for an item (superset → shared rounds, else its own sets)
+  function effSetsForItem(item) {
+    return item.superset_group_id
+      ? (supersetSettings.get(item.superset_group_id)?.rounds ?? item.sets)
+      : item.sets;
+  }
+
   function updateSupersetSetting(groupId, field, value) {
     setSupersetSettings(prev => {
       const next = new Map(prev);
       next.set(groupId, { ...next.get(groupId), [field]: value });
       return next;
     });
+    // Keep any per-set rows of this group's members in sync with the round count
+    if (field === 'rounds') {
+      setEditItems(prev => prev.map(it =>
+        it.superset_group_id === groupId && it.setDetails
+          ? { ...it, setDetails: buildDetails(it, value) }
+          : it,
+      ));
+    }
   }
 
   function toggleExclude(itemId) {
@@ -232,7 +355,60 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
   }
 
   function updateItem(idx, field, value) {
-    setEditItems(prev => prev.map((item, i) => i === idx ? { ...item, [field]: value } : item));
+    setEditItems(prev => prev.map((item, i) => {
+      if (i !== idx) return item;
+      const updated = { ...item, [field]: value };
+      // Resizing the set count rebuilds per-set rows (keep existing, pad/truncate)
+      if (field === 'sets' && item.setDetails) {
+        updated.setDetails = buildDetails(updated, value);
+      }
+      return updated;
+    }));
+  }
+
+  // ── Per-set editing ────────────────────────────────────────
+  function toggleExpand(item) {
+    const idx = editItems.findIndex(it => it.id === item.id);
+    if (idx === -1) return;
+
+    if (expandedIds.has(item.id)) {
+      // Collapsing — drop per-set rows if they never diverged from uniform
+      setEditItems(prev => prev.map((it, i) => {
+        if (i !== idx) return it;
+        if (it.setDetails && !isCustomItem(it)) {
+          const { setDetails, ...rest } = it;
+          return rest;
+        }
+        return it;
+      }));
+      setExpandedIds(prev => { const next = new Set(prev); next.delete(item.id); return next; });
+    } else {
+      // Expanding — seed per-set rows from the uniform values
+      const count = effSetsForItem(item);
+      setEditItems(prev => prev.map((it, i) =>
+        i === idx ? { ...it, setDetails: buildDetails(it, count) } : it,
+      ));
+      setExpandedIds(prev => { const next = new Set(prev); next.add(item.id); return next; });
+    }
+  }
+
+  function updateSetDetail(idx, setIndex, field, value) {
+    setEditItems(prev => prev.map((it, i) => {
+      if (i !== idx) return it;
+      const sd = (it.setDetails ?? []).map((s, k) => k === setIndex ? { ...s, [field]: value } : s);
+      return { ...it, setDetails: sd };
+    }));
+  }
+
+  // Revert an exercise to a single uniform value for every set
+  function resetItemSets(idx) {
+    const id = editItems[idx]?.id;
+    setEditItems(prev => prev.map((it, i) => {
+      if (i !== idx) return it;
+      const { setDetails, ...rest } = it;
+      return rest;
+    }));
+    if (id != null) setExpandedIds(prev => { const next = new Set(prev); next.delete(id); return next; });
   }
 
   // ── Core logging logic ─────────────────────────────────────
@@ -249,14 +425,19 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
 
       const loggedSets = [];
       for (const item of activeItems) {
-        const weight_kg = item.weight && parseFloat(item.weight) > 0
-          ? toKg(item.weight, weightUnit)
-          : null;
         // Superset items use the shared rounds count; regular items use their own sets
         const setsCount = item.superset_group_id
           ? (supersetSettings.get(item.superset_group_id)?.rounds ?? item.sets)
           : item.sets;
+        // Per-set details take over when present (and length matches the count)
+        const details = item.setDetails && item.setDetails.length === setsCount ? item.setDetails : null;
+
         for (let n = 1; n <= setsCount; n++) {
+          const srcReps   = details ? details[n - 1].reps   : item.reps;
+          const srcWeight = details ? details[n - 1].weight : item.weight;
+          const weight_kg = srcWeight && parseFloat(srcWeight) > 0
+            ? toKg(srcWeight, weightUnit)
+            : null;
           await authFetch('/api/workouts/sets', {
             method: 'POST',
             body: JSON.stringify({
@@ -265,7 +446,7 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
               exercise_name: item.exercise_name,
               muscle_group:  item.muscle_group,
               set_number:    n,
-              reps:          item.reps,
+              reps:          srcReps,
               weight_kg,
             }),
           });
@@ -273,7 +454,7 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
             exercise_id:   item.exercise_id,
             exercise_name: item.exercise_name,
             muscle_group:  item.muscle_group,
-            reps:          item.reps,
+            reps:          srcReps,
             weight_kg,
           });
         }
@@ -349,6 +530,11 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
                     onToggleExclude={toggleExclude}
                     onUpdate={updateItem}
                     weightUnit={weightUnit}
+                    expanded={expandedIds.has(seg.item.id)}
+                    onToggleExpand={toggleExpand}
+                    effSets={seg.item.sets}
+                    onUpdateSetDetail={updateSetDetail}
+                    onReset={resetItemSets}
                   />
                 ) : (
                   <SupersetBlock
@@ -360,6 +546,10 @@ export default function LogAsDoneSheet({ routine, onClose, onSuccess, weightUnit
                     weightUnit={weightUnit}
                     settings={supersetSettings.get(seg.groupId)}
                     onUpdateSettings={updateSupersetSetting}
+                    expandedIds={expandedIds}
+                    onToggleExpand={toggleExpand}
+                    onUpdateSetDetail={updateSetDetail}
+                    onReset={resetItemSets}
                   />
                 )
               )}

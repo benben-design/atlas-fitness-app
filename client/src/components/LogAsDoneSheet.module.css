@@ -330,6 +330,126 @@
 .controlInput:focus { border-color: var(--color-accent); }
 .controlInput::placeholder { color: var(--color-text-muted); font-size: 14px; }
 
+/* ── Tappable exercise header (expands per-set editor) ──────── */
+.exInfoBtn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chevron {
+  flex-shrink: 0;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--color-text-muted);
+  transition: transform var(--transition-fast), color var(--transition-fast);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+  color: var(--color-accent);
+}
+
+.exInfoBtn:hover .chevron { color: var(--color-accent); }
+
+/* Collapsed summary shown when the sets were customised */
+.customSummary {
+  flex: 1;
+  align-self: stretch;
+  min-height: 40px;
+  background: rgba(232, 255, 71, 0.06);
+  border: 1px dashed rgba(232, 255, 71, 0.3);
+  border-radius: var(--radius-sm);
+  color: var(--color-accent);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+.customSummary:hover { background: rgba(232, 255, 71, 0.1); }
+
+/* ── Per-set rows ───────────────────────────────────────────── */
+.setList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.setNum {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+  width: 42px;
+  flex-shrink: 0;
+}
+
+.setField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.setFieldLabel {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+}
+
+.setInput {
+  width: 58px;
+  height: 38px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 16px;
+  text-align: center;
+  padding: 0 6px;
+  outline: none;
+  -moz-appearance: textfield;
+  transition: border-color var(--transition-fast);
+}
+.setInput:focus { border-color: var(--color-accent); }
+.setInput::-webkit-inner-spin-button,
+.setInput::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.setInput::placeholder { color: var(--color-text-muted); font-size: 14px; }
+
+.resetLink {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 2px 0 0;
+  transition: color var(--transition-fast);
+}
+.resetLink:hover { color: var(--color-accent); }
+
 /* ── Superset block ─────────────────────────────────────────── */
 .supersetBlock {
   border: 1px solid rgba(255, 159, 67, 0.3);

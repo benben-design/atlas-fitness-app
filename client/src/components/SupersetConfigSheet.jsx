@@ -36,14 +36,15 @@ function Stepper({ value, onChange, min = 1, max = 99, step = 1, suffix = '' }) 
 // ── Main component ─────────────────────────────────────────────
 // Props:
 //   exercises  — array of exercise objects (id, exercise_name, …)
-//   onConfirm(configs, rest_secs) — called when user taps Add Superset
+//   onConfirm(configs, rest_secs, rounds) — called when user taps Add Superset
 //   onClose    — called on back/dismiss
 export default function SupersetConfigSheet({ exercises, onConfirm, onClose, weightUnit = 'kg' }) {
   const [configs, setConfigs] = useState(() =>
     Object.fromEntries(exercises.map(ex => [ex.id, { reps: 10, weight: '' }]))
   );
-  const [rest, setRest] = useState(60);
-  const [busy, setBusy] = useState(false);
+  const [rounds, setRounds] = useState(3);
+  const [rest, setRest]     = useState(60);
+  const [busy, setBusy]     = useState(false);
 
   const { elementRef: sheetRef, handleRef: dragZoneRef, backdropRef } = useDragDismiss({ onClose, threshold: DISMISS_THRESHOLD });
 
@@ -56,7 +57,7 @@ export default function SupersetConfigSheet({ exercises, onConfirm, onClose, wei
 
   async function handleConfirm() {
     setBusy(true);
-    await onConfirm(configs, rest);
+    await onConfirm(configs, rest, rounds);
     setBusy(false);
   }
 
@@ -71,10 +72,20 @@ export default function SupersetConfigSheet({ exercises, onConfirm, onClose, wei
 
           <div className={styles.sheetHeader}>
             <div className={styles.headerCenter}>
-              <p className={styles.sheetLabel}>Configure Superset</p>
+              <p className={styles.supersetCaption}>Superset</p>
               <h3 className={styles.sheetSubtitle}>
                 {exercises.length} exercises
               </h3>
+            </div>
+            <div className={styles.headerControls}>
+              <div className={styles.controlGroup}>
+                <span className={styles.controlLabel}>Rounds</span>
+                <Stepper value={rounds} onChange={setRounds} min={1} max={20} />
+              </div>
+              <div className={styles.controlGroup}>
+                <span className={styles.controlLabel}>Rest</span>
+                <Stepper value={rest} onChange={setRest} min={15} max={300} step={15} suffix="s" />
+              </div>
             </div>
             <button className={styles.closeBtn} onClick={onClose} aria-label="Close">✕</button>
           </div>
@@ -120,23 +131,6 @@ export default function SupersetConfigSheet({ exercises, onConfirm, onClose, wei
               </div>
             </div>
           ))}
-
-          {/* ── Shared rest time ── */}
-          <div className={styles.restCard}>
-            <div className={styles.configGrid}>
-              <div className={styles.configRow}>
-                <span className={styles.configLabel}>Rest between sets</span>
-                <Stepper
-                  value={rest}
-                  onChange={setRest}
-                  min={15}
-                  max={300}
-                  step={15}
-                  suffix="s"
-                />
-              </div>
-            </div>
-          </div>
 
           <button
             className={styles.confirmBtn}

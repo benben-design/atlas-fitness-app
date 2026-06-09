@@ -576,7 +576,11 @@ export default function ProgressPage({ isTabActive }) {
         <div className={styles.weekProgressBar} style={{ width: `${weekPct}%` }} />
       </div>
 
+      {/* ── Dashboard grid (2-col on desktop, stacked on mobile) ─ */}
+      <div className={styles.dashboard}>
+
       {/* ── Weekly Frequency ───────────────────────────────── */}
+      <section className={styles.metric}>
       <SectionHeader label="Weekly Frequency" />
 
       <div className={styles.chartCard} style={{ animationDelay: '160ms' }}>
@@ -657,7 +661,10 @@ export default function ProgressPage({ isTabActive }) {
         )}
       </div>
 
+      </section>
+
       {/* ── Strength Progress ───────────────────────────────── */}
+      <section className={styles.metric}>
       <SectionHeader label="Strength Progress" />
 
       <div className={styles.chartCard} style={{ animationDelay: '220ms' }}>
@@ -792,7 +799,10 @@ export default function ProgressPage({ isTabActive }) {
         )}
       </div>
 
+      </section>
+
       {/* ── Weekly Volume ───────────────────────────────────── */}
+      <section className={styles.metric}>
       <SectionHeader label="Weekly Volume" />
 
       <div className={styles.chartCard} style={{ animationDelay: '280ms' }}>
@@ -846,7 +856,10 @@ export default function ProgressPage({ isTabActive }) {
         <p className={styles.chartHint}>Total weight × reps across all exercises</p>
       </div>
 
+      </section>
+
       {/* ── Consistency ─────────────────────────────────────── */}
+      <section className={styles.metric}>
       <SectionHeader label="Consistency" />
 
       <div className={styles.chartCard} style={{ animationDelay: '340ms' }}>
@@ -860,6 +873,9 @@ export default function ProgressPage({ isTabActive }) {
           <ConsistencyHeatmap data={heatmap} />
         )}
       </div>
+      </section>
+
+      </div>{/* /dashboard */}
 
       {toast && <div className={styles.toast}>{toast}</div>}
     </div>

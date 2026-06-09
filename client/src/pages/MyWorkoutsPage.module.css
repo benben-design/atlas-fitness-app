@@ -725,6 +725,25 @@
   padding: 40px 0;
 }
 
+/* ── Desktop (≥920px) — wider canvas + 2-up routine grid ─────── */
+@media (min-width: 920px) {
+  .page {
+    max-width: 1040px;
+  }
+
+  .routineList {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+    align-items: start;
+  }
+
+  /* Grid gap owns vertical spacing between cards now */
+  .routineList .card {
+    margin-bottom: 0;
+  }
+}
+
 /* ── Mobile ─────────────────────────────────────────────────── */
 @media (max-width: 705px) {
   /* Toast: sit above the tab bar — must match tab bar breakpoint */
