@@ -2,7 +2,7 @@
 
 .main {
   min-height: 100vh;
-  padding-top: 65px; /* Navbar height */
+  padding-top: calc(var(--nav-height) + var(--safe-top) + 16px);
 }
 
 /* ── Hero ───────────────────────────────────────────────── */
@@ -11,7 +11,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
-  min-height: calc(100vh - 65px);
+  min-height: calc(100vh - var(--nav-height) - var(--safe-top));
   padding: var(--space-2xl) var(--space-xl);
   gap: var(--space-xl);
   overflow: hidden;
@@ -507,7 +507,7 @@
 /* ── Small phones (≤480px) ──────────────────────────────── */
 @media (max-width: 480px) {
   .main {
-    padding-top: 60px;
+    padding-top: calc(var(--nav-height) + var(--safe-top) + 16px);
   }
 
   .hero {

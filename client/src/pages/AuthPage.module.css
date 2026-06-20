@@ -3,11 +3,13 @@
 /* ── Page wrapper ───────────────────────────────────────────── */
 .page {
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--color-bg);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 var(--space-lg);
+  padding: calc(var(--safe-top) + var(--space-xl)) var(--space-lg)
+           calc(var(--safe-bottom) + var(--space-xl));
   position: relative;
   overflow: hidden;
 }
@@ -229,12 +231,6 @@
 
 /* ── Responsive ─────────────────────────────────────────────── */
 @media (max-width: 480px) {
-  .page {
-    padding: 0;
-    align-items: flex-start;
-    padding-top: 56px;
-  }
-
   .card {
     width: 100%;
     padding: 0 24px;

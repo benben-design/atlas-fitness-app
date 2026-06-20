@@ -74,7 +74,8 @@ button {
   --safe-left:   env(safe-area-inset-left, 0px);
   --safe-right:  env(safe-area-inset-right, 0px);
 
-  /* Bottom tab bar height (mobile) */
+  /* Layout heights */
+  --nav-height:     64px;
   --tab-bar-height: 62px;
 }
 
