@@ -1,5 +1,6 @@
 // client/src/components/LogAsDoneSheet.jsx
 import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { authFetch } from '../lib/api.js';
 import { displayWeight, toKg } from '../lib/units.js';
@@ -91,7 +92,11 @@ function ExerciseCard({
               <span className={styles.exName}>{item.exercise_name}</span>
             </span>
             {!isExcluded && (
-              <span className={`${styles.chevron} ${expanded ? styles.chevronOpen : ''}`} aria-hidden="true">⌄</span>
+              <ChevronDown
+                size={16}
+                className={`${styles.chevron} ${expanded ? styles.chevronOpen : ''}`}
+                aria-hidden="true"
+              />
             )}
           </button>
           <button

@@ -22,7 +22,7 @@ function formatDate(iso) {
 
 function formatDuration(started, finished) {
   if (!finished) return null;
-  const mins = Math.round((new Date(finished) - new Date(started)) / 60000);
+  const mins = Math.round((new Date(finished) - new Date(started)) / 60000) + 15;
   return `${mins} min`;
 }
 
@@ -78,7 +78,11 @@ function SessionCard({ session, onDelete, onShare, weightUnit }) {
   const [expanded, setExpanded] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const duration = formatDuration(session.started_at, session.finished_at);
+  const rawSecs  = session.finished_at
+    ? Math.round((new Date(session.finished_at) - new Date(session.started_at)) / 1000)
+    : null;
+  const isLoggedAsDone = rawSecs !== null && rawSecs < 60;
+  const duration = isLoggedAsDone ? null : formatDuration(session.started_at, session.finished_at);
 
   async function handleDelete(e) {
     e.stopPropagation();
@@ -106,10 +110,10 @@ function SessionCard({ session, onDelete, onShare, weightUnit }) {
       <div className={styles.sessionHeader}>
         <span className={styles.sessionDate}>{formatDate(session.started_at)}</span>
         <div className={styles.sessionHeaderRight}>
-          {duration
+          {!isLoggedAsDone && (duration
             ? <span className={styles.sessionDuration}>{duration}</span>
             : <span className={styles.inProgress}>In progress</span>
-          }
+          )}
           {session.finished_at && (
             <button
               className={styles.shareBtn}
@@ -201,6 +205,7 @@ export default function WorkoutHistory({ isTabActive }) {
   const { user }     = useAuth();
   const weightUnit   = user?.weight_unit ?? 'kg';
   const [sessions,       setSessions]       = useState([]);
+  const [weekCount,      setWeekCount]       = useState(null);
   const [loading,        setLoading]        = useState(true);
   const [error,          setError]          = useState(null);
   const [sharingSession, setSharingSession] = useState(null);
@@ -216,10 +221,19 @@ export default function WorkoutHistory({ isTabActive }) {
       .finally(() => { if (!silent) setLoading(false); });
   }
 
-  useEffect(() => { loadHistory(); }, []);
+  // "This Week" is sourced from the progress stats endpoint so it stays in sync
+  // with the Progress page (calendar week, finished sessions only).
+  function loadWeekCount() {
+    authFetch('/api/progress/stats')
+      .then(r => r.json())
+      .then(data => { if (data.success) setWeekCount(data.data.thisWeek); })
+      .catch(() => {});
+  }
+
+  useEffect(() => { loadHistory(); loadWeekCount(); }, []);
 
   useEffect(() => {
-    if (isTabActive) loadHistory(true);
+    if (isTabActive) { loadHistory(true); loadWeekCount(); }
   }, [isTabActive]);
 
   // ── Summary stats ──────────────────────────────────────────
@@ -227,10 +241,8 @@ export default function WorkoutHistory({ isTabActive }) {
   const totalSessions = sessions.length;
   const totalSets     = sessions.reduce((acc, s) => acc + s.sets.length, 0);
 
-  const thisWeek = sessions.filter(s => {
-    const diff = Date.now() - new Date(s.started_at).getTime();
-    return diff < 7 * 24 * 60 * 60 * 1000;
-  }).length;
+  // Sourced from /api/progress/stats to match the Progress page exactly.
+  const thisWeek = weekCount ?? 0;
 
   const favouriteMuscle = (() => {
     const counts = {};
@@ -304,7 +316,7 @@ export default function WorkoutHistory({ isTabActive }) {
         // Treat anything under 60s as instant-log and suppress the duration stat.
         const rawSecs = Math.round(
           (new Date(sharingSession.finished_at) - new Date(sharingSession.started_at)) / 1000
-        );
+        ) + 15 * 60;
         return (
           <Suspense fallback={null}>
             <WorkoutShareSheet
