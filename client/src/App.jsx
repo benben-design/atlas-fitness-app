@@ -409,11 +409,6 @@ export default function App() {
       .then(({ StatusBar, Style }) => {
         StatusBar.setStyle({ style: Style.Dark });               // light icons on dark
         StatusBar.setBackgroundColor({ color: '#0a0a0f' }).catch(() => {}); // Android only
-        // Fallback: if env(safe-area-inset-top) resolves to 0 on device and the
-        // navbar still overlaps the status bar, uncomment the line below.
-        // It pushes the WebView below the status bar (non-overlay mode), so
-        // CSS safe-top becomes 0 and the calc() offsets handle clearance cleanly.
-        // StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
       })
       .catch(() => {});
 

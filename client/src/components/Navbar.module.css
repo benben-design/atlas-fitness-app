@@ -9,8 +9,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* safe-top pushes the logo below the Android status bar; max-height grows by
+     the same amount so the visible bar stays 72px (the padding area paints the
+     navbar background up into the status bar). */
   padding: calc(8px + var(--safe-top)) var(--space-xl) 8px;
-  min-height: calc(var(--nav-height) + var(--safe-top));
+  max-height: calc(72px + var(--safe-top));
   background: rgba(10, 10, 15, 0.85);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -357,7 +360,7 @@
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: rgba(10, 10, 15, 0.98);
-    padding: calc(8px + var(--safe-top)) var(--space-md) 8px;
+    padding: calc(var(--space-md) + var(--safe-top)) var(--space-md) var(--space-md);
   }
 
   .nav,

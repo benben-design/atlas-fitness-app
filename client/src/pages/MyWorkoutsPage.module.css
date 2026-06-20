@@ -4,7 +4,7 @@
 .page {
   max-width: 680px;
   margin: 0 auto;
-  padding: calc(var(--nav-height) + var(--safe-top) + 48px) var(--space-lg) var(--space-2xl);
+  padding: 112px var(--space-lg) var(--space-2xl);
 }
 
 /* ── Page header ────────────────────────────────────────────── */

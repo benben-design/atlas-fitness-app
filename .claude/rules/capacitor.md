@@ -47,6 +47,33 @@ is selected by build mode, not by editing code:
 So the only file that controls the native app's backend is `client/.env.production`. Editing it
 never affects the localhost dev flow. Full follow-along: [android-device-test.md](android-device-test.md).
 
+## Live Reload (dev only)
+
+Avoid the `build → cap sync → Run ▶` loop during UI iteration by pointing the Android shell at
+your laptop's Vite dev server over the LAN.
+
+**Golden rule: live-reload is env-gated. The `CAP_SERVER_URL` env var must be UNSET for any
+real build or cap sync. When unset, `capacitor.config.ts` adds no `server.url` — the bundled
+`dist/` is used as normal.**
+
+### How to use
+
+1. Find your laptop's LAN IP (e.g. `ipconfig` → IPv4 address, e.g. `192.168.1.42`).
+2. Start the Vite dev server bound to all interfaces:
+   ```
+   # from client/
+   npm run dev:host
+   ```
+   Vite prints the LAN URL, e.g. `http://192.168.1.42:5173`.
+3. In a second terminal, sync with the URL set (PowerShell):
+   ```powershell
+   $env:CAP_SERVER_URL="http://192.168.1.42:5173"; npx cap sync android
+   ```
+4. Run from Android Studio ▶ — the app loads from your dev server. UI changes in React hot-reload instantly on device with no rebuild.
+5. **Before any production build or shipping**: close the dev server, unset the env var, run `npm run build && npx cap sync android` normally. The `capacitor.config.ts` guard ensures no `server.url` leaks into the build.
+
+Note: the dev server talks to `localhost:3001` via Vite proxy — the phone and laptop must be on the same Wi-Fi network.
+
 ## Installed Plugins
 
 | Package | Used in | What it does |
