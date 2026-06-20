@@ -37,7 +37,7 @@ function WorkoutCard({ routine, onOpen, onStart, onLogAsDone, logAsDoneLoadingId
   const [starting, setStarting] = useState(false);
 
   const estMins = routine.item_count > 0
-    ? Math.max(5, Math.round(routine.item_count * 4 / 5) * 5)
+    ? Math.max(5, Math.round(routine.item_count * 4 / 5) * 5) + 15
     : null;
 
   const updatedDate = routine.updated_at

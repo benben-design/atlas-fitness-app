@@ -521,7 +521,7 @@ export default function ActiveWorkoutPage() {
   async function handleFinish() {
     // Capture before finishSession clears them
     const setsSnapshot = [...loggedSets];
-    const durationSnapshot = elapsed;
+    const durationSnapshot = elapsed + 15 * 60;
     const { error } = await finishSession();
     if (!error) {
       localStorage.removeItem(ROUTINE_KEY);

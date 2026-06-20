@@ -348,8 +348,6 @@
 
 .chevron {
   flex-shrink: 0;
-  font-size: 16px;
-  line-height: 1;
   color: var(--color-text-muted);
   transition: transform var(--transition-fast), color var(--transition-fast);
 }
