@@ -17,6 +17,12 @@ import { Capacitor }     from '@capacitor/core';
 import { useAuth }       from './hooks/useAuth.jsx';
 import styles            from './App.module.css';
 
+// Mark the root element before first render so CSS can target native-only rules
+// without affecting the web app. Safe to call multiple times (idempotent).
+if (Capacitor.isNativePlatform()) {
+  document.documentElement.classList.add('is-native');
+}
+
 // ─────────────────────────────────────────────────────────────
 // LoadingScreen
 // ─────────────────────────────────────────────────────────────
@@ -398,6 +404,23 @@ function AppLayout() {
 // ─────────────────────────────────────────────────────────────
 
 export default function App() {
+  const navigate  = useNavigate();
+  const location  = useLocation();
+  const navRef    = useRef(navigate);
+  const pathRef   = useRef(location.pathname);
+  useEffect(() => { navRef.current  = navigate;          }, [navigate]);
+  useEffect(() => { pathRef.current = location.pathname; }, [location.pathname]);
+
+  // ── Exit-confirmation dialog (Android back button on home) ────
+  const [showExitDialog, setShowExitDialog] = useState(false);
+  const showExitRef    = useRef(false);
+  const capAppRef      = useRef(null);
+  // Assigned on every render so the native handler always sees the latest
+  const openDialogRef  = useRef(null);
+  const closeDialogRef = useRef(null);
+  openDialogRef.current  = () => { showExitRef.current = true;  setShowExitDialog(true);  };
+  closeDialogRef.current = () => { showExitRef.current = false; setShowExitDialog(false); };
+
   // Native chrome setup (native only): match the status bar to the dark
   // theme, then hide the splash once the web app has painted. launchAutoHide
   // is false, so the splash bridges the native launch straight into the
@@ -417,14 +440,86 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  // Android hardware back button — navigate within the app instead of exiting.
+  // Uses refs so the listener closure never captures stale values.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    let handle = null;
+    import('@capacitor/app').then(({ App: CapApp }) => {
+      capAppRef.current = CapApp;
+      CapApp.addListener('backButton', () => {
+        // Exit dialog open → dismiss it (back = stay)
+        if (showExitRef.current) {
+          closeDialogRef.current();
+          return;
+        }
+
+        const path = pathRef.current;
+
+        // Detail / standalone pages: go back to the previous screen
+        if (path.startsWith('/workouts/') || path === '/profile') {
+          navRef.current(-1);
+          return;
+        }
+
+        // Non-home tab pages: go home
+        if (['/workouts', '/history', '/progress', '/coach'].includes(path)) {
+          navRef.current('/');
+          return;
+        }
+
+        // Home page: ask before leaving
+        if (path === '/') {
+          openDialogRef.current();
+          return;
+        }
+
+        // Active workout / auth / onboarding: minimize (session stays alive)
+        CapApp.minimizeApp();
+      }).then(h => { handle = h; });
+    });
+
+    return () => { handle?.remove(); };
+  }, []);
+
   return (
-    <Routes>
-<Route path="/signin" element={<PublicRoute><AuthPage initialMode="signin" /></PublicRoute>} />
-      <Route path="/signup" element={<PublicRoute><AuthPage initialMode="signup" /></PublicRoute>} />
-      <Route path="/onboarding" element={<OnboardingRoute><OnboardingPage /></OnboardingRoute>} />
-      <Route path="/workout/active" element={<ProtectedRoute><ActiveWorkoutPage /></ProtectedRoute>} />
-      <Route path="/profile"        element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-      <Route path="/*" element={<ProtectedRoute><AppStart /></ProtectedRoute>} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/signin"        element={<PublicRoute><AuthPage initialMode="signin" /></PublicRoute>} />
+        <Route path="/signup"        element={<PublicRoute><AuthPage initialMode="signup" /></PublicRoute>} />
+        <Route path="/onboarding"    element={<OnboardingRoute><OnboardingPage /></OnboardingRoute>} />
+        <Route path="/workout/active" element={<ProtectedRoute><ActiveWorkoutPage /></ProtectedRoute>} />
+        <Route path="/profile"        element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+        <Route path="/*"              element={<ProtectedRoute><AppStart /></ProtectedRoute>} />
+      </Routes>
+
+      {/* ── Exit confirmation (Android back on home page) ────── */}
+      {showExitDialog && (
+        <div className={styles.exitOverlay} onClick={() => closeDialogRef.current()}>
+          <div className={styles.exitCard} onClick={e => e.stopPropagation()}>
+            <span className={styles.exitAccentBar} />
+            <h2 className={styles.exitTitle}>LEAVING?</h2>
+            <p className={styles.exitBody}>
+              Close Atlas and return to your home screen?
+            </p>
+            <div className={styles.exitButtons}>
+              <button
+                className={styles.exitBtnStay}
+                onClick={() => closeDialogRef.current()}
+              >
+                STAY
+              </button>
+              <button
+                className={styles.exitBtnLeave}
+                onClick={() => capAppRef.current?.exitApp()}
+              >
+                LEAVE
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

@@ -43,7 +43,6 @@ export default function Navbar() {
   const { user }  = useAuth();
   const navigate  = useNavigate();
   const location  = useLocation();
-
   const at = (path) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 

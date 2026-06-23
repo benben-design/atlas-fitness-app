@@ -9,6 +9,7 @@
   flex-direction: column;
   overflow: hidden;
   z-index: 9999;
+  padding-top: var(--safe-top);
 }
 
 /* ── Progress bar ───────────────────────────────────────────── */

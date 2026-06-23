@@ -69,3 +69,111 @@
   translate: 0 0;
   pointer-events: all;
 }
+
+/* ── Exit confirmation dialog ───────────────────────────────
+   Only shown on Android when the hardware back button is
+   pressed from the home page. Never visible on web.
+───────────────────────────────────────────────────────────── */
+.exitOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: exitOverlayIn 160ms ease forwards;
+}
+
+@keyframes exitOverlayIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.exitCard {
+  width: 100%;
+  max-width: 320px;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-lg);
+  padding: 32px 28px 28px;
+  border: 1px solid rgba(232, 255, 71, 0.15);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(232, 255, 71, 0.04);
+  animation: exitCardIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes exitCardIn {
+  from { opacity: 0; transform: scale(0.94) translateY(10px); }
+  to   { opacity: 1; transform: scale(1)    translateY(0);    }
+}
+
+.exitAccentBar {
+  display: block;
+  width: 36px;
+  height: 3px;
+  background: var(--color-accent);
+  border-radius: 2px;
+  margin-bottom: 20px;
+  box-shadow: 0 0 14px rgba(232, 255, 71, 0.45);
+}
+
+.exitTitle {
+  font-family: var(--font-display);
+  font-size: 46px;
+  color: var(--color-text);
+  letter-spacing: 0.03em;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+.exitBody {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  line-height: 1.55;
+  margin-bottom: 28px;
+}
+
+.exitButtons {
+  display: flex;
+  gap: 10px;
+}
+
+.exitBtnStay,
+.exitBtnLeave {
+  flex: 1;
+  height: 52px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.exitBtnStay {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--color-text-muted);
+}
+
+.exitBtnStay:active {
+  opacity: 0.6;
+  transform: scale(0.96);
+}
+
+.exitBtnLeave {
+  background: var(--color-accent);
+  border: none;
+  color: #0a0a0f;
+  font-weight: 700;
+}
+
+.exitBtnLeave:active {
+  opacity: 0.82;
+  transform: scale(0.96);
+}

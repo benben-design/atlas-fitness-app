@@ -76,6 +76,18 @@ button {
 
   /* Bottom tab bar height (mobile) */
   --tab-bar-height: 62px;
+
+  /* Navbar height — matches the navbar's max-height (72px on web).
+     On native, .is-native overrides this to include the safe-area-inset-top
+     so pages can clear the status-bar-aware navbar with no JS measurement. */
+  --navbar-height: 72px;
+}
+
+/* ── Native-only overrides ───────────────────────────────── */
+/* .is-native is added to <html> by App.jsx before first render,
+   only when Capacitor.isNativePlatform() is true. Web is unaffected. */
+.is-native {
+  --navbar-height: calc(72px + var(--safe-top));
 }
 
 /* ── Base ───────────────────────────────────────────────── */
