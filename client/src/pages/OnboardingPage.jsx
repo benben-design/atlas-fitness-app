@@ -196,6 +196,15 @@ export default function OnboardingPage() {
     }
 
     setProfileErrors(p => ({ ...p, dob: null }));
+
+    // Persist DOB right away so it survives even if the later profile step is
+    // skipped. Best-effort + non-blocking — saveProfile re-sends it at step 5.
+    authFetch('/api/profile', {
+      method:          'PUT',
+      body:            JSON.stringify({ date_of_birth: dob }),
+      noSessionExpiry: true,
+    }).catch(() => { /* non-critical — re-sent at the profile step */ });
+
     setStep('goal');
   }
 
