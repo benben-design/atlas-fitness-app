@@ -19,6 +19,7 @@ import progressRouter   from './routes/progress.js';
 import onboardingRouter from './routes/onboarding.js';
 import coachRouter      from './routes/coach.js';
 import profileRouter    from './routes/profile.js';
+import webhooksRouter   from './routes/webhooks.js';
 
 dotenv.config();
 
@@ -72,6 +73,13 @@ app.use(cors({
 app.use(cookieParser());
 
 app.use(express.json({ limit: '100kb' }));
+
+// ── Webhooks ─────────────────────────────────────────────────
+// Server-to-server provider callbacks (RevenueCat). Mounted BEFORE the global
+// rate limiter so provider retries are never throttled into failure. They
+// authenticate via a shared secret in the Authorization header (inside the
+// router), not requireAuth. The JSON body parser above still applies.
+app.use('/api/webhooks', webhooksRouter);
 
 // ── Rate limiting ────────────────────────────────────────────
 // Global: 200 req / min per IP

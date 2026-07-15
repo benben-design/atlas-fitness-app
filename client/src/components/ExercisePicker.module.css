@@ -22,6 +22,12 @@
   flex-shrink: 0;
 }
 
+/* Native only: clear the status bar / notch so the header isn't
+   tucked under it. Web is unchanged. */
+:global(.is-native) .topBar {
+  padding-top: calc(var(--space-lg) + var(--safe-top));
+}
+
 .closeBtn {
   background: none;
   border: 1px solid var(--color-border);

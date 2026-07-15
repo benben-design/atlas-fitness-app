@@ -3,9 +3,8 @@ node_modules/
 client/node_modules/
 server/node_modules/
 
-# Environment files — NEVER commit these
+# Environment files — NEVER commit these (but .env.example IS the tracked template)
 server/.env
-server/.env.example
 client/.env
 
 # Build output

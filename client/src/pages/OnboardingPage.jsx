@@ -83,7 +83,21 @@ const PLAN_CONFIGS = {
   },
 };
 
-const PROGRESS_STEPS = ['goal', 'experience', 'equipment', 'profile', 'generate'];
+const PROGRESS_STEPS = ['birthday', 'goal', 'experience', 'equipment', 'profile', 'generate'];
+
+// Minimum age below which we advise against structured gym training.
+const MIN_RECOMMENDED_AGE = 14;
+
+// Computes whole-year age from a 'YYYY-MM-DD' date string. Returns NaN if invalid.
+function ageFromDob(dobStr) {
+  const birth = new Date(dobStr);
+  if (isNaN(birth.getTime())) return NaN;
+  const now = new Date();
+  let age = now.getFullYear() - birth.getFullYear();
+  const monthDiff = now.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < birth.getDate())) age--;
+  return age;
+}
 
 // ── Shared choice step (goal / experience / equipment) ───────
 
@@ -135,6 +149,7 @@ export default function OnboardingPage() {
   const [avatarColor, setAvatarColor] = useState('#e8ff47');
   const [savingProfile,  setSavingProfile]  = useState(false);
   const [profileErrors,  setProfileErrors]  = useState({});
+  const [showAgeGate,    setShowAgeGate]    = useState(false);
 
   const progressIdx = PROGRESS_STEPS.indexOf(step);
   const progressPct = progressIdx >= 0 ? (progressIdx / (PROGRESS_STEPS.length - 1)) * 100 : 0;
@@ -166,10 +181,36 @@ export default function OnboardingPage() {
     setHeightUnit(newUnit);
   }
 
+  // ── Birthday step: validate DOB + run the under-14 advisory gate ──
+  function submitBirthday(skipAgeGate = false) {
+    if (!dob) {
+      setProfileErrors(p => ({ ...p, dob: 'Please enter your date of birth.' }));
+      return;
+    }
+
+    // Age advisory — gym training under 14 isn't recommended, but the user decides.
+    const age = ageFromDob(dob);
+    if (!skipAgeGate && Number.isFinite(age) && age < MIN_RECOMMENDED_AGE) {
+      setShowAgeGate(true);
+      return;
+    }
+
+    setProfileErrors(p => ({ ...p, dob: null }));
+
+    // Persist DOB right away so it survives even if the later profile step is
+    // skipped. Best-effort + non-blocking — saveProfile re-sends it at step 5.
+    authFetch('/api/profile', {
+      method:          'PUT',
+      body:            JSON.stringify({ date_of_birth: dob }),
+      noSessionExpiry: true,
+    }).catch(() => { /* non-critical — re-sent at the profile step */ });
+
+    setStep('goal');
+  }
+
   async function saveProfile() {
     const errs = {};
     if (!gender) errs.gender = 'Please select your gender.';
-    if (!dob)    errs.dob    = 'Please enter your date of birth.';
     if (!weightVal || parseFloat(weightVal) <= 0)
       errs.weight = 'Please enter your body weight.';
     if (heightUnit === 'cm' && (!heightVal || parseFloat(heightVal) <= 0))
@@ -249,8 +290,35 @@ export default function OnboardingPage() {
               Before your first set, I want to ask you a few quick questions.<br />
               Takes less than a minute — and it'll shape everything we do here.
             </p>
-            <button className={styles.primaryBtn} onClick={() => setStep('goal')}>
+            <button className={styles.primaryBtn} onClick={() => setStep('birthday')}>
               Let's go →
+            </button>
+          </div>
+        )}
+
+        {/* ── Birthday / age ── */}
+        {step === 'birthday' && (
+          <div className={styles.step}>
+            <div className={styles.eyebrow}>Step 1 of 5</div>
+            <h2 className={styles.heading}>When's your<br />birthday?</h2>
+            <p className={styles.subtext}>
+              We use this to tailor your training — and to make sure the gym is
+              the right place for you right now.
+            </p>
+
+            <div className={styles.profileSection}>
+              <input
+                className={`${styles.profileDateInput} ${profileErrors.dob ? styles.profileInputError : ''}`}
+                type="date"
+                value={dob}
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={e => { setDob(e.target.value); setProfileErrors(p => ({ ...p, dob: null })); }}
+              />
+              {profileErrors.dob && <span className={styles.profileFieldError}>{profileErrors.dob}</span>}
+            </div>
+
+            <button className={styles.primaryBtn} onClick={() => submitBirthday()}>
+              Continue →
             </button>
           </div>
         )}
@@ -258,7 +326,7 @@ export default function OnboardingPage() {
         {/* ── Goal ── */}
         {step === 'goal' && (
           <ChoiceStep
-            eyebrow="Step 1 of 4"
+            eyebrow="Step 2 of 5"
             heading={<>What are we<br />training for?</>}
             options={GOALS}
             field="goal"
@@ -271,7 +339,7 @@ export default function OnboardingPage() {
         {/* ── Experience ── */}
         {step === 'experience' && (
           <ChoiceStep
-            eyebrow="Step 2 of 4"
+            eyebrow="Step 3 of 5"
             heading={<>How long have you<br />been lifting?</>}
             options={EXPERIENCE}
             field="experience"
@@ -284,7 +352,7 @@ export default function OnboardingPage() {
         {/* ── Equipment ── */}
         {step === 'equipment' && (
           <ChoiceStep
-            eyebrow="Step 3 of 4"
+            eyebrow="Step 4 of 5"
             heading={<>What are we<br />working with?</>}
             options={EQUIPMENT}
             field="equipment"
@@ -297,7 +365,7 @@ export default function OnboardingPage() {
         {/* ── Profile ── */}
         {step === 'profile' && (
           <div className={styles.step}>
-            <div className={styles.eyebrow}>Step 4 of 4</div>
+            <div className={styles.eyebrow}>Step 5 of 5</div>
             <h2 className={styles.heading}>One last thing.</h2>
             <p className={styles.subtext}>Help us personalise your experience.</p>
 
@@ -336,19 +404,6 @@ export default function OnboardingPage() {
                   ))}
                 </div>
                 {profileErrors.gender && <span className={styles.profileFieldError}>{profileErrors.gender}</span>}
-              </div>
-
-              {/* Date of birth */}
-              <div className={styles.profileSection}>
-                <span className={styles.profileLabel}>Date of birth</span>
-                <input
-                  className={`${styles.profileDateInput} ${profileErrors.dob ? styles.profileInputError : ''}`}
-                  type="date"
-                  value={dob}
-                  max={new Date().toISOString().slice(0, 10)}
-                  onChange={e => { setDob(e.target.value); setProfileErrors(p => ({ ...p, dob: null })); }}
-                />
-                {profileErrors.dob && <span className={styles.profileFieldError}>{profileErrors.dob}</span>}
               </div>
 
               {/* Body weight */}
@@ -445,7 +500,7 @@ export default function OnboardingPage() {
             <div className={styles.generateBtns}>
               <button
                 className={styles.primaryBtn}
-                onClick={saveProfile}
+                onClick={() => saveProfile()}
                 disabled={savingProfile}
               >
                 {savingProfile ? 'Saving…' : 'Continue →'}
@@ -496,6 +551,42 @@ export default function OnboardingPage() {
         )}
 
       </div>
+
+      {/* ── Age advisory gate (under 14) ──────────────────────────────── */}
+      {showAgeGate && (
+        <div className={styles.gateOverlay} role="dialog" aria-modal="true" aria-labelledby="age-gate-title">
+          <div className={styles.gateCard}>
+            <div className={styles.gateBadge}>14</div>
+            <h2 id="age-gate-title" className={styles.gateTitle}>Maybe in a few years</h2>
+            <p className={styles.gateBody}>
+              Looks like you're under 14. Structured gym training usually isn't
+              recommended before then — growing bodies are still developing, and
+              heavy lifting can put real strain on bones and joints that aren't
+              quite ready yet.
+            </p>
+            <p className={styles.gateBody}>
+              The best thing right now is to move, play sports, and have fun
+              staying active. Atlas will be right here when you're ready. 💪
+            </p>
+            <div className={styles.gateActions}>
+              <button
+                type="button"
+                className={styles.gatePrimary}
+                onClick={() => setShowAgeGate(false)}
+              >
+                I'll come back later
+              </button>
+              <button
+                type="button"
+                className={styles.gateGhost}
+                onClick={() => { setShowAgeGate(false); submitBirthday(true); }}
+              >
+                Continue anyway
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
