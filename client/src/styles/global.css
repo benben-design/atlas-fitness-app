@@ -137,6 +137,12 @@ body.picker-open #main-navbar {
 body.picker-open #detail-pane {
   overflow: hidden;
 }
+/* Native only: also hide the bottom tab bar so it can't overlap the
+   full-screen picker's floating "Add Superset" button / config sheet.
+   Web (incl. mobile web) is left unchanged. */
+.is-native body.picker-open #bottom-tabbar {
+  display: none;
+}
 
 /* ── Keyframes ──────────────────────────────────────────── */
 @keyframes fadeUp {

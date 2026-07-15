@@ -91,7 +91,7 @@ export default function Navbar() {
 
       {/* ── Bottom tab bar (mobile only) ─────────────────────── */}
       {user && (
-        <nav className={styles.tabBar}>
+        <nav id="bottom-tabbar" className={styles.tabBar}>
           <span
             className={styles.tabIndicator}
             style={{ left: `calc(${indicatorIndex} * 20% + 3.5%)` }}
