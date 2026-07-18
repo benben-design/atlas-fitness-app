@@ -1,5 +1,6 @@
 // client/src/hooks/useAuth.jsx
 import { createContext, useContext, useEffect, useState } from 'react';
+import { initPurchases, identifyPurchases, logoutPurchases } from '../lib/revenuecat.js';
 
 const API = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL ?? '');
 
@@ -57,6 +58,17 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('auth:session-expired', handleExpired);
   }, []);
 
+  // ── RevenueCat (native only; no-op on web) ────────────────────────────────
+  // Configure the SDK once on startup...
+  useEffect(() => { initPurchases(); }, []);
+
+  // ...then identify the user to RevenueCat whenever their id becomes known
+  // (sign-in, sign-up, or session restore) so purchases map to users.id and the
+  // Stage 3 webhook can resolve app_user_id → the right user.
+  useEffect(() => {
+    if (user?.id) identifyPurchases(user.id);
+  }, [user?.id]);
+
   // ─────────────────────────────────────────────────────────────────────────
   // Auth actions — all return { error } so callers can handle failures
   // ─────────────────────────────────────────────────────────────────────────
@@ -100,8 +112,31 @@ export function AuthProvider({ children }) {
       method:      'POST',
       credentials: 'include',
     });
+    logoutPurchases();   // reset RevenueCat to anonymous (native only)
     setUser(null);
     return { error: null };
+  };
+
+  // Re-fetch the user from the server and sync local state — used after a
+  // purchase so is_pro reflects the webhook write without a full reload.
+  const refreshUser = async () => {
+    try {
+      let res = await fetch(`${API}/api/auth/me`, { credentials: 'include' });
+      if (res.status === 401) {
+        const refreshRes = await fetch(`${API}/api/auth/refresh`, {
+          method:      'POST',
+          credentials: 'include',
+        });
+        if (!refreshRes.ok) return null;
+        res = await fetch(`${API}/api/auth/me`, { credentials: 'include' });
+      }
+      if (!res.ok) return null;
+      const data = await res.json();
+      setUser(data?.user ?? null);
+      return data?.user ?? null;
+    } catch {
+      return null;
+    }
   };
 
   const markOnboardingComplete = () => {
@@ -114,7 +149,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut, markOnboardingComplete, patchUser }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut, markOnboardingComplete, patchUser, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

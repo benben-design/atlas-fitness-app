@@ -1,7 +1,14 @@
 // client/src/components/PaywallSheet.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal }        from 'react-dom';
 import { useDragDismiss }      from '../hooks/useDragDismiss.js';
+import { useAuth }             from '../hooks/useAuth.jsx';
+import {
+  isPurchasesSupported,
+  fetchProOffer,
+  purchaseProPackage,
+  restoreProPurchases,
+} from '../lib/revenuecat.js';
 import styles from './PaywallSheet.module.css';
 
 const BULLETS = [
@@ -10,8 +17,19 @@ const BULLETS = [
   'Smart weight suggestions',
 ];
 
+// CTA lifecycle: 'idle' (web fallback) | 'loading' | 'ready' | 'error'
+//                | 'purchasing' | 'restoring'
 export default function PaywallSheet({ onClose, feature = 'Pro Features' }) {
   const [visible, setVisible] = useState(false);
+  const { patchUser, refreshUser } = useAuth();
+
+  const supported = isPurchasesSupported();               // native + configured key
+  const [phase,   setPhase]   = useState(supported ? 'loading' : 'idle');
+  const [pkg,     setPkg]     = useState(null);
+  const [price,   setPrice]   = useState(null);
+  const [notice,  setNotice]  = useState(null);           // inline message (uses .pricing)
+
+  const aliveRef = useRef(true);
 
   const { elementRef, handleRef, backdropRef } = useDragDismiss({ onClose });
 
@@ -19,6 +37,85 @@ export default function PaywallSheet({ onClose, feature = 'Pro Features' }) {
     const id = requestAnimationFrame(() => setVisible(true));
     return () => cancelAnimationFrame(id);
   }, []);
+
+  useEffect(() => () => { aliveRef.current = false; }, []);
+
+  // Load the current offering + live price (native only).
+  const loadOffer = async () => {
+    setPhase('loading');
+    setNotice(null);
+    const { package: p, priceString, error } = await fetchProOffer();
+    if (!aliveRef.current) return;
+    if (error || !p) {
+      setPhase('error');
+      setNotice("Couldn't load pricing. Tap to retry.");
+      return;
+    }
+    setPkg(p);
+    setPrice(priceString);
+    setPhase('ready');
+  };
+
+  useEffect(() => {
+    if (supported) loadOffer();
+  }, [supported]);
+
+  // Shared success path: unlock immediately (local), then reconcile with the
+  // server once the webhook writes is_pro. is_pro is read the same way everywhere
+  // — we only update the cached user object, changing nothing about how it's read.
+  const onProUnlocked = () => {
+    patchUser({ is_pro: true });
+    refreshUser();            // fire-and-forget; syncs the authoritative value
+    onClose();
+  };
+
+  const handlePurchase = async () => {
+    if (phase === 'error')    return loadOffer();   // retry loading the offer
+    if (phase !== 'ready' || !pkg) return;
+
+    setPhase('purchasing');
+    setNotice(null);
+    const { ok, cancelled, pro, error } = await purchaseProPackage(pkg);
+    if (!aliveRef.current) return;
+
+    if (cancelled)        { setPhase('ready'); return; }
+    if (ok && pro)        return onProUnlocked();
+    if (ok && !pro) {
+      setPhase('ready');
+      setNotice("Purchase received — activating PRO. Tap Restore in a moment if it doesn't unlock.");
+      return;
+    }
+    setPhase('ready');
+    setNotice(error ? 'Purchase failed. Please try again.' : 'Something went wrong. Please try again.');
+  };
+
+  const handleRestore = async () => {
+    if (phase === 'purchasing' || phase === 'restoring') return;
+    setPhase('restoring');
+    setNotice(null);
+    const { ok, pro, error } = await restoreProPurchases();
+    if (!aliveRef.current) return;
+
+    if (ok && pro) return onProUnlocked();
+    setPhase(pkg ? 'ready' : 'error');
+    setNotice(
+      error ? "Couldn't restore purchases. Please try again."
+            : 'No active purchases found to restore.',
+    );
+  };
+
+  // ── CTA label per phase ─────────────────────────────────────────────────────
+  const ctaLabel = (() => {
+    if (!supported)             return 'COMING SOON';
+    if (phase === 'loading')    return 'LOADING…';
+    if (phase === 'purchasing') return 'PROCESSING…';
+    if (phase === 'restoring')  return 'PLEASE WAIT…';
+    if (phase === 'error')      return 'RETRY';
+    return price ? `GO PRO · ${price}` : 'GO PRO';
+  })();
+
+  const ctaDisabled =
+    !supported || phase === 'loading' || phase === 'purchasing' || phase === 'restoring';
 
   return createPortal(
     <>
@@ -60,10 +157,23 @@ export default function PaywallSheet({ onClose, feature = 'Pro Features' }) {
 
         <button
           className={styles.trialBtn}
-          disabled
+          onClick={handlePurchase}
+          disabled={ctaDisabled}
         >
-          COMING SOON
+          {ctaLabel}
         </button>
+
+        {notice && <p className={styles.pricing}>{notice}</p>}
+
+        {supported && (
+          <button
+            className={styles.laterLink}
+            onClick={handleRestore}
+            disabled={phase === 'purchasing' || phase === 'restoring'}
+          >
+            {phase === 'restoring' ? 'Restoring…' : 'Restore purchases'}
+          </button>
+        )}
 
         <button
           className={styles.laterLink}
