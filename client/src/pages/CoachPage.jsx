@@ -5,6 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import { Zap, Brain, Clock } from 'lucide-react';
 import { authFetch } from '../lib/api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
+import { isPurchasesSupported, fetchProOffer } from '../lib/revenuecat.js';
 import GenerateRoutineSheet from '../components/GenerateRoutineSheet.jsx';
 import PaywallSheet         from '../components/PaywallSheet.jsx';
 import styles from './CoachPage.module.css';
@@ -50,6 +51,9 @@ export default function CoachPage({ isTabActive = false }) {
   const [conversations, setConversations]   = useState([]);
   const [showHistory, setShowHistory]       = useState(false);
   const [monthlyCount, setMonthlyCount]     = useState(null);
+  // Localized store price for the PRO badge. Stays null on web / before the
+  // offering loads, in which case the badge falls back to a bare "PRO".
+  const [proPrice, setProPrice]             = useState(null);
 
   function openPaywall(feature) {
     setPaywallFeature(feature);
@@ -80,6 +84,19 @@ export default function CoachPage({ isTabActive = false }) {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages]);
+
+  // Resolve the real store price for the PRO badge rather than hardcoding it —
+  // the store owns the price, and it varies by currency and region. Native +
+  // configured only; anywhere else proPrice stays null and the badge shows
+  // "PRO" with no price, which is never wrong.
+  useEffect(() => {
+    if (!user?.is_pro || !isPurchasesSupported()) return;
+    let alive = true;
+    fetchProOffer()
+      .then(({ priceString }) => { if (alive && priceString) setProPrice(priceString); })
+      .catch(() => { /* leave the price off rather than show a stale one */ });
+    return () => { alive = false; };
+  }, [user?.is_pro]);
 
   // ── Send ────────────────────────────────────────────────────
   async function handleSend() {
@@ -274,7 +291,7 @@ export default function CoachPage({ isTabActive = false }) {
             )}
             {user?.is_pro && (
               <button className={styles.proBadge}>
-                PRO — $9.99/mo
+                {proPrice ? `PRO — ${proPrice}` : 'PRO'}
               </button>
             )}
           </div>
