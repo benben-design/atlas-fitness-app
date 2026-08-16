@@ -139,10 +139,28 @@ app.use((_req, res) => {
 // ── Global error handler ─────────────────────────────────────
 // Catches anything thrown with next(err) or unhandled route errors.
 // Never leaks stack traces in production.
+//
+// Logging is UNCONDITIONAL — production included. Vercel captures stdout/stderr
+// into the function logs, so this is the only diagnostic trail a production 500
+// leaves behind; suppressing it made real failures completely silent. What the
+// client receives is unchanged (generic message for 5xx in prod): the stack is
+// written to the server log only, never to the response.
 // eslint-disable-next-line no-unused-vars
-app.use((err, _req, res, _next) => {
+app.use((err, req, res, _next) => {
   const status = err.status || err.statusCode || 500;
-  if (!IS_PROD) console.error(err);
+
+  // req.id is set by the request-id middleware above and echoed to the client
+  // as X-Request-Id — so a user-reported failure can be traced to this line.
+  const context = `[${req.id ?? 'no-request-id'}] ${req.method} ${req.originalUrl} → ${status}`;
+
+  if (status >= 500) {
+    console.error(`${context} — ${err.message}`);
+    if (err.stack) console.error(err.stack);
+  } else {
+    // 4xx are caller errors, not server faults: log without the stack noise.
+    console.warn(`${context} — ${err.message}`);
+  }
+
   res.status(status).json({
     success: false,
     error: IS_PROD && status >= 500 ? 'Internal server error' : err.message,
