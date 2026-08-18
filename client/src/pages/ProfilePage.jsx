@@ -195,7 +195,8 @@ export default function ProfilePage() {
               <div className={styles.avatarInfo}>
                 <div className={styles.avatarNameRow}>
                   <span className={styles.avatarUsername}>{user?.username ?? user?.email}</span>
-                  {user?.is_pro && <span className={styles.proBadge}>PRO</span>}
+                  {/* Capability badge — true for complimentary grants too */}
+                  {user?.is_pro_effective && <span className={styles.proBadge}>PRO</span>}
                 </div>
                 <span className={styles.avatarSub}>
                   {gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : 'No gender set'}

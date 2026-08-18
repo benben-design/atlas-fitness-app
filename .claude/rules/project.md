@@ -88,7 +88,9 @@ fitness-app/
 - `AppLayout` handles horizontal swipe-to-navigate between the five tab pages (`/workouts`, `/`, `/history`, `/progress`, `/coach`) — touches on the canvas are excluded
 - `ActiveWorkoutPage` is intentionally rendered outside `AppLayout` (no Navbar, full-screen)
 - `requireAuth` in `server/middleware/auth.js` is a **named export** — always import as `{ requireAuth }`
-- `requirePro` in `server/middleware/requirePro.js` is a **named export** — checks `users.is_pro`; returns `403 { error: 'PRO_REQUIRED' }` for non-pro users
+- `requirePro` in `server/middleware/requirePro.js` is a **named export** — grants access on `users.is_pro` **or** an unexpired `users.comp_pro_expires_at`; returns `403 { error: 'PRO_REQUIRED' }` otherwise
+- `is_pro` is written by **exactly one** place — the RevenueCat webhook (`server/routes/webhooks.js`). Never set it to grant free access; use `comp_pro_expires_at` (read only by `requirePro`), or the next webhook event silently overwrites the grant. The client still gates PRO **UI** on `user.is_pro` alone, so a complimentary grant unlocks the API but not the in-app buttons
+- The AI coach's system prompt is built once per conversation and cached on `coach_conversations.context_snapshot`; reusing it verbatim is what lets Anthropic's prompt cache hit. Rebuilt when >24h old or when the user logs new training
 - `useAuth` exposes `markOnboardingComplete` and `patchUser` to update the local user object without a full re-fetch
 - Profile data (gender, weight, height, DOB, avatar_color, weight_unit) is stored in the `users` table and fetched/updated via `/api/profile`
 - All DB values are stored in metric (kg, cm); `client/src/lib/units.js` handles conversion for display

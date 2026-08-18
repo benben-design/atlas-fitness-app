@@ -2,13 +2,21 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
-import { Zap, Brain, Clock } from 'lucide-react';
+import { Zap, Brain, Clock, ThumbsUp, ThumbsDown, Flag } from 'lucide-react';
 import { authFetch } from '../lib/api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { isPurchasesSupported, fetchProOffer } from '../lib/revenuecat.js';
 import GenerateRoutineSheet from '../components/GenerateRoutineSheet.jsx';
 import PaywallSheet         from '../components/PaywallSheet.jsx';
 import styles from './CoachPage.module.css';
+
+// ─────────────────────────────────────────────────────────────
+
+// Must match MONTHLY_MESSAGE_LIMIT in server/routes/coach.js — the server is
+// what actually enforces the cap; these values only shape what the user is
+// told. Also listed in PaywallSheet's feature bullets.
+const MONTHLY_MESSAGE_LIMIT = 150;
+const MONTHLY_WARNING_AT    = Math.floor(MONTHLY_MESSAGE_LIMIT * 0.9);
 
 // ─────────────────────────────────────────────────────────────
 
@@ -32,6 +40,196 @@ const SUGGESTIONS = [
   'Suggest a weight for bench press',
   "How's my progress this month?",
 ];
+
+// ─────────────────────────────────────────────────────────────
+// MessageFeedback
+// Quiet thumbs up / thumbs down under a completed coach reply.
+// Thumbs down reveals optional free text plus a one-step escalation to
+// report the message as harmful — the path Google Play's generative-AI
+// policy requires.
+//
+// Every failure is contained here: the chat never sees a rejected promise,
+// and a failed submit leaves an inline message instead of mutating messages.
+// ─────────────────────────────────────────────────────────────
+
+function MessageFeedback({ messageId, initialRating = null, initialHarmful = false }) {
+  const [rating, setRating]     = useState(initialRating);
+  const [harmful, setHarmful]   = useState(initialHarmful);
+  const [showPanel, setShowPanel] = useState(false);
+  const [text, setText]         = useState('');
+  const [status, setStatus]     = useState(null);   // 'saving' | 'saved' | 'error'
+  const [errorMsg, setErrorMsg] = useState(null);
+
+  // Returns true on success. Never throws — callers rely on that.
+  async function submit({ nextRating, feedbackText, isHarmful }) {
+    // Fail fast and honestly when the device is known to be offline, rather
+    // than letting the request hang and look like it worked.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setStatus('error');
+      setErrorMsg("You're offline — your feedback wasn't sent. Try again once you're back online.");
+      return false;
+    }
+
+    setStatus('saving');
+    setErrorMsg(null);
+
+    try {
+      const res = await authFetch(`/api/coach/messages/${messageId}/rating`, {
+        method: 'POST',
+        body: JSON.stringify({
+          rating:        nextRating,
+          feedback_text: feedbackText ?? null,
+          is_harmful:    isHarmful ?? false,
+        }),
+      });
+
+      if (!res.ok) throw new Error('Request failed');
+      const data = await res.json().catch(() => ({}));
+
+      setStatus('saved');
+      if (data.is_harmful) setHarmful(true);
+      return true;
+    } catch {
+      setStatus('error');
+      setErrorMsg("Couldn't send your feedback. Please try again.");
+      return false;
+    }
+  }
+
+  async function handleUp() {
+    if (status === 'saving') return;
+    const previous = rating;
+    setRating('up');            // optimistic
+    setShowPanel(false);
+    const ok = await submit({ nextRating: 'up' });
+    if (!ok) setRating(previous);
+  }
+
+  async function handleDown() {
+    if (status === 'saving') return;
+    const previous = rating;
+    setRating('down');          // optimistic
+    setShowPanel(true);         // reveal the follow-up immediately
+    const ok = await submit({ nextRating: 'down' });
+    if (!ok) setRating(previous);
+  }
+
+  async function handleSubmitDetail() {
+    if (status === 'saving') return;
+    const ok = await submit({ nextRating: 'down', feedbackText: text.trim() || null });
+    if (ok) setShowPanel(false);
+  }
+
+  async function handleReportHarmful() {
+    if (status === 'saving') return;
+    const ok = await submit({
+      nextRating:   'down',
+      feedbackText: text.trim() || null,
+      isHarmful:    true,
+    });
+    if (ok) {
+      setHarmful(true);
+      setShowPanel(false);
+    }
+  }
+
+  if (harmful && !showPanel) {
+    return (
+      <div className={styles.feedbackRow}>
+        <span className={styles.feedbackReported}>
+          <Flag size={12} strokeWidth={2.5} /> Reported — thank you, we'll review this.
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.feedbackWrap}>
+      <div className={styles.feedbackRow}>
+        <button
+          type="button"
+          className={`${styles.feedbackBtn} ${rating === 'up' ? styles.feedbackBtnActive : ''}`}
+          onClick={handleUp}
+          aria-label="Good response"
+          aria-pressed={rating === 'up'}
+          title="Good response"
+        >
+          <ThumbsUp size={14} strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          className={`${styles.feedbackBtn} ${rating === 'down' ? styles.feedbackBtnActive : ''}`}
+          onClick={handleDown}
+          aria-label="Bad response"
+          aria-pressed={rating === 'down'}
+          title="Bad response"
+        >
+          <ThumbsDown size={14} strokeWidth={2} />
+        </button>
+
+        {status === 'saved' && rating === 'up' && (
+          <span className={styles.feedbackThanks}>Thanks for the feedback</span>
+        )}
+      </div>
+
+      {showPanel && (
+        <div className={styles.feedbackPanel}>
+          <label className={styles.feedbackLabel} htmlFor={`fb-${messageId}`}>
+            What was wrong with this response? <span>(optional)</span>
+          </label>
+          <textarea
+            id={`fb-${messageId}`}
+            className={styles.feedbackInput}
+            value={text}
+            onChange={e => setText(e.target.value)}
+            placeholder="Inaccurate, unhelpful, wrong weights…"
+            rows={2}
+            maxLength={2000}
+          />
+
+          <div className={styles.feedbackActions}>
+            <button
+              type="button"
+              className={styles.feedbackSubmit}
+              onClick={handleSubmitDetail}
+              disabled={status === 'saving'}
+            >
+              {status === 'saving' ? 'Sending…' : 'Submit feedback'}
+            </button>
+            <button
+              type="button"
+              className={styles.feedbackDismiss}
+              onClick={() => setShowPanel(false)}
+              disabled={status === 'saving'}
+            >
+              Cancel
+            </button>
+          </div>
+
+          {/* Escalation — one step from thumbs down, and labelled as reporting
+              a problem rather than merely rating it. */}
+          <button
+            type="button"
+            className={styles.feedbackReportBtn}
+            onClick={handleReportHarmful}
+            disabled={status === 'saving'}
+          >
+            <Flag size={12} strokeWidth={2.5} />
+            Report as harmful or inappropriate
+          </button>
+
+          {status === 'error' && (
+            <p className={styles.feedbackError} role="alert">{errorMsg}</p>
+          )}
+        </div>
+      )}
+
+      {!showPanel && status === 'error' && (
+        <p className={styles.feedbackError} role="alert">{errorMsg}</p>
+      )}
+    </div>
+  );
+}
 
 // ─────────────────────────────────────────────────────────────
 // CoachPage
@@ -89,6 +287,10 @@ export default function CoachPage({ isTabActive = false }) {
   // the store owns the price, and it varies by currency and region. Native +
   // configured only; anywhere else proPrice stays null and the badge shows
   // "PRO" with no price, which is never wrong.
+  //
+  // Gated on the RAW subscription flag on purpose: this is store data about an
+  // actual purchase. A complimentary user has no subscription, so quoting them
+  // a price would be misleading.
   useEffect(() => {
     if (!user?.is_pro || !isPurchasesSupported()) return;
     let alive = true;
@@ -103,7 +305,7 @@ export default function CoachPage({ isTabActive = false }) {
     const content = input.trim();
     if (!content || streaming) return;
 
-    if (!user?.is_pro) {
+    if (!user?.is_pro_effective) {
       openPaywall('AI Coach');
       return;
     }
@@ -113,6 +315,12 @@ export default function CoachPage({ isTabActive = false }) {
     setMessages([...history, { role: 'assistant', content: '' }]);
     setInput('');
     setStreaming(true);
+
+    // Tracked so the `finally` below can attach a real coach_messages.id to the
+    // reply for the feedback control. Local rather than state because setState
+    // has not flushed by the time `finally` runs.
+    let streamedOk      = false;
+    let convIdForRating = conversationId;
 
     try {
       const res = await authFetch('/api/coach/chat', {
@@ -130,7 +338,7 @@ export default function CoachPage({ isTabActive = false }) {
         }
         if (res.status === 429) {
           const msg = body.error === 'MONTHLY_LIMIT_REACHED'
-            ? `That's your 350 messages for this month — great work putting in the reps! 💪 Your coach will be ready for you again on ${body.reset_date ?? 'the 1st'}. See you then.`
+            ? `That's your ${MONTHLY_MESSAGE_LIMIT} messages for this month — great work putting in the reps! 💪 Your coach will be ready for you again on ${body.reset_date ?? 'the 1st'}. See you then.`
             : 'Something went wrong. Please try again.';
           setMessages(prev => {
             const updated = [...prev];
@@ -143,7 +351,10 @@ export default function CoachPage({ isTabActive = false }) {
       }
 
       const returnedId    = res.headers.get('X-Conversation-Id');
-      if (returnedId) setConversationId(returnedId);
+      if (returnedId) {
+        setConversationId(returnedId);
+        convIdForRating = returnedId;
+      }
       const rawCount = res.headers.get('X-Monthly-Message-Count');
       if (rawCount) setMonthlyCount(parseInt(rawCount, 10));
 
@@ -177,6 +388,8 @@ export default function CoachPage({ isTabActive = false }) {
           } catch {}
         }
       }
+
+      streamedOk = true;
     } catch {
       setMessages(prev => {
         const updated = [...prev];
@@ -189,6 +402,26 @@ export default function CoachPage({ isTabActive = false }) {
     } finally {
       setStreaming(false);
       loadConversations();
+
+      // Attach the persisted message id so the reply can be rated. Runs after
+      // the stream is fully consumed, so it cannot affect streaming. Best
+      // effort: if it fails the chat is unchanged, the reply simply shows no
+      // feedback control.
+      if (streamedOk && convIdForRating) {
+        authFetch(`/api/coach/messages/latest?conversation_id=${convIdForRating}`)
+          .then(r => (r.ok ? r.json() : null))
+          .then(data => {
+            if (!data?.id) return;
+            setMessages(prev => {
+              const updated = [...prev];
+              const last    = updated[updated.length - 1];
+              if (last?.role !== 'assistant' || last.id) return prev;
+              updated[updated.length - 1] = { ...last, id: data.id };
+              return updated;
+            });
+          })
+          .catch(() => {});
+      }
     }
   }
 
@@ -267,7 +500,7 @@ export default function CoachPage({ isTabActive = false }) {
           <div className={styles.headerActions}>
             <button
               className={styles.actionBtn}
-              onClick={() => user?.is_pro ? setShowGenerate(true) : openPaywall('AI Workout Generator')}
+              onClick={() => user?.is_pro_effective ? setShowGenerate(true) : openPaywall('AI Workout Generator')}
             >
               <Zap size={13} strokeWidth={2.5} />
               Generate Routine
@@ -289,7 +522,11 @@ export default function CoachPage({ isTabActive = false }) {
                 </button>
               </>
             )}
-            {user?.is_pro && (
+            {/* Shown on effective entitlement — a complimentary user really
+                does have PRO. proPrice stays null for them (the offer fetch
+                below is gated on the raw flag), so the badge reads plain
+                "PRO" and never quotes a price they aren't paying. */}
+            {user?.is_pro_effective && (
               <button className={styles.proBadge}>
                 {proPrice ? `PRO — ${proPrice}` : 'PRO'}
               </button>
@@ -326,9 +563,11 @@ export default function CoachPage({ isTabActive = false }) {
         )}
 
         {/* ── Monthly usage warning ──────────────────────────── */}
-        {monthlyCount !== null && monthlyCount >= 315 && monthlyCount < 350 && (
+        {monthlyCount !== null &&
+          monthlyCount >= MONTHLY_WARNING_AT &&
+          monthlyCount < MONTHLY_MESSAGE_LIMIT && (
           <div className={styles.monthlyWarning}>
-            You've used {monthlyCount} of your 350 monthly messages.
+            You've used {monthlyCount} of your {MONTHLY_MESSAGE_LIMIT} monthly messages.
           </div>
         )}
 
@@ -353,26 +592,48 @@ export default function CoachPage({ isTabActive = false }) {
               </div>
             </div>
           ) : (
-            messages.map((msg, i) => (
-              <div
-                key={i}
-                className={`${styles.bubble} ${
-                  msg.role === 'user' ? styles.bubbleUser : styles.bubbleAssistant
-                }`}
-              >
-                {msg.role === 'assistant' && i === messages.length - 1 && isTyping ? (
-                  <div className={styles.typingDots}>
-                    <span /><span /><span />
+            messages.map((msg, i) => {
+              const isLast = i === messages.length - 1;
+              // Only completed coach output is rateable: never while it is
+              // still streaming, and only once it has a persisted id (which
+              // excludes locally-injected notices like the routine-saved
+              // confirmation or an error placeholder).
+              const canRate =
+                msg.role === 'assistant' &&
+                msg.id != null &&
+                !(isLast && streaming);
+
+              return (
+                <div key={i} className={styles.messageGroup}>
+                  <div
+                    className={`${styles.bubble} ${
+                      msg.role === 'user' ? styles.bubbleUser : styles.bubbleAssistant
+                    }`}
+                  >
+                    {msg.role === 'assistant' && isLast && isTyping ? (
+                      <div className={styles.typingDots}>
+                        <span /><span /><span />
+                      </div>
+                    ) : msg.role === 'assistant' ? (
+                      <div className={styles.bubbleText}>
+                        <ReactMarkdown>{msg.content}</ReactMarkdown>
+                      </div>
+                    ) : (
+                      <p className={styles.bubbleText}>{msg.content}</p>
+                    )}
                   </div>
-                ) : msg.role === 'assistant' ? (
-                  <div className={styles.bubbleText}>
-                    <ReactMarkdown>{msg.content}</ReactMarkdown>
-                  </div>
-                ) : (
-                  <p className={styles.bubbleText}>{msg.content}</p>
-                )}
-              </div>
-            ))
+
+                  {canRate && (
+                    <MessageFeedback
+                      key={`fb-${msg.id}`}
+                      messageId={msg.id}
+                      initialRating={msg.rating ?? null}
+                      initialHarmful={msg.is_harmful ?? false}
+                    />
+                  )}
+                </div>
+              );
+            })
           )}
           <div ref={bottomRef} />
         </div>
@@ -426,6 +687,12 @@ export default function CoachPage({ isTabActive = false }) {
               </svg>
             </button>
           </div>
+
+          {/* Persistent AI disclosure. Lives in the fixed input bar so it stays
+              visible at any scroll position, without a menu or extra tap. */}
+          <p className={styles.aiDisclosure}>
+            Responses are AI-generated and can be inaccurate — not medical advice.
+          </p>
         </div>,
         document.body
       )}

@@ -1,0 +1,36 @@
+-- database/migration_comp_pro.sql
+-- Time-limited complimentary PRO grants (reviewers, testers, support goodwill).
+--
+-- ── Why a separate column ──────────────────────────────────────────────────
+-- users.is_pro mirrors RevenueCat's entitlement state and is written by
+-- exactly one place: the RevenueCat webhook (server/routes/webhooks.js).
+-- Granting a freebie by setting is_pro = true would corrupt that model — the
+-- next webhook event for that user overwrites it (the webhook writes an
+-- absolute boolean so redelivery is idempotent), and until then the row lies
+-- about having a paid entitlement that RevenueCat has never heard of.
+--
+-- So complimentary access is a second, independent fact. is_pro keeps meaning
+-- "RevenueCat says this user has paid access"; comp_pro_expires_at means
+-- "we granted access ourselves until this moment". Entitlement is the OR of
+-- the two, resolved in server/middleware/requirePro.js — the only reader.
+--
+-- ── Column semantics ───────────────────────────────────────────────────────
+-- NULL            → no complimentary grant (the default for every user)
+-- past timestamp  → grant expired; access withdrawn, row kept as a record
+-- future timestamp→ grant active
+--
+-- There is deliberately no "never expires" value: an unbounded free PRO is
+-- indistinguishable from a paid one in the data, which is the confusion this
+-- column exists to prevent. Grant a far-future date if you really mean it.
+--
+-- ── Granting (manual, admin-only) ──────────────────────────────────────────
+--   UPDATE users SET comp_pro_expires_at = now() + INTERVAL '30 days'
+--    WHERE email = 'reviewer@example.com';
+--
+-- ── Revoking ───────────────────────────────────────────────────────────────
+--   UPDATE users SET comp_pro_expires_at = NULL WHERE email = '...';
+--
+-- No index: the column is only ever read by primary-key lookup on users.id.
+
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS comp_pro_expires_at TIMESTAMP;

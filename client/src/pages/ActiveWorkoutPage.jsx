@@ -403,9 +403,12 @@ export default function ActiveWorkoutPage() {
   const [quickItems,    setQuickItems]    = useState([]);
   const [suggestionsMap, setSuggestionsMap] = useState(new Map());
 
-  // Fetch weight suggestions once on mount — PRO only
+  // Fetch weight suggestions once on mount — PRO only.
+  // Effective entitlement: /api/coach/suggestions sits behind requirePro, so
+  // gating on the raw flag would silently give complimentary users no
+  // suggestions at all on an endpoint they're allowed to call.
   useEffect(() => {
-    if (!user?.is_pro) return;
+    if (!user?.is_pro_effective) return;
     authFetch('/api/coach/suggestions')
       .then(r => r.json())
       .then(json => {
@@ -415,7 +418,7 @@ export default function ActiveWorkoutPage() {
         setSuggestionsMap(map);
       })
       .catch(() => {});
-  }, [user?.is_pro]);
+  }, [user?.is_pro_effective]);
 
   // ── Pause tracking (shared by exit sheet + save-and-continue) ─
   const pauseStartRef  = useRef(null);

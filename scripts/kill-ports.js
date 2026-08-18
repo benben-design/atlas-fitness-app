@@ -1,5 +1,10 @@
 const { spawnSync } = require('child_process');
 
+// Ports to clear. Callers may pass a subset on argv so a single-service dev
+// script only kills its own port — `npm run dev:server` must not take down a
+// client dev server the user is running in another terminal.
+const DEFAULT_PORTS = [3001, 5173];
+
 function killPort(port) {
   const result = spawnSync('netstat', ['-ano'], { encoding: 'utf8', shell: true });
   if (!result.stdout) return;
@@ -17,5 +22,11 @@ function killPort(port) {
   }
 }
 
-killPort(3001);
-killPort(5173);
+const requested = process.argv
+  .slice(2)
+  .map(arg => parseInt(arg, 10))
+  .filter(port => Number.isInteger(port) && port > 0 && port < 65536);
+
+for (const port of (requested.length ? requested : DEFAULT_PORTS)) {
+  killPort(port);
+}

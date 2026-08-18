@@ -93,7 +93,7 @@
   <div class="wrap">
     <span class="brand">Atlas</span>
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: July 1, 2026</p>
+    <p class="updated">Last updated: August 18, 2026</p>
 
     <p class="lead">
       Atlas is a fitness tracking app operated by <strong>Ben Bar-Shai</strong> ("Atlas", "we",
@@ -155,11 +155,25 @@
     <h2>3. Third-Party Services</h2>
     <p>Atlas relies on a small number of service providers to function:</p>
     <ul>
-      <li><strong>Anthropic</strong> — powers the AI Coach. When you use the coach, the messages you
-          send, together with training context we assemble from your data (such as your profile,
-          recent sessions, personal records, training volume, saved routines, progress trends, and
-          prior coach conversations), are sent to Anthropic's API to generate a response. This is
-          required for the coach to work.</li>
+      <li><strong>Anthropic</strong> — powers the app's AI features: the <strong>AI Coach</strong>,
+          the coach's suggested prompts, and <strong>AI routine generation</strong>. Anthropic acts
+          as a data processor on our behalf.
+          <br />
+          When you use the AI Coach, the messages you send are sent to Anthropic's API together with
+          training context we assemble from your account so the coach can give relevant answers.
+          That context includes <strong>profile details you entered — your gender, your age
+          (calculated from your date of birth), your body weight and height</strong> — as well as
+          your fitness goal, experience level, available equipment, recent workout sessions,
+          personal records, training volume, weekly goal and per-exercise targets, saved routines,
+          progress trends, and your <strong>previous coach conversations</strong>. When you generate
+          a routine with AI, the goal, equipment, days per week, and session length you choose are
+          sent in the same way.
+          <br />
+          Your <strong>email address, username, and password are never sent to Anthropic</strong>.
+          Under our agreement with Anthropic, this data is used only to generate your response and
+          <strong>is not used to train their models</strong>. This processing is required for these
+          features to work; if you do not want your data sent to Anthropic, do not use the AI Coach
+          or AI routine generation — the rest of Atlas works without them.</li>
       <li><strong>Google Play Billing &amp; RevenueCat</strong> — handle PRO subscription purchases
           and renewals. Your payment is processed by Google Play; RevenueCat manages the
           subscription and notifies us only whether your PRO entitlement is active. Your payment
@@ -179,20 +193,34 @@
     <h2>5. Data Retention</h2>
     <p>
       We keep your account and training data for as long as your account exists. When you delete
-      your account, your data is permanently removed from our database (see Section 6). Providers
-      listed in Section 3 may retain limited data for a short period as part of their own security,
-      billing, or operational processes.
+      your account, your data is permanently removed from our database (see Section 6). A limited
+      amount of data may persist briefly outside our live database afterwards:
     </p>
+    <ul>
+      <li><strong>Encrypted database backups</strong> — up to 30 days, until the backup rotates out.
+          Backups are never used to restore a deleted account.</li>
+      <li><strong>AI Coach requests held by Anthropic</strong> — retained for a limited period under
+          their own retention and safety policies, then deleted.</li>
+      <li><strong>Purchase records held by Google Play and RevenueCat</strong> — kept as financial
+          records for as long as tax and accounting law requires. We do not control these.</li>
+      <li><strong>Support emails</strong> — up to 12 months, so we have a record of your request.</li>
+    </ul>
 
     <h2>6. Your Rights &amp; Deleting Your Data</h2>
     <p>
       You can permanently delete your account and all associated data at any time, directly from the
-      app: open <strong>Profile → Delete account</strong> and confirm with your password. This
+      app: open <strong>Profile → Delete Account</strong> and confirm with your password. This
       immediately and irreversibly deletes your account together with all of your workouts, sets,
       routines, goals, targets, and AI Coach history.
     </p>
     <p>
-      You may also request access to, correction of, or deletion of your data by emailing us at
+      If you no longer have the app installed, or cannot sign in, you can request deletion by
+      emailing us — we complete verified requests within 30 days. Full instructions, and a complete
+      breakdown of what is deleted and what is retained, are on our
+      <a href="/delete-account.html">Account Deletion</a> page.
+    </p>
+    <p>
+      You may also request access to, or correction of, your data by emailing us at
       <a href="mailto:atlas.fitness.app.support@gmail.com">atlas.fitness.app.support@gmail.com</a>.
     </p>
 
@@ -234,6 +262,7 @@
       <a href="/privacy.html">Privacy Policy</a>
       <a href="/terms.html">Terms of Service</a>
       <a href="/support.html">Support</a>
+      <a href="/delete-account.html">Delete Account</a>
       <p>© 2026 Ben Bar-Shai · Atlas</p>
     </footer>
   </div>

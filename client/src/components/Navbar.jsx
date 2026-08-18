@@ -63,7 +63,8 @@ export default function Navbar() {
           >
             <img src="/assets/circle-logo.png" alt="Atlas" className={styles.logoImg} />
           </button>
-          {user?.is_pro && <span className={styles.proBadge}>PRO</span>}
+          {/* Capability badge — true for complimentary grants too */}
+          {user?.is_pro_effective && <span className={styles.proBadge}>PRO</span>}
         </div>
 
         {/* ── Desktop nav — centered primary navigation ────── */}

@@ -2,24 +2,57 @@
 
 PostgreSQL. All data verified live against the running `fitness_app` database.
 
-## Migration Run Order
+## Migrations
 
-1. `database/init.sql` — creates `exercises`, seeds 12 base rows
-2. `database/migration_users_sessions.sql` — creates `users`, `workout_sessions`, `workout_sets`
-3. `database/migration_subgroups.sql` — adds `muscle_subgroup` to `exercises`, inserts ~100 rich rows
-4. `database/migration_routines.sql` — creates `user_workouts`, `user_workout_items`
-5. `database/migration_supersets.sql` — creates `superset_groups`, adds `superset_group_id` FK to `user_workout_items`
-6. `database/migration_rir.sql` — adds `rir` column to `user_workout_items`
-7. `database/migration_progress.sql` — creates `user_goals`, `user_exercise_targets`
-8. `database/migration_onboarding.sql` — adds onboarding columns to `users`
-9. `database/migration_profile.sql` — adds `gender`, `body_weight_kg`, `height_cm`, `date_of_birth`, `weight_unit`, `avatar_color` to `users`
-10. `database/migration_performance.sql` — adds compound/partial indexes for analytics queries (all `CONCURRENTLY`, safe to run on live DB)
-11. `database/migration_pro.sql` — adds `is_pro BOOLEAN DEFAULT false` to `users`
-12. `database/migration_stripe.sql` — adds Stripe subscription fields to `users` (runs after migration_pro.sql)
-13. `database/migration_rep_type.sql` — adds `rep_type VARCHAR(10) DEFAULT 'reps'` to `exercises`; seeds `'duration'` for isometric exercises
-14. `database/migration_grips.sql` — adds `grips TEXT[]` to `exercises` and `grip VARCHAR(20)` to `user_workout_items`
-15. `database/migration_coach_messages.sql` — creates `coach_messages` table
-16. `database/migration_coach_conversations.sql` — creates `coach_conversations`; adds `conversation_id` FK to `coach_messages`
+**Run order and applied-state live in code, not in this file.** The ordered list is
+`database/migrations.manifest.js`; what is actually applied to a given database is
+recorded in that database's `schema_migrations` table. This section used to
+duplicate the order by hand, and drifted twice.
+
+```bash
+npm run db:status     # what's applied / pending — read-only, writes nothing
+npm run db:migrate    # apply everything pending
+npm run db:baseline   # record already-applied migrations, without running them
+```
+
+Against Neon or any other database, pass a connection string (or set `DATABASE_URL`):
+
+```
+node database/migrate.js status --url "postgresql://..."
+```
+
+Running `status` against both local and Neon is how you answer "is production in sync?".
+
+### Baselining a database
+
+For a database that was migrated by hand before the ledger existed. **Name the
+cut-off** — different databases sit at different points, and that is a property
+of the operation, not of the repo:
+
+```
+node database/migrate.js baseline migration_coach_conversations.sql --url "postgresql://..."
+```
+
+With no argument it uses `BASELINE_THROUGH` from the manifest, which tracks
+local. The command prints exactly what it will record and what it will leave
+pending, then requires you to type `yes`. **There is no undo:** a migration
+recorded as baselined will never be run by `up`, so only confirm once you have
+checked that every listed file really is already applied to that database.
+Anything the baseline leaves pending is then applied normally with `up`.
+
+`--yes` skips the prompt for non-interactive use (CI, scripted deploys). A
+stdin that closes without an answer aborts rather than proceeding.
+
+**Adding a migration:** write the `.sql` file, append its filename to the manifest,
+run `npm run db:status` to confirm it shows pending, then `npm run db:migrate`.
+Never rename or reorder an already-applied entry — the ledger keys on filename,
+so a rename reads as a brand-new migration.
+
+Each migration runs with its ledger row in a single transaction, so a failure
+leaves the ledger honest. `migration_performance.sql` uses `CREATE INDEX
+CONCURRENTLY` and cannot run inside a transaction; it predates the ledger, and
+the runner refuses up front rather than failing halfway if a future migration
+needs the same treatment.
 
 ---
 
@@ -45,7 +78,8 @@ Created by `migration_users_sessions.sql`. Extended by multiple migrations.
 | `date_of_birth` | DATE | YES | — | always return as `::text` to avoid timezone shifting |
 | `weight_unit` | VARCHAR(3) | NOT NULL | `'kg'` | `'kg'` \| `'lbs'` — user's preferred display unit |
 | `avatar_color` | VARCHAR(7) | NOT NULL | `'#e8ff47'` | hex color for avatar circle background |
-| `is_pro` | BOOLEAN | NOT NULL | `false` | PRO feature gate — checked by `requirePro` middleware |
+| `is_pro` | BOOLEAN | NOT NULL | `false` | PRO feature gate — **written only by the RevenueCat webhook** (`server/routes/webhooks.js`); read by `requirePro` |
+| `comp_pro_expires_at` | TIMESTAMP | YES | — | Complimentary PRO grant (reviewers/testers/support). NULL = none. Read **only** by `requirePro`; set manually via SQL. Never write `is_pro` to grant a freebie — the next webhook event overwrites it |
 
 **Constraints:** `users_email_key` UNIQUE on `email`  
 **Indexes:** `idx_users_email` on `email`; `idx_users_username` UNIQUE on `username`
@@ -210,7 +244,7 @@ Created by `migration_coach_messages.sql`. One row per message in a coach conver
 ---
 
 ### `coach_conversations`
-Created by `migration_coach_conversations.sql`. One row per named chat thread.
+Created by `migration_coach_conversations.sql`. One row per named chat thread. Context-cache columns added by `migration_coach_context_cache.sql`.
 
 | Column | Type | Nullable | Default | Notes |
 |---|---|---|---|---|
@@ -219,8 +253,33 @@ Created by `migration_coach_conversations.sql`. One row per named chat thread.
 | `title` | TEXT | NOT NULL | `'New chat'` | |
 | `created_at` | TIMESTAMP | NOT NULL | `now()` | |
 | `last_message_at` | TIMESTAMP | NOT NULL | `now()` | updated on each new message |
+| `context_snapshot` | TEXT | YES | — | The coach's rendered system prompt for this thread. Derived cache, not user data — reused verbatim so the prompt stays byte-identical across turns (required for Anthropic's prompt cache to hit) |
+| `context_built_at` | TIMESTAMP | YES | — | When the snapshot was built. Rebuilt when older than `CONTEXT_TTL` (24h) or when the user has logged a set since — see `server/routes/coach.js` |
 
 **Indexes:** `idx_coach_conversations_user` on `(user_id, last_message_at DESC)`
+
+---
+
+### `coach_message_ratings`
+Created by `migration_coach_ratings.sql`. One row per (user, assistant message) — backs the thumbs up/down control and the "report as harmful" escalation Google Play's generative-AI policy requires. **References only: message bodies are never copied here.**
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---|---|---|
+| `id` | SERIAL | NOT NULL | auto | PK |
+| `user_id` | UUID | NOT NULL | — | FK → `users.id` ON DELETE **CASCADE** — account deletion removes ratings outright |
+| `conversation_id` | UUID | YES | — | FK → `coach_conversations.id` ON DELETE **SET NULL** |
+| `coach_message_id` | INTEGER | YES | — | FK → `coach_messages.id` ON DELETE **SET NULL** |
+| `rating` | VARCHAR(10) | NOT NULL | — | CHECK `'up'` \| `'down'` |
+| `feedback_text` | TEXT | YES | — | Optional free text on a down-rating; **scrubbed to NULL by trigger** when the rated message is deleted |
+| `is_harmful` | BOOLEAN | NOT NULL | `false` | Harmful-content escalation; sticky — a later plain rating never retracts it |
+| `created_at` | TIMESTAMP | NOT NULL | `now()` | |
+| `updated_at` | TIMESTAMP | NOT NULL | `now()` | |
+
+**Constraints:** UNIQUE `(user_id, coach_message_id)` — re-rating updates in place  
+**Indexes:** `idx_coach_ratings_user` on `(user_id, coach_message_id)`; `idx_coach_ratings_harmful` on `(created_at DESC)` WHERE `is_harmful` (moderation queue); `idx_coach_ratings_message` on `coach_message_id` and `idx_coach_ratings_conversation` on `conversation_id` (both back the ON DELETE SET NULL actions — without them a conversation delete seq-scans this table per row)  
+**Trigger:** `trg_scrub_coach_rating_feedback` BEFORE DELETE on `coach_messages` — nulls `feedback_text` so an orphaned row records only *that* a rating happened, never anything describing the message
+
+The SET NULL (rather than CASCADE) on both references is deliberate: the harmful-report count must not silently shrink each time a user deletes a conversation.
 
 ---
 
@@ -238,8 +297,11 @@ users
  ├── user_goals         (user_id → CASCADE)
  ├── user_exercise_targets (user_id → CASCADE)
  ├── coach_conversations (user_id → CASCADE)
- │    └── coach_messages (conversation_id → CASCADE)
- └── coach_messages     (user_id → CASCADE)
+ │    ├── coach_messages (conversation_id → CASCADE)
+ │    │    └── coach_message_ratings (coach_message_id → SET NULL + scrub trigger)
+ │    └── coach_message_ratings (conversation_id → SET NULL)
+ ├── coach_messages     (user_id → CASCADE)
+ └── coach_message_ratings (user_id → CASCADE)
 
 exercises
  ├── workout_sets           (exercise_id → CASCADE)

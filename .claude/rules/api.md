@@ -15,7 +15,16 @@ Auth-required routes read `req.user.id` from the JWT cookie — never from the r
 | POST | `/api/auth/refresh` | — (reads refresh cookie) | `{ success: true }` — issues new access token cookie |
 | DELETE | `/api/auth/account` | `{ password }` | **auth required** — re-confirms password, then permanently deletes the user + all their data (CASCADE) and clears cookies |
 
-`user` shape: `{ id, email, username, onboarding_completed, goal, experience, equipment, weight_unit, avatar_color, gender, is_pro }`
+`user` shape: `{ id, email, username, onboarding_completed, goal, experience, equipment, weight_unit, avatar_color, gender, is_pro, is_pro_effective }`
+
+Two PRO fields, and they mean different things:
+
+| Field | Meaning | What reads it |
+|---|---|---|
+| `is_pro` | Raw RevenueCat subscription state. Written **only** by the RevenueCat webhook | Anything about the *subscription itself* — store price display, restore purchases, manage/cancel |
+| `is_pro_effective` | `is_pro` **OR** an unexpired `comp_pro_expires_at`. Computed per request; mirrors `requirePro` exactly | Gating PRO **features** and capability badges in the client |
+
+Never collapse the two: a complimentary user has no subscription to restore or manage, and hand-setting `is_pro` gets overwritten by the next webhook event. Both are assembled by `safeUser()` in `server/routes/auth.js` — every query feeding it must include the `PRO_COLUMNS` fragment.
 
 ## Onboarding — `/api/onboarding`  (auth required)
 
@@ -105,8 +114,11 @@ Template IDs: `'push'`, `'pull'`, `'legs'`, `'full-body'`
 |---|---|---|---|
 | POST | `/api/coach/chat` | `{ messages: [{ role, content }] }` | SSE stream — `data: JSON` lines ending with `data: [DONE]` |
 
-- Non-PRO users receive `403 { error: 'PRO_REQUIRED' }` — client shows `PaywallSheet`
-- The server builds context from the DB before calling Claude: user profile, last 10 sessions, top PRs, per-exercise goal weights, 30-day muscle volume, saved routines, strength trends, and recent cross-conversation chat history (so the coach remembers past chats)
+- Non-PRO users receive `403 { error: 'PRO_REQUIRED' }` — client shows `PaywallSheet`. PRO = RevenueCat's `is_pro` **or** an unexpired `comp_pro_expires_at` (see `requirePro`)
+- The server builds context from the DB before calling Claude: user profile, last 10 sessions, top PRs, per-exercise goal weights, 30-day muscle volume, saved routines, strength trends, and the last 12 cross-conversation messages (so the coach remembers past chats)
+- **The context is built once per conversation**, not per message: the rendered system prompt is cached on `coach_conversations.context_snapshot` and reused until it is >24h old or the user logs a set. This keeps the prompt byte-identical across turns, which is what lets Anthropic's prompt cache return hits (~0.1× input cost) instead of re-billing the whole prompt
+- Token usage is logged per turn as `[coach] usage …` — grep it for real cache hit/write rates
+- Monthly cap: **150** user messages (`MONTHLY_MESSAGE_LIMIT`), 429 `MONTHLY_LIMIT_REACHED` past that. Mirrored in `CoachPage.jsx` and `PaywallSheet.jsx`
 - Uses Anthropic SDK with streaming; client reads via `EventSource`-style fetch with `ReadableStream`
 
 ## Client-side API helpers

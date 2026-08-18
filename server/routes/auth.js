@@ -57,7 +57,17 @@ function clearAuthCookies(res) {
   res.clearCookie('refresh_token', opts);
 }
 
+// Every SELECT that feeds safeUser must include this — it is what makes
+// is_pro_effective correct. Kept as one constant so a new query cannot quietly
+// ship a payload where complimentary users look non-PRO.
+const PRO_COLUMNS = `is_pro,
+              (comp_pro_expires_at IS NOT NULL AND comp_pro_expires_at > now())
+                AS comp_pro_active`;
+
 function safeUser(row) {
+  const isPro   = row.is_pro          ?? false;
+  const compPro = row.comp_pro_active ?? false;
+
   return {
     id:                   row.id,
     email:                row.email,
@@ -69,7 +79,22 @@ function safeUser(row) {
     weight_unit:          row.weight_unit  ?? 'kg',
     avatar_color:         row.avatar_color ?? '#e8ff47',
     gender:               row.gender       ?? null,
-    is_pro:               row.is_pro       ?? false,
+
+    // Raw subscription state, exactly as RevenueCat reports it. Written only
+    // by the RevenueCat webhook. The client uses this for anything about the
+    // *subscription itself* — price display, restore purchases, manage/cancel
+    // — because a complimentary user has none of those to act on.
+    is_pro: isPro,
+
+    // Effective entitlement: what the user can actually DO right now. Mirrors
+    // the requirePro middleware exactly, so client gating and server gating
+    // never disagree. The client gates PRO features on this.
+    //
+    // Deliberately a separate field rather than folding the grant into is_pro:
+    // overloading is_pro would make a complimentary user indistinguishable
+    // from a subscriber, and the webhook would overwrite the lie on its next
+    // event anyway.
+    is_pro_effective: isPro || compPro,
   };
 }
 
@@ -93,7 +118,7 @@ router.post('/register', async (req, res) => {
       `INSERT INTO users (email, password, username)
        VALUES ($1, $2, $3)
        RETURNING id, email, username, onboarding_completed, goal, experience, equipment,
-                 weight_unit, avatar_color, gender, is_pro`,
+                 weight_unit, avatar_color, gender, ${PRO_COLUMNS}`,
       [email.toLowerCase().trim(), hash, username.trim()],
     );
     const user = rows[0];
@@ -123,7 +148,7 @@ router.post('/login', async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT id, email, password, username, onboarding_completed, goal, experience, equipment,
-              weight_unit, avatar_color, gender, is_pro
+              weight_unit, avatar_color, gender, ${PRO_COLUMNS}
          FROM users WHERE email = $1`,
       [email.toLowerCase().trim()],
     );
@@ -195,7 +220,7 @@ router.get('/me', async (req, res) => {
     const payload  = jwt.verify(token, process.env.JWT_SECRET);
     const { rows } = await pool.query(
       `SELECT id, email, username, onboarding_completed, goal, experience, equipment,
-              weight_unit, avatar_color, gender, is_pro
+              weight_unit, avatar_color, gender, ${PRO_COLUMNS}
          FROM users WHERE id = $1`,
       [payload.id],
     );

@@ -1,5 +1,6 @@
 // server/routes/coach.js
 import { Router }     from 'express';
+import rateLimit      from 'express-rate-limit';
 import Anthropic      from '@anthropic-ai/sdk';
 import pool           from '../db/pool.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -8,7 +9,53 @@ import { requirePro }  from '../middleware/requirePro.js';
 const router = Router();
 router.use(requireAuth);
 
+// Ratings are cheap writes, but the endpoint is unauthenticated-adjacent in the
+// sense that any signed-in user can hit it in a loop. Keyed per user rather
+// than per IP (the global IP limiter in index.js already covers that), so one
+// user cannot spend another's budget — households and mobile carriers share IPs.
+//
+// 120 per 15 min is far beyond real use: rating every reply in a long session
+// is a handful of calls, and the coach itself is capped at 150 messages/month.
+const ratingLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  // Mounted only on routes behind requireAuth, so req.user is always present.
+  keyGenerator: req => req.user?.id ?? 'anonymous',
+  message: { success: false, error: 'Too many rating submissions, please slow down.' },
+});
+
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+
+const COACH_MODEL = 'claude-sonnet-4-6';
+
+// ── Tuning constants ─────────────────────────────────────────
+// Monthly user-message cap per PRO subscriber. Mirrored in the client's
+// warning banner and limit message (client/src/pages/CoachPage.jsx) and in the
+// paywall feature list (client/src/components/PaywallSheet.jsx) — change all
+// three together or the app advertises a limit it does not enforce.
+const MONTHLY_MESSAGE_LIMIT = 150;
+
+// How many messages of *other* conversations are folded into the system prompt
+// so the coach remembers past chats. This is the single largest variable chunk
+// of the prompt, and it is paid for on every turn of every conversation.
+// 12 ≈ six exchanges — enough to carry the user's stated preferences and the
+// last thread of advice, without re-sending a transcript.
+const CROSS_CONVERSATION_HISTORY_LIMIT = 12;
+
+// How long a built coaching context may be reused before it is rebuilt.
+//
+// The data in the context only changes meaningfully when the user trains, and
+// that is detected exactly (see getCoachingContext) rather than guessed at —
+// so this TTL is a backstop for everything a set-log doesn't cover: profile
+// edits, a new routine, a changed goal weight, a new bodyweight. Those are
+// low-frequency and low-stakes; being up to a day behind on them costs the
+// user nothing, while rebuilding hourly would re-run 10 queries and mint a new
+// (uncached) system prompt for no benefit.
+//
+// Passed to Postgres as an interval literal.
+const CONTEXT_TTL = '24 hours';
 
 // ── POST /api/coach/chat ─────────────────────────────────────
 // Accepts { messages: [{role, content}] }, builds user context from DB,
@@ -27,14 +74,14 @@ router.post('/chat', requirePro, async (req, res) => {
   );
 
   const monthlyCount = parseInt(monthlyRow.count, 10);
-  if (monthlyCount >= 350) {
+  if (monthlyCount >= MONTHLY_MESSAGE_LIMIT) {
     const now          = new Date();
     const resetDate    = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     const resetDateStr = resetDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     return res.status(429).json({
       success:    false,
       error:      'MONTHLY_LIMIT_REACHED',
-      message:    `Monthly message limit reached (350 messages). Your limit resets on ${resetDateStr}.`,
+      message:    `Monthly message limit reached (${MONTHLY_MESSAGE_LIMIT} messages). Your limit resets on ${resetDateStr}.`,
       reset_date: resetDateStr,
     });
   }
@@ -43,8 +90,168 @@ router.post('/chat', requirePro, async (req, res) => {
     return res.status(400).json({ success: false, error: 'messages array is required' });
   }
 
-  // ── Build context from DB (all queries in parallel) ─────────
   try {
+    const lastUserMsg  = messages[messages.length - 1];
+    const titleSnippet = lastUserMsg.content.slice(0, 60);
+
+    // ── Resolve conversation + coaching context ──────────────
+    // The coaching context is built once per conversation and cached on the
+    // conversation row, so a continuing chat neither re-runs the ~10 context
+    // queries nor re-renders a system prompt Anthropic has already cached.
+    // A new conversation builds once and stores the result on the row it
+    // creates, so nothing is written if the build fails.
+    let convId        = incomingConvId;
+    let systemPrompt;
+    let contextReused = false;
+
+    if (convId) {
+      ({ systemPrompt, reused: contextReused } = await getCoachingContext(userId, convId));
+      await pool.query(
+        `UPDATE coach_conversations SET last_message_at = now() WHERE id = $1 AND user_id = $2`,
+        [convId, userId]
+      );
+    } else {
+      systemPrompt = await buildCoachingContext(userId, null);
+      const { rows: [conv] } = await pool.query(
+        `INSERT INTO coach_conversations
+           (user_id, title, last_message_at, context_snapshot, context_built_at)
+         VALUES ($1, $2, now(), $3, now())
+         RETURNING id`,
+        [userId, titleSnippet, systemPrompt]
+      );
+      convId = conv.id;
+    }
+
+    // ── Stream from Claude ───────────────────────────────────
+    res.setHeader('Content-Type',  'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection',    'keep-alive');
+    // +1 to include the user message we're about to persist
+    res.setHeader('X-Monthly-Message-Count', String(monthlyCount + 1));
+    // Broadcast the conversation id so the client can persist it
+    res.setHeader('X-Conversation-Id', convId);
+
+    // Save the incoming user message before streaming
+    await pool.query(
+      `INSERT INTO coach_messages (user_id, conversation_id, role, content) VALUES ($1, $2, $3, $4)`,
+      [userId, convId, lastUserMsg.role, lastUserMsg.content]
+    );
+
+    let trimmedMessages = messages.slice(-20);
+    if (trimmedMessages[0]?.role === 'assistant') trimmedMessages = trimmedMessages.slice(1);
+
+    // Default 5-minute cache TTL (no `ttl` field). A 1-hour TTL doubles the
+    // write premium (2x vs 1.25x) and is only worth it when conversations
+    // routinely resume after >5-minute gaps — measured, not assumed: compare
+    // the cache=write vs cache=hit counts in the [coach] usage logs.
+    //
+    // Note the cache silently self-disables below Sonnet's 1024-token minimum
+    // prefix — a brand-new user with no training data has a ~860-token prompt,
+    // so they pay no write premium and get no reads until they have data.
+    const stream = anthropic.messages.stream({
+      model:      COACH_MODEL,
+      max_tokens: 1024,
+      system:     [{ type: 'text', text: systemPrompt, cache_control: { type: 'ephemeral' } }],
+      messages:   trimmedMessages,
+    });
+
+    let assistantContent = '';
+    for await (const event of stream) {
+      if (
+        event.type === 'content_block_delta' &&
+        event.delta.type === 'text_delta'
+      ) {
+        assistantContent += event.delta.text;
+        res.write(`data: ${JSON.stringify({ text: event.delta.text })}\n\n`);
+      }
+    }
+
+    if (assistantContent) {
+      await pool.query(
+        `INSERT INTO coach_messages (user_id, conversation_id, role, content)
+         VALUES ($1, $2, 'assistant', $3)`,
+        [userId, convId, assistantContent]
+      );
+    }
+
+    res.write('data: [DONE]\n\n');
+    res.end();
+
+    // Cache accounting — deliberately after the response is closed so it can
+    // never delay a token reaching the user.
+    try {
+      const final = await stream.finalMessage();
+      logTokenUsage({ convId, contextReused, usage: final?.usage });
+    } catch (err) {
+      console.warn('[coach] token usage unavailable:', err.message);
+    }
+
+  } catch (err) {
+    console.error('Coach chat error:', err);
+    if (!res.headersSent) {
+      res.status(500).json({ success: false, error: 'Coach unavailable' });
+    } else {
+      res.write(`data: ${JSON.stringify({ error: 'Stream error' })}\n\n`);
+      res.end();
+    }
+  }
+});
+
+// ── Coaching context ─────────────────────────────────────────
+// Returns the cached system prompt for a conversation, rebuilding it when it
+// has gone stale. Two triggers, both cheap to evaluate in one indexed query:
+//
+//   1. Age    — older than CONTEXT_TTL (backstop for profile / routine /
+//               goal-weight edits, which no other signal covers).
+//   2. Training — the user has logged a set since the snapshot was built. This
+//               is the change that actually matters to coaching advice, so it
+//               is detected exactly rather than waited out.
+//
+// Reusing the snapshot is what makes the system prompt byte-identical across
+// turns, which is the precondition for Anthropic's prompt cache to return a
+// hit — a rebuilt prompt with one different character is a full-price miss.
+async function getCoachingContext(userId, convId) {
+  const { rows: [row] } = await pool.query(
+    `SELECT c.context_snapshot,
+            (c.context_snapshot IS NULL
+             OR c.context_built_at IS NULL
+             OR c.context_built_at < now() - $3::interval
+             OR EXISTS (
+                  SELECT 1
+                    FROM workout_sets s
+                   WHERE s.user_id   = c.user_id
+                     AND s.logged_at > c.context_built_at
+                )) AS needs_rebuild
+       FROM coach_conversations c
+      WHERE c.id = $1 AND c.user_id = $2`,
+    [convId, userId, CONTEXT_TTL]
+  );
+
+  // Unknown or not-owned conversation: build fresh and cache nothing. The
+  // caller's writes are user-scoped, so this cannot leak another user's data.
+  if (!row) {
+    return { systemPrompt: await buildCoachingContext(userId, convId), reused: false };
+  }
+
+  if (!row.needs_rebuild) {
+    return { systemPrompt: row.context_snapshot, reused: true };
+  }
+
+  const systemPrompt = await buildCoachingContext(userId, convId);
+  await pool.query(
+    `UPDATE coach_conversations
+        SET context_snapshot = $1,
+            context_built_at = now()
+      WHERE id = $2 AND user_id = $3`,
+    [systemPrompt, convId, userId]
+  );
+  return { systemPrompt, reused: false };
+}
+
+// Builds the coach's system prompt from the user's training data.
+// Expensive — ~10 parallel queries — which is exactly why the result is cached
+// per conversation by getCoachingContext rather than rebuilt per message.
+async function buildCoachingContext(userId, excludeConvId) {
     const [profileRes, sessionsRes, prsRes, volumeRes, goalRes, trendsRes, routinesRes, targetsRes, historyRes] = await Promise.all([
       // User profile (full)
       pool.query(
@@ -197,8 +404,8 @@ router.post('/chat', requirePro, async (req, res) => {
           WHERE user_id = $1
             AND ($2::uuid IS NULL OR conversation_id IS DISTINCT FROM $2)
           ORDER BY created_at DESC
-          LIMIT 40`,
-        [userId, incomingConvId]
+          LIMIT $3`,
+        [userId, excludeConvId, CROSS_CONVERSATION_HISTORY_LIMIT]
       ),
     ]);
 
@@ -212,87 +419,40 @@ router.post('/chat', requirePro, async (req, res) => {
     const targets    = targetsRes.rows;
     const history    = historyRes.rows.slice().reverse(); // oldest → newest
 
-    // ── System prompt ────────────────────────────────────────
-    const systemPrompt = buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal, routines, trends, targets, history);
+    return buildSystemPrompt(profile, sessions, prs, volume, weeklyGoal, routines, trends, targets, history);
+}
 
-    // ── Stream from Claude ───────────────────────────────────
-    res.setHeader('Content-Type',  'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection',    'keep-alive');
-    // +1 to include the user message we're about to persist
-    res.setHeader('X-Monthly-Message-Count', String(monthlyCount + 1));
+// ── Token / cache accounting ─────────────────────────────────
+// Anthropic bills cache writes at ~1.25x the base input rate and cache reads
+// at ~0.1x, so prompt caching is only a win when reads outnumber writes. A
+// one-message conversation pays the write premium and never reads it back.
+//
+// Rather than assume the caching helps, log what the API actually reports:
+//   grep '[coach] usage' over the server logs to get the real hit/write mix
+//   and the billed-vs-uncached ratio for our usage pattern.
+//
+// billed_input_eq / uncached_input_eq are expressed in full-price input-token
+// equivalents, so the two are directly comparable regardless of prompt size.
+function logTokenUsage({ convId, contextReused, usage }) {
+  if (!usage) return;
 
-    // Resolve or create conversation
-    let convId = incomingConvId;
+  const fresh   = usage.input_tokens                ?? 0;
+  const written = usage.cache_creation_input_tokens ?? 0;
+  const read    = usage.cache_read_input_tokens     ?? 0;
+  const output  = usage.output_tokens               ?? 0;
 
-    const lastUserMsg = messages[messages.length - 1];
-    const titleSnippet = lastUserMsg.content.slice(0, 60);
+  const billed   = fresh + written * 1.25 + read * 0.1;
+  const uncached = fresh + written + read;
+  const saved    = uncached > 0 ? ((1 - billed / uncached) * 100).toFixed(1) : '0.0';
+  const cache    = read > 0 ? 'hit' : written > 0 ? 'write' : 'none';
 
-    if (!convId) {
-      const { rows: [conv] } = await pool.query(
-        `INSERT INTO coach_conversations (user_id, title, last_message_at)
-         VALUES ($1, $2, now()) RETURNING id`,
-        [userId, titleSnippet]
-      );
-      convId = conv.id;
-    } else {
-      await pool.query(
-        `UPDATE coach_conversations SET last_message_at = now() WHERE id = $1 AND user_id = $2`,
-        [convId, userId]
-      );
-    }
-
-    // Broadcast the conversation id so the client can persist it
-    res.setHeader('X-Conversation-Id', convId);
-
-    // Save the incoming user message before streaming
-    await pool.query(
-      `INSERT INTO coach_messages (user_id, conversation_id, role, content) VALUES ($1, $2, $3, $4)`,
-      [userId, convId, lastUserMsg.role, lastUserMsg.content]
-    );
-
-    let trimmedMessages = messages.slice(-20);
-    if (trimmedMessages[0]?.role === 'assistant') trimmedMessages = trimmedMessages.slice(1);
-
-    const stream = anthropic.messages.stream({
-      model:      'claude-sonnet-4-6',
-      max_tokens: 1024,
-      system:     [{ type: 'text', text: systemPrompt, cache_control: { type: 'ephemeral' } }],
-      messages:   trimmedMessages,
-    });
-
-    let assistantContent = '';
-    for await (const event of stream) {
-      if (
-        event.type === 'content_block_delta' &&
-        event.delta.type === 'text_delta'
-      ) {
-        assistantContent += event.delta.text;
-        res.write(`data: ${JSON.stringify({ text: event.delta.text })}\n\n`);
-      }
-    }
-
-    if (assistantContent) {
-      await pool.query(
-        `INSERT INTO coach_messages (user_id, conversation_id, role, content)
-         VALUES ($1, $2, 'assistant', $3)`,
-        [userId, convId, assistantContent]
-      );
-    }
-
-    res.write('data: [DONE]\n\n');
-    res.end();
-
-  } catch (err) {
-    console.error('Coach chat error:', err);
-    if (!res.headersSent) {
-      res.status(500).json({ success: false, error: 'Coach unavailable' });
-    } else {
-      res.write(`data: ${JSON.stringify({ error: 'Stream error' })}\n\n`);
-      res.end();
-    }
-  }
-});
+  console.log(
+    `[coach] usage conv=${convId} ctx=${contextReused ? 'reused' : 'rebuilt'} ` +
+    `cache=${cache} input=${fresh} cache_write=${written} cache_read=${read} ` +
+    `output=${output} billed_input_eq=${billed.toFixed(0)} ` +
+    `uncached_input_eq=${uncached} saved=${saved}%`
+  );
+}
 
 // ── GET /api/coach/conversations ─────────────────────────────
 // Returns the user's conversations, newest first.
@@ -326,17 +486,123 @@ router.get('/messages', requirePro, async (req, res) => {
     return res.status(400).json({ success: false, error: 'conversation_id is required' });
   }
   try {
+    // `id` and the user's own rating come along so the client can render the
+    // feedback control in its correct state. Additive only — existing
+    // consumers that read { role, content } are unaffected.
     const { rows } = await pool.query(
-      `SELECT role, content
-       FROM coach_messages
-       WHERE user_id = $1 AND conversation_id = $2
-       ORDER BY created_at ASC`,
+      `SELECT m.id, m.role, m.content,
+              r.rating, r.is_harmful
+       FROM coach_messages m
+       LEFT JOIN coach_message_ratings r
+         ON r.coach_message_id = m.id AND r.user_id = m.user_id
+       WHERE m.user_id = $1 AND m.conversation_id = $2
+       ORDER BY m.created_at ASC`,
       [userId, conversation_id]
     );
     res.json({ success: true, messages: rows });
   } catch (err) {
     console.error('coach messages fetch error:', err);
     res.status(500).json({ success: false, error: 'Could not load messages' });
+  }
+});
+
+// ── GET /api/coach/messages/latest?conversation_id=xxx ───────
+// Returns the id of the newest assistant message in a conversation.
+//
+// The chat endpoint streams tokens and only persists the assistant row once
+// the stream completes, so the client has no id for a reply it just received.
+// Rather than change the SSE contract, the client calls this once after a
+// stream finishes to attach a real coach_messages.id to the rendered bubble.
+router.get('/messages/latest', async (req, res) => {
+  const userId = req.user.id;
+  const { conversation_id } = req.query;
+  if (!conversation_id) {
+    return res.status(400).json({ success: false, error: 'conversation_id is required' });
+  }
+  try {
+    const { rows: [row] } = await pool.query(
+      `SELECT id
+       FROM coach_messages
+       WHERE user_id = $1 AND conversation_id = $2 AND role = 'assistant'
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [userId, conversation_id]
+    );
+    res.json({ success: true, id: row?.id ?? null });
+  } catch (err) {
+    console.error('coach latest message error:', err);
+    res.status(500).json({ success: false, error: 'Could not load message' });
+  }
+});
+
+// ── POST /api/coach/messages/:id/rating ──────────────────────
+// Records a thumbs up / thumbs down on an assistant message, with optional
+// free-text feedback and an optional "harmful or inappropriate" escalation
+// (required by Google Play's generative-AI policy).
+//
+// Deliberately NOT behind requirePro: reporting harmful AI output must never
+// be blocked by subscription state. Ownership is still enforced below — a user
+// can only rate an assistant message in their own conversation.
+//
+// Stores references only. Message bodies are never copied into this table.
+router.post('/messages/:id/rating', ratingLimiter, async (req, res) => {
+  const userId = req.user.id;
+  const messageId = parseInt(req.params.id, 10);
+  const { rating, feedback_text, is_harmful } = req.body ?? {};
+
+  if (!Number.isInteger(messageId)) {
+    return res.status(400).json({ success: false, error: 'Invalid message id' });
+  }
+  if (rating !== 'up' && rating !== 'down') {
+    return res.status(400).json({ success: false, error: "rating must be 'up' or 'down'" });
+  }
+
+  // Only a down-rating carries feedback or an escalation.
+  const harmful = rating === 'down' && is_harmful === true;
+  const text =
+    rating === 'down' && typeof feedback_text === 'string' && feedback_text.trim()
+      ? feedback_text.trim().slice(0, 2000)
+      : null;
+
+  try {
+    // Ownership + eligibility: the message must be the user's own, and must be
+    // coach output rather than something they wrote themselves.
+    const { rows: [msg] } = await pool.query(
+      `SELECT id, conversation_id
+       FROM coach_messages
+       WHERE id = $1 AND user_id = $2 AND role = 'assistant'`,
+      [messageId, userId]
+    );
+    if (!msg) {
+      return res.status(404).json({ success: false, error: 'Message not found' });
+    }
+
+    // Re-rating replaces the previous verdict. is_harmful is sticky: once a
+    // user has escalated a message, a later plain rating must not silently
+    // retract the report.
+    const { rows: [saved] } = await pool.query(
+      `INSERT INTO coach_message_ratings
+         (user_id, conversation_id, coach_message_id, rating, feedback_text, is_harmful)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (user_id, coach_message_id) DO UPDATE
+         SET rating        = EXCLUDED.rating,
+             feedback_text = COALESCE(EXCLUDED.feedback_text, coach_message_ratings.feedback_text),
+             is_harmful    = coach_message_ratings.is_harmful OR EXCLUDED.is_harmful,
+             updated_at    = now()
+       RETURNING id, rating, is_harmful`,
+      [userId, msg.conversation_id, messageId, rating, text, harmful]
+    );
+
+    if (saved.is_harmful) {
+      console.warn(
+        `[coach] harmful content report — rating_id=${saved.id} message_id=${messageId} user_id=${userId}`
+      );
+    }
+
+    res.json({ success: true, rating: saved.rating, is_harmful: saved.is_harmful });
+  } catch (err) {
+    console.error('coach rating error:', err);
+    res.status(500).json({ success: false, error: 'Could not save rating' });
   }
 });
 

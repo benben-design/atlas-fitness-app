@@ -12,7 +12,7 @@ import {
 import styles from './PaywallSheet.module.css';
 
 const BULLETS = [
-  'AI Coach — 350 messages/month',
+  'AI Coach — 150 messages/month',
   'AI Workout Generator',
   'Smart weight suggestions',
 ];
@@ -61,10 +61,14 @@ export default function PaywallSheet({ onClose, feature = 'Pro Features' }) {
   }, [supported]);
 
   // Shared success path: unlock immediately (local), then reconcile with the
-  // server once the webhook writes is_pro. is_pro is read the same way everywhere
-  // — we only update the cached user object, changing nothing about how it's read.
+  // server once the webhook writes is_pro. We only update the cached user
+  // object, changing nothing about how it's read.
+  //
+  // Both flags are set because this is a real purchase: is_pro is genuinely
+  // true now (the webhook is about to confirm it), and effective entitlement
+  // follows from it. refreshUser() below replaces both with server truth.
   const onProUnlocked = () => {
-    patchUser({ is_pro: true });
+    patchUser({ is_pro: true, is_pro_effective: true });
     refreshUser();            // fire-and-forget; syncs the authoritative value
     onClose();
   };

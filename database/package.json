@@ -1,0 +1,6 @@
+{
+  "//": "Marker file only — makes database/*.js load as ES modules (migrate.js and migrations.manifest.js). The repo root is CommonJS because scripts/kill-ports.js uses require(). No dependencies of its own: pg is a devDependency of the repo root, which node resolves by walking up from this directory.",
+  "name": "fitness-app-database",
+  "private": true,
+  "type": "module"
+}
