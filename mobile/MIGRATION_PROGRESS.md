@@ -33,7 +33,10 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 - After any .env change, fully restart the server.
 - Android MCP: never tap, type or launch anything in the installed **Atlas** app
   (`com.benbarshai.atlas`, the Capacitor build). It talks to the production API. Interact only
-  with the development app. Take phone screenshots only when the current task needs them.
+  with the development app. Take phone screenshots only when the current task needs them, and
+  only after checking that Atlas Dev is the foreground app. It is Ben's personal phone: on
+  2026-10-17 one capture caught another app while Ben was using the phone. It was deleted
+  immediately, and the check is now mandatory.
 - Never build, sync or run the Capacitor app from this copy (`client/android`, `npx cap ...`,
   `npm run build` / `npm run preview` in `client/`). Its bundled API URL is production.
 - These rules are also in `.claude/rules/rn-migration.md`, so every session loads them
@@ -127,17 +130,58 @@ Status 2026-10-17, after Ben's decision Q12:
     - Metro reached over `adb reverse tcp:8081 tcp:8081`; the bundle loaded (1270 modules).
     - The "ATLAS DEV" screen renders with a light status bar on the dark background.
     - No red screen. The JS log only shows `Running "main"`.
-  - Run loop:
-    1. `adb reverse tcp:8081 tcp:8081`.
-    2. `npx expo start --dev-client` in `mobile/`.
-    3. Open the app with
-       `adb shell am start -a android.intent.action.VIEW -d "exp+atlas://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081" com.benbarshai.atlas.dev`.
+  - Run loop (updated in step 2): `adb reverse` does not carry traffic over wireless adb, so
+    Metro runs in LAN mode:
+    1. `npx expo start --dev-client` in `mobile/`.
+    2. Open the app with
+       `adb shell am start -a android.intent.action.VIEW -d "exp+atlas://expo-development-client/?url=http%3A%2F%2F10.0.0.20%3A8081" com.benbarshai.atlas.dev`
+       (PC LAN IP 10.0.0.20).
+    3. Go to a route with `adb shell am start -a android.intent.action.VIEW -d "atlas-dev://<route>" com.benbarshai.atlas.dev`.
+  - Use the adb at the real SDK path
+    (`%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`, the same one the MCP uses). Running it
+    through the `C:\AndroidSdk` junction as well made the adb server restart and drop the phone.
   - Rebuild the APK only after native changes. JS changes reload through Metro.
+- Phase 1, step 2 (2026-10-17): **3D spike: GO with a decoded model.**
+  - **Draco: no-go.** The web's Draco GLB fails in React Native with
+    `ReferenceError: Property 'Worker' doesn't exist`, because three's DRACOLoader needs Web
+    Workers. Confirms risk R1.
+  - **Decoded GLB: works.**
+    - The file is `assets/models/ecorche-plain.glb`, 3.4 MB versus 703 KB with Draco, 237
+      meshes. It is generated reproducibly by `npm run model:decode` (gltf-transform), from the
+      web model.
+    - Rendered with React Three Fiber 9 (native) and expo-gl. The look matches the web: same
+      colors, lights, camera and idle auto-rotation.
+  - Measured on Ben's Samsung SM-S947B in a **development** build (JS dev mode; release will
+    be faster). The phone is a flagship, so it is not a mid-range reference.
+    - **First frame 1298 ms** after opening the screen.
+    - **60 FPS** steady while auto-rotating, about 119 FPS when still (120 Hz screen).
+    - About 637 MB total PSS in the dev build. Re-measure in a release build.
+  - **Tap selection works:** tapping the abdomen selected `Rectus_Abdominis`, mapped to group
+    `abs`. The mesh turned gold and the rotation stopped, as on the web.
+  - Fixes made along the way:
+    - `metro.config.js` resolves every `three` import to its ES module build. The CommonJS
+      build calls Node's `process.emitWarning` and crashed with "undefined is not a function".
+      This also keeps a single three instance.
+    - `expo-keep-awake` keeps the screen on in development builds while the app is open.
+  - Still to build in Phase 3 (Home), with no blocker found:
+    - Drag to rotate and pinch to zoom: OrbitControls / CameraControls are not part of drei
+      native, so these will use gesture-handler.
+    - Camera zoom-to-group animation.
+    - The hover/press label.
+    - The panel's mini preview.
+  - Spike code: `app/spike-3d.js` (throwaway), `src/data/muscleMeshes.js` (copied unchanged
+    from the web, 74 mesh mappings).
 
 ### Next
-- Phase 1, step 2: the 3D spike (plan section 9.1). First load `ecorche.glb` with R3F native,
-  expo-gl and drei native, and test Draco. Then the decoded fallback if needed. Then measure
-  load time and FPS. Then highlight, tap and rotate parity.
+- Phase 1, step 3: coach streaming spike (plan section 9.2).
+  1. Start the local server (`npm run dev:server` from the repo root, after checking that ports
+     3001 and 5173 are free and the original project is not running).
+  2. Create the local `testPro` user in `fitness_app_rn` (approved by Ben) with a
+     `comp_pro_expires_at` grant.
+  3. From the app, stream `/api/coach/chat` through `expo/fetch` with
+     `Accept-Encoding: identity`, and record token timing.
+- Step 4: the Bearer auth server change in its own commit (plan section 6), plus login,
+  refresh and logout from the app. Then write the Phase 1 results and STOP for Ben's approval.
 
 ### Decisions
 - DB copy via `createdb -T` (a block-level template copy, verified identical) rather than

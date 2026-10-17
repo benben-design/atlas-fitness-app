@@ -151,7 +151,7 @@ so `useWorkout` ports unchanged apart from async reads.
 ### 4.5 3D muscle model (`MuscleModel.jsx`, `MusclePreview.jsx`)
 - [ ] Loads `ecorche.glb` (Draco-compressed, 703 KB); a placeholder body shows while it loads
 - [ ] Bones in ivory (#e8dcc8, not tappable); mapped muscles in red (#c0392b); unmapped non-bone meshes at 40% opacity
-- [ ] `MESH_TO_MUSCLE` (75 meshes -> 12 groups) copied unchanged
+- [ ] `MESH_TO_MUSCLE` (74 meshes -> 12 groups) copied unchanged (done in the spike: `src/data/muscleMeshes.js`)
 - [ ] Tap a muscle: the tapped mesh turns gold (#f5c518), the camera animates to fit the whole group (+15%), and the exercise panel opens for that group
 - [ ] Hovered or pressed mesh in lime with a floating label of the group name in capitals (on touch, the label shows during press)
 - [ ] Drag to rotate (vertical angle limited to 30-150 degrees), zoom distance 1-10, auto-rotate while idle (speed 0.3)
@@ -445,7 +445,7 @@ expiry (Q8).
 | recharts 3 | **react-native-gifted-charts** (fallback: victory-native) | 1.4.81 (2026-10) / 42.0.1 | SVG-based on `react-native-svg` (already needed for icons). Has bar and line charts, reference lines, value labels and custom data points, enough for the frequency, volume and strength charts. victory-native needs Skia (larger APK). The heatmap is plain Views |
 | react-markdown 10 | **react-native-marked** | 8.3.2 (2026-09) | Maintained. `react-native-markdown-display` was last released 2023-12. Check rendering cost while the reply streams |
 | html2canvas | **react-native-view-shot** (`captureRef`) + `expo-file-system` | 6.1.1 (pin) | Renders an off-screen 390x693 card to PNG at 3x. Transparent PNG, blur and glow fidelity are tested in Phase 4 |
-| three, @react-three/fiber 8, drei 9 | **@react-three/fiber 9** (`/native`) + **expo-gl** + **@react-three/drei 10** (`/native`) + three | 9.8.2 / ~58.0.3 / 10.7.9 / 0.186.1 | R3F 9 pairs with React 19. Draco is the main risk (Phase 1 spike, R1) |
+| three, @react-three/fiber 8, drei 9 | **@react-three/fiber 9** (`/native`) + **expo-gl** + **@react-three/drei 10** (`/native`) + three | 9.8.2 / ~58.0.3 / 10.7.9 / 0.186.1 (pinned) | R3F 9 pairs with React 19. Verified on device in the spike: Draco does not work (no Web Workers), so the app ships a decoded GLB. Metro resolves `three` to its ES module build. Meshopt is off (its decoder needs WebAssembly, which Hermes lacks) |
 | @capacitor/camera | **expo-image-picker** (`launchImageLibraryAsync`) | ~58.0.10 (pin) | The docs say no permission request is needed to open the library. Block CAMERA and RECORD_AUDIO with the config plugin, and check which storage permissions end up in the manifest |
 | @capacitor/share | **expo-sharing** (`shareAsync` with the PNG file URI) | ~58.0.19 (pin) | Shares a file to other apps, like `Share.share({ files })` |
 | @capacitor/status-bar | **expo-status-bar** + `react-native-safe-area-context` + `expo-system-ui` | pins | Edge-to-edge is the default on modern Android; insets come from safe-area-context |
@@ -557,10 +557,10 @@ bar, splash, icon and RevenueCat.
 
 ## 11. Risks (ranked)
 
-1. **R1 - Draco on React Native (high).** three's DRACOLoader normally needs WASM and Web
-   Workers. No official source confirms Draco decoding on Hermes. Mitigation: the spike's
-   fallback order. An uncompressed model makes the APK bigger, and the WebView fallback costs
-   touch-feel and memory.
+1. **R1 - Draco on React Native (high). Resolved in the Phase 1 spike (2026-10-17).** Draco
+   fails (`Property 'Worker' doesn't exist`). The decoded GLB (3.4 MB) renders at 60 FPS with
+   working tap selection. The app ships the decoded model (`npm run model:decode`). Still to
+   verify: performance on a mid-range phone and in a release build.
 2. **R2 - Coach streaming is already buffered by the server (high, verified mechanism).** The
    global `compression()` gzips or brotli-compresses `text/event-stream`, and the route never
    flushes. In an isolated test with the same middleware, the whole stream arrived as one chunk.

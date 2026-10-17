@@ -27,7 +27,9 @@ copy always works on `rn-migration`.
 - Existing bugs go into `mobile/KNOWN_BUGS.md`. Do not fix them unless they block the current
   step.
 - Android MCP / adb: never tap, type or launch anything in the installed production Atlas app
-  (`com.benbarshai.atlas`). Use only the development app (`com.benbarshai.atlas.dev`).
+  (`com.benbarshai.atlas`). Use only the development app (`com.benbarshai.atlas.dev`). Ben uses
+  this phone personally: before every screenshot or tap, check that Atlas Dev is the foreground
+  app. If it is not, capture nothing and ask Ben for the phone.
 - Talk to Ben in Hebrew. Code, comments, commit messages and docs are in English. Use plain
   hyphens only, never em or en dashes.
 
