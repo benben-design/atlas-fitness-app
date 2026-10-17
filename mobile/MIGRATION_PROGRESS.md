@@ -17,6 +17,8 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 | Database | `fitness_app_rn` on local PostgreSQL 15.4 (`localhost:5432`), a full copy of `fitness_app` made with `createdb -T` |
 | Server config | `server/.env`: only `DB_NAME` changed (`fitness_app` -> `fitness_app_rn`). The file is gitignored and untracked |
 | Postgres tools | `C:\Program Files\PostgreSQL\15\bin` (on PATH). A PostgreSQL 18 server also runs on port 5433. This project does not use it |
+| Android MCP | `@mobilenext/mobile-mcp` 1.0.11 (pinned), added 2026-10-17 with `claude mcp add mobile-mcp -s local -e MOBILEMCP_DISABLE_TELEMETRY=1 -- npx -y @mobilenext/mobile-mcp@1.0.11`. Local scope: stored in `~/.claude.json` for this folder only, not in git. Uses adb from `%LOCALAPPDATA%\Android\Sdk\platform-tools`. Device seen: Samsung SM-S947B over wireless debugging. Remove with `claude mcp remove mobile-mcp -s local` |
+| Android toolchain | Android Studio installed; SDK at `%LOCALAPPDATA%\Android\Sdk`; no emulator (AVD) created yet; `java` on PATH is 1.8, so RN builds need JDK 17+ (Android Studio's bundled JBR) |
 
 ### Rules
 
@@ -27,6 +29,9 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
   time. Always start the server via `npm run dev` or `npm run dev:server` (both free the ports
   first). After any EADDRINUSE error, treat every result from that run as invalid and re-run.
 - After any .env change, fully restart the server.
+- Android MCP: never tap, type or launch anything in the installed **Atlas** app
+  (`com.benbarshai.atlas`, the Capacitor build). It talks to the production API. Interact only
+  with the development app. Take phone screenshots only when the current task needs them.
 
 ### Checks (2026-10-17)
 
@@ -104,10 +109,22 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 - Phase 0 was done by reading every client file and the server routes directly. The planned
   parallel-agent workflow could not run: its first attempt hit the session usage limit, and the
   Workflow tool was unavailable afterwards.
-- Proposals that await Ben's answers (plan section 12): SDK 58, expo-router, JavaScript, local
-  builds, Bearer opt-in through `X-Auth-Mode: token`, own Sheet component, gifted-charts,
+- Proposals that await Ben's answers (plan section 12): SDK 58, expo-router, local builds,
+  Bearer opt-in through `X-Auth-Mode: token`, own Sheet component, gifted-charts,
   reorderable-list, react-native-marked, view-shot, AsyncStorage with the same keys.
+- Ben, 2026-10-17:
+  - Language is **JavaScript**; TypeScript may come later (Q3).
+  - A local `testPro` user may be created in `fitness_app_rn` for testing (Q7). Create it when
+    the coach spike needs it.
+  - The app is not on Play yet. The Capacitor build was only installed on Ben's phone, so there
+    is no versionCode constraint and no store users to migrate (Q13, Q15).
+  - The original project's `main` is the main version.
+- Android MCP installed (see Environment) so the device can be inspected during Phases 1-5.
 
 ### Open questions
-- `MIGRATION_PLAN.md` section 12 (16 questions).
-- Open risks 1-8 above: which safeguards to apply (also Q12).
+- To confirm (my reading of Ben's numbered answers): Q6 the streaming spike may send
+  `Accept-Encoding: identity`, with a separate server fix later; Q10 the +15 minute duration
+  rule is intentional and kept.
+- Still open: Q1 SDK 58 or 57; Q2 expo-router; Q4 local builds; a separate `.dev` application id
+  during development, so the dev build does not replace the Atlas app already on Ben's phone;
+  Q12 which isolation safeguards to apply; the rest of `MIGRATION_PLAN.md` section 12.
