@@ -115,23 +115,29 @@ Status 2026-10-17, after Ben's decision Q12:
 - Phase 0 approved by Ben (2026-10-17). All recommendations accepted: see `MIGRATION_PLAN.md`
   section 12a. Isolation safeguards applied (see the risk status above).
 
-- Phase 1, step 1, part 1 (2026-10-17): minimal Expo app in `mobile/`:
+- Phase 1, step 1 (2026-10-17): minimal Expo app in `mobile/`, **running on Ben's phone**:
   - Setup: SDK 58, JavaScript, expo-router (`main: expo-router/entry`), `expo-dev-client`,
     `app.config.js` variants (Atlas Dev `com.benbarshai.atlas.dev` by default; Atlas
     `com.benbarshai.atlas` only with `APP_VARIANT=production`), and the Windows build plugin.
-  - Checks: `expo-doctor` passed 20/20, and `expo config` shows both variants as intended.
-  - Build: the debug APK builds (arm64-v8a, BUILD SUCCESSFUL).
-  - **Not yet run on the phone.** Wireless debugging disconnected before the install.
+  - Checks before the device: `expo-doctor` passed 20/20, `expo config` shows both variants as
+    intended, and the debug APK builds (arm64-v8a).
+  - Verified on the device:
+    - Installed as a separate app next to the Capacitor Atlas, whose `lastUpdateTime` did not
+      change.
+    - Metro reached over `adb reverse tcp:8081 tcp:8081`; the bundle loaded (1270 modules).
+    - The "ATLAS DEV" screen renders with a light status bar on the dark background.
+    - No red screen. The JS log only shows `Running "main"`.
+  - Run loop:
+    1. `adb reverse tcp:8081 tcp:8081`.
+    2. `npx expo start --dev-client` in `mobile/`.
+    3. Open the app with
+       `adb shell am start -a android.intent.action.VIEW -d "exp+atlas://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081" com.benbarshai.atlas.dev`.
+  - Rebuild the APK only after native changes. JS changes reload through Metro.
 
 ### Next
-- Reconnect the phone (Developer options > Wireless debugging on, or USB). Then:
-  1. `adb install -r` the APK (it must appear as a separate "Atlas Dev"; confirm the Capacitor
-     Atlas stays untouched).
-  2. `adb reverse tcp:8081 tcp:8081`.
-  3. Start Metro from `mobile/` with `npx expo start --dev-client`.
-  4. Open the app.
-  5. Verify the "ATLAS DEV" screen with no red screen and a clean log.
-- Then the 3D spike (plan section 9.1).
+- Phase 1, step 2: the 3D spike (plan section 9.1). First load `ecorche.glb` with R3F native,
+  expo-gl and drei native, and test Draco. Then the decoded fallback if needed. Then measure
+  load time and FPS. Then highlight, tap and rotate parity.
 
 ### Decisions
 - DB copy via `createdb -T` (a block-level template copy, verified identical) rather than
@@ -163,6 +169,12 @@ Status 2026-10-17, after Ben's decision Q12:
   app talks to `localhost` on the PC with no LAN IP and no firewall rule. This replaces the
   `10.0.2.2` / LAN IP idea in plan section 3.
 
+- Ben decided to **keep the current local Postgres password** for now (2026-10-17). The risk is
+  low: Postgres accepts only localhost connections (pg_hba, scram-sha-256), and no firewall rule
+  exposes ports 5432/5433 (network profile Public). Rotate it if the same password is used
+  anywhere else, or before Postgres is ever opened to the network.
+- Ben's phone runs Android 16 (SDK 36) in Hebrew. The app must stay LTR (parity item added to
+  plan section 4.1). Check `I18nManager` / the `expo-localization` RTL settings in Phase 2.
+
 ### Open questions
-- None blocking. Ben still has to rotate the local Postgres password (instructions were given in
-  chat on 2026-10-17).
+- None blocking.

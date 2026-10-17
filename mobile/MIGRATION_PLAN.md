@@ -115,6 +115,7 @@ so `useWorkout` ports unchanged apart from async reads.
 - [ ] Android back: closes the exit dialog if open; on routine detail or Profile -> back; on Workouts, History, Progress or Coach -> Home; on Home -> "LEAVING?" dialog (STAY / LEAVE exits the app); on the active workout, auth or onboarding -> app goes to the background (session stays alive)
 - [ ] Status bar with light icons on the dark background (#0a0a0f); content respects the safe areas
 - [ ] Splash stays until the first screen has rendered, with no white flash (splash background #0a0d16)
+- [ ] Layout stays left-to-right on a phone set to Hebrew or another RTL language. The web app is English and always LTR. Ben's phone is in Hebrew, and the Expo dev menu already renders mirrored there
 
 ### 4.2 Auth (`AuthPage.jsx`, `useAuth.jsx`)
 - [ ] One screen with Sign In / Sign Up modes; the toggle link switches mode and clears all fields and errors
