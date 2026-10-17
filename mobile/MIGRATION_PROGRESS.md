@@ -182,6 +182,16 @@ Status 2026-10-17, after Ben's decision Q12:
      `Accept-Encoding: identity`, and record token timing.
 - Step 4: the Bearer auth server change in its own commit (plan section 6), plus login,
   refresh and logout from the app. Then write the Phase 1 results and STOP for Ben's approval.
+- Ben's direction for the next session (2026-10-17): move on to the app itself and its
+  features, following the plan. Order: finish Phase 1 steps 3-4 (both are short, and the coach
+  and auth screens depend on them), write the Phase 1 report, then Phase 2 (foundation:
+  navigation, theme, API layer, auth screens, app shell), then Phase 3 screens in the planned
+  order.
+- Session start checklist:
+  1. Read this file and `MIGRATION_PLAN.md`, and check `git log`.
+  2. Confirm ports 3001, 5173 and 8081 are free and the original project is not running.
+  3. Reconnect the phone (Wireless debugging), using the adb at the real SDK path.
+  4. Start Metro in LAN mode.
 
 ### Decisions
 - DB copy via `createdb -T` (a block-level template copy, verified identical) rather than
