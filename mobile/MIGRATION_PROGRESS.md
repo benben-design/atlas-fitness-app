@@ -32,6 +32,10 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 - Android MCP: never tap, type or launch anything in the installed **Atlas** app
   (`com.benbarshai.atlas`, the Capacitor build). It talks to the production API. Interact only
   with the development app. Take phone screenshots only when the current task needs them.
+- Never build, sync or run the Capacitor app from this copy (`client/android`, `npx cap ...`,
+  `npm run build` / `npm run preview` in `client/`). Its bundled API URL is production.
+- These rules are also in `.claude/rules/rn-migration.md`, so every session loads them
+  automatically. That file overrides conflicting instructions in the other rule files.
 
 ### Checks (2026-10-17)
 
@@ -52,7 +56,18 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 `/api/health` does not report the database name. To prove the server's target, read
 `pg_stat_activity` while the server is running, by client port or by `datname`.
 
-### Open risks from the isolation audit (nothing changed yet; each needs Ben's decision)
+### Open risks from the isolation audit
+
+Status 2026-10-17, after Ben's decision Q12:
+- 1: mitigated by a rule (no build outputs were deleted).
+- 2: the password is gone from the working file but stays in git history. **Ben rotates the
+  local Postgres password.**
+- 3: done. The 6 allow rules that touched `fitness_app`, the original folder or embedded the
+  password were removed.
+- 4 and 5: mitigated by rules.
+- 6: handled by the API URL guard (plan section 3).
+- 7: mitigated by the auto-loaded `.claude/rules/rn-migration.md`.
+- 8: handled by `mobile/.gitignore` when the app is created.
 
 1. **High - production-wired client artifacts.** `client/.env.production` (tracked) points at
    the production API. Stale build outputs in this copy already embed it: `client/dist/`,
@@ -95,11 +110,13 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
   existing bugs, logged and not fixed. The most important is #2: the server buffers the coach
   SSE stream.
 
+- Phase 0 approved by Ben (2026-10-17). All recommendations accepted: see `MIGRATION_PLAN.md`
+  section 12a. Isolation safeguards applied (see the risk status above).
+
 ### Next
-- **Waiting for Ben's approval of Phase 0 and answers to the questions in `MIGRATION_PLAN.md`
-  section 12.**
-- After approval: Phase 1, step 1. Create the minimal Expo app in `mobile/` (SDK from Q1,
-  JavaScript, dev build, built locally per Q4), then the 3D spike (section 9.1).
+- Phase 1, step 1: create the minimal Expo app in `mobile/` (SDK 58, JavaScript, expo-router,
+  `expo-dev-client`, `app.config.js` with the `.dev` app id). Build it locally and run it on
+  Ben's phone next to the Capacitor Atlas. Then the 3D spike (plan section 9.1).
 
 ### Decisions
 - DB copy via `createdb -T` (a block-level template copy, verified identical) rather than
@@ -109,9 +126,11 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 - Phase 0 was done by reading every client file and the server routes directly. The planned
   parallel-agent workflow could not run: its first attempt hit the session usage limit, and the
   Workflow tool was unavailable afterwards.
-- Proposals that await Ben's answers (plan section 12): SDK 58, expo-router, local builds,
-  Bearer opt-in through `X-Auth-Mode: token`, own Sheet component, gifted-charts,
-  reorderable-list, react-native-marked, view-shot, AsyncStorage with the same keys.
+- Ben accepted every Phase 0 recommendation (`MIGRATION_PLAN.md` section 12a): SDK 58,
+  expo-router, local builds, the `.dev` app id during development, Bearer opt-in through
+  `X-Auth-Mode: token`, own Sheet component, gifted-charts, reorderable-list,
+  react-native-marked, view-shot, AsyncStorage with the same keys, a separate streaming fix
+  commit after the spike, and keeping the +15 minute rule.
 - Ben, 2026-10-17:
   - Language is **JavaScript**; TypeScript may come later (Q3).
   - A local `testPro` user may be created in `fitness_app_rn` for testing (Q7). Create it when
@@ -122,9 +141,5 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 - Android MCP installed (see Environment) so the device can be inspected during Phases 1-5.
 
 ### Open questions
-- To confirm (my reading of Ben's numbered answers): Q6 the streaming spike may send
-  `Accept-Encoding: identity`, with a separate server fix later; Q10 the +15 minute duration
-  rule is intentional and kept.
-- Still open: Q1 SDK 58 or 57; Q2 expo-router; Q4 local builds; a separate `.dev` application id
-  during development, so the dev build does not replace the Atlas app already on Ben's phone;
-  Q12 which isolation safeguards to apply; the rest of `MIGRATION_PLAN.md` section 12.
+- None blocking. Ben still has to rotate the local Postgres password (instructions were given in
+  chat on 2026-10-17).

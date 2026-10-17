@@ -1,0 +1,34 @@
+# RN migration copy - overrides the other rules in this folder
+
+This folder (`Fitness-app - Copy`) is the isolated copy used to rebuild the client as a React
+Native (Expo) app on branch `rn-migration`. Where another file in `.claude/rules/` conflicts
+with this one (Neon migrations, "Active branch: main", running the Capacitor app, asking about a
+new branch at session start), this file wins.
+
+Start of every session: read `mobile/MIGRATION_PROGRESS.md` and `mobile/MIGRATION_PLAN.md`,
+check `git log`, and continue exactly from "Next". Do not ask about creating a new branch; this
+copy always works on `rn-migration`.
+
+## Hard rules
+- Work only on `rn-migration`. Build the new app in `mobile/`. Never modify `client/`.
+- Never connect to Neon, never set or use DATABASE_URL, and never call the Neon or Vercel MCP
+  tools. Only the local database `fitness_app_rn` is used. Migrations only with Ben's approval.
+- Never deploy, never run Vercel commands, never push or merge unless Ben asks. `cpm` from this
+  copy merges into `main`, which deploys production. Before running it, merge the latest
+  `origin/main` into `rn-migration` and resolve the conflicts there.
+- Never build, sync or run the Capacitor app from this copy (`client/android`, `npx cap ...`,
+  `npm run build` / `npm run preview` in `client/`). Its bundled API URL is production.
+- The original project and this copy use the same ports (3001, 5173). Never run both at once.
+  Start the server only with `npm run dev` or `npm run dev:server`. Treat any run with an
+  EADDRINUSE error as invalid and re-run it.
+- Never print, copy or commit secrets, `.env` values, the keystore or `keystore.properties`.
+- Server changes must be additive and backward compatible, and cookie auth must keep working.
+  Each server change goes in its own small commit.
+- Existing bugs go into `mobile/KNOWN_BUGS.md`. Do not fix them unless they block the current
+  step.
+- Android MCP / adb: never tap, type or launch anything in the installed production Atlas app
+  (`com.benbarshai.atlas`). Use only the development app (`com.benbarshai.atlas.dev`).
+- Talk to Ben in Hebrew. Code, comments, commit messages and docs are in English. Use plain
+  hyphens only, never em or en dashes.
+
+Delete this file when the migration is finished and merged.

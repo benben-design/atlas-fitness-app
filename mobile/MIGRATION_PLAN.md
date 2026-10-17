@@ -634,6 +634,31 @@ bar, splash, icon and RevenueCat.
 16. **Visual details:** drop hover effects (touch only) and the grain overlay? Keep everything
     else pixel-faithful?
 
+### 12a. Decisions (Ben, 2026-10-17)
+
+Ben approved Phase 0 and asked to go with every recommendation, "so the app is as professional,
+sharp and smooth as possible".
+
+| Q | Decision |
+|---|---|
+| 1 | Expo SDK 58. Fall back to SDK 57 only if an early blocker appears |
+| 2 | expo-router |
+| 3 | JavaScript. TypeScript may come later |
+| 4 | Local builds (`expo prebuild` + Gradle / `npx expo run:android`), no EAS |
+| 5 | Ben's Samsung SM-S947B (wireless adb) for device tests, plus an emulator once one is set up. The phone is a flagship, so it is not a mid-range reference |
+| 6 | The streaming spike may send `Accept-Encoding: identity`. The real fix is its own small server commit after the spike, verified on the web too |
+| 7 | A local `testPro` user in `fitness_app_rn` with `comp_pro_expires_at`; a few Anthropic test calls are fine |
+| 8 | Bearer opt-in via `X-Auth-Mode: token`, no cookies in token mode, 7-day hard expiry kept |
+| 9 | Draco fallback order: decoded GLB, then Meshopt, then Filament, then WebView |
+| 10 | The +15 minute duration rule is intentional: keep it |
+| 11 | Keep "Save Image": save the PNG to the gallery (`expo-media-library`). Check the permission footprint in Phase 4 |
+| 12 | Safeguards applied: rule "never run the Capacitor app from this copy"; the allow rules that touched `fitness_app`, the original folder or embedded the Postgres password were removed from `.claude/settings.local.json`; `.claude/rules/rn-migration.md` added. Ben rotates the local Postgres password |
+| 13 | Not on Play yet: no versionCode constraint |
+| 14 | Separate RevenueCat project (or app) for development (Phase 4) |
+| 15 | No store users to migrate |
+| 16 | Drop hover effects; keep the grain overlay as a tiled PNG if it costs no frame time; everything else faithful |
+| - | During development the app id is `com.benbarshai.atlas.dev` ("Atlas Dev"), set by `app.config.js` (`APP_VARIANT`), so it installs next to the Capacitor Atlas on Ben's phone. Phase 5 switches to `com.benbarshai.atlas` |
+
 ---
 
 ## Sources
