@@ -83,15 +83,31 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 
 ### Done
 - Environment setup (above).
+- Phase 0, inventory and plan (2026-10-17): `MIGRATION_PLAN.md` covers the parity checklist (all
+  pages, sheets and features), the API inventory (49 calls with server auth), the Bearer design,
+  the library mapping with versions verified on npm and in the official docs, the theme plan,
+  the Phase 1 spike plan, the Phase 3 order, ranked risks and questions. `KNOWN_BUGS.md` lists 10
+  existing bugs, logged and not fixed. The most important is #2: the server buffers the coach
+  SSE stream.
 
 ### Next
-- Phase 0 - inventory and plan, no code: write `mobile/MIGRATION_PLAN.md`, then stop for approval.
+- **Waiting for Ben's approval of Phase 0 and answers to the questions in `MIGRATION_PLAN.md`
+  section 12.**
+- After approval: Phase 1, step 1. Create the minimal Expo app in `mobile/` (SDK from Q1,
+  JavaScript, dev build, built locally per Q4), then the 3D spike (section 9.1).
 
 ### Decisions
 - DB copy via `createdb -T` (a block-level template copy, verified identical) rather than
   `pg_dump`.
 - The server's DB target is verified from the database side, because `/api/health` does not name
   the database.
+- Phase 0 was done by reading every client file and the server routes directly. The planned
+  parallel-agent workflow could not run: its first attempt hit the session usage limit, and the
+  Workflow tool was unavailable afterwards.
+- Proposals that await Ben's answers (plan section 12): SDK 58, expo-router, JavaScript, local
+  builds, Bearer opt-in through `X-Auth-Mode: token`, own Sheet component, gifted-charts,
+  reorderable-list, react-native-marked, view-shot, AsyncStorage with the same keys.
 
 ### Open questions
-- Open risks 1-8 above: which safeguards to apply.
+- `MIGRATION_PLAN.md` section 12 (16 questions).
+- Open risks 1-8 above: which safeguards to apply (also Q12).
