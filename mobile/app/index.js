@@ -6,6 +6,8 @@ import { Link } from 'expo-router';
 const SPIKES = [
   { href: '/spike-3d?model=draco', label: '3D model - Draco GLB (as on the web)' },
   { href: '/spike-3d?model=plain', label: '3D model - decoded GLB (fallback)' },
+  { href: '/spike-coach', label: 'Coach streaming (expo/fetch)' },
+  { href: '/spike-auth', label: 'Auth - tokens in secure storage' },
 ];
 
 export default function SpikeHome() {

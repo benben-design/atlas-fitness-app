@@ -171,27 +171,82 @@ Status 2026-10-17, after Ben's decision Q12:
     - The panel's mini preview.
   - Spike code: `app/spike-3d.js` (throwaway), `src/data/muscleMeshes.js` (copied unchanged
     from the web, 74 mesh mappings).
+- 2026-10-18: work continues on branch `rn-migration-2` (Ben's request; commit `f449213`).
+- Phase 1, step 3, PC side (2026-10-18):
+  - Local server started with `npm run dev:server` (no EADDRINUSE). Its only Postgres
+    connection, matched by client port in `pg_stat_activity`, was to `fitness_app_rn`.
+  - Local test user created through the API: `testPro`, `testpro@atlas.test`, id
+    `d0b52c6b-dfd2-4eaf-b613-92eb51b30b9d`. The password exists only in `mobile/.env.local`
+    (gitignored). Before the grant, `/api/coach/chat` returned 403 `PRO_REQUIRED`. Then
+    `comp_pro_expires_at` was set to 90 days ahead (2027-01-16). `fitness_app_rn` now has 8 users.
+  - KNOWN_BUGS #2 confirmed end to end with real coach calls: with `gzip, deflate, br` the
+    server answered `br`, and the headers plus the whole reply arrived as one chunk after
+    3044 ms; with `identity` the reply arrived in 32 chunks from 1243 to 2718 ms.
+  - `expo/fetch` source (SDK 58, Android): it shares React Native's cookie jar, defaults to
+    `credentials: 'include'`, and adds `Accept-Encoding: zstd, br, gzip` unless the caller
+    sets the header. So without the server fix the RN coach would not stream either.
+  - Spike screen `app/spike-coach.js` (deep-link driven, measures chunk and token times).
+    It compiles through Metro. **Not run on the device yet** (the phone was not connected).
+- Phase 1, step 4, server (2026-10-18): commit `b0fa581` "Server: accept Bearer tokens next to
+  cookies (opt-in X-Auth-Mode: token)", two files, as in plan section 6. Verified against the
+  local server with 27 of 27 checks (cookie flow unchanged; token mode login, Bearer routes
+  including a PRO route, `/me`, refresh, refresh cookie ignored in token mode, bad tokens,
+  Bearer over cookie precedence, register and account deletion with Bearer). The throwaway
+  account from that check was deleted (verified in the DB). Checked at the HTTP level with
+  the same requests the web client sends; no browser was available in this session.
+- Phase 1, step 4, app side (2026-10-18), written and compiled, **not run on the device yet**:
+  - `expo-secure-store` ~58.0.2 with its config plugin (`faceIDPermission: false`; it excludes
+    the stored tokens from Android backup, which could not be decrypted on another device).
+  - `src/lib/config.js` (API URL; a development build throws at startup on a `vercel.app` URL),
+    `src/lib/tokens.js` (secure storage plus an in-memory access token),
+    `src/lib/apiClient.js` (`apiFetch`: Bearer + `X-Auth-Mode: token`, `credentials: 'omit'`,
+    one shared refresh for concurrent 401s, then one retry; session-expired listeners;
+    `noSessionExpiry`), `src/api/auth.js` (`signIn`, `signUp`, `restoreSession`, `signOut`).
+    One deliberate difference from the web: when the server rejects a refresh (401) the
+    stored tokens are deleted, mirroring the server clearing both cookies; a network error
+    keeps them.
+  - Spike screen `app/spike-auth.js` (actions: status, login, me, restore, invalidate, burst,
+    logout). `app/spike-coach.js` now signs in with token mode and streams through `apiFetch`.
+  - New debug APK built with the module (`BUILD SUCCESSFUL in 4m 6s`, 86.2 MB). Not installed
+    yet. `expo prebuild` regenerated `android/` (it clears the folder when dependencies change).
+  - `mobile/.env.example` documents the keys of the gitignored `mobile/.env.local`.
 
 ### Next
-- Phase 1, step 3: coach streaming spike (plan section 9.2).
-  1. Start the local server (`npm run dev:server` from the repo root, after checking that ports
-     3001 and 5173 are free and the original project is not running).
-  2. Create the local `testPro` user in `fitness_app_rn` (approved by Ben) with a
-     `comp_pro_expires_at` grant.
-  3. From the app, stream `/api/coach/chat` through `expo/fetch` with
-     `Accept-Encoding: identity`, and record token timing.
-- Step 4: the Bearer auth server change in its own commit (plan section 6), plus login,
-  refresh and logout from the app. Then write the Phase 1 results and STOP for Ben's approval.
-- Ben's direction for the next session (2026-10-17): move on to the app itself and its
-  features, following the plan. Order: finish Phase 1 steps 3-4 (both are short, and the coach
-  and auth screens depend on them), write the Phase 1 report, then Phase 2 (foundation:
-  navigation, theme, API layer, auth screens, app shell), then Phase 3 screens in the planned
-  order.
+- Connect the phone. The PC's LAN IP is now **192.168.0.102** (it was 10.0.0.20; it changes
+  with the network). Two ways:
+  - USB (preferred): `adb reverse tcp:3001 tcp:3001` and `adb reverse tcp:8081 tcp:8081`, then
+    `EXPO_PUBLIC_API_URL=http://localhost:3001` in `mobile/.env.local`, restart Metro with
+    `--clear`. Nothing is exposed on the network.
+  - Wireless debugging on the same Wi-Fi: keep `http://192.168.0.102:3001` and use the LAN
+    run loop below with the new IP.
+- Install the new APK on the phone (Atlas Dev only):
+  `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`.
+- Start the server and Metro. Before any screenshot or tap, check that Atlas Dev is the
+  foreground app. Deep links start each test with no taps (`?run=` with a new value each time).
+- Device tests, in this order:
+  1. Coach, identity: `atlas-dev://spike-coach?encoding=identity&run=1`. Expect many chunks.
+  2. Coach, default encoding (before the fix): `...?encoding=default&run=2`. Expect one chunk.
+  3. 403: set `testPro`'s grant in the past, run, then restore it to 2027-01-16.
+  4. Auth: `login`, `status`, force-stop and relaunch, `status` and `restore` (tokens
+     persisted), `invalidate` + `me` (one refresh), `burst` (three 401s, exactly one
+     "[apiClient] refreshing" log line), after 15+ minutes `me` (natural expiry, refresh),
+     `logout` + `me` (401 and one session-expired event).
+- Then the streaming fix as its own server commit (Ben's decision Q6): add `no-transform` to
+  the coach route's `Cache-Control` (`compression` skips such responses). Verify with the PC
+  script (browser-like encoding must arrive in many chunks) and on the device with the
+  default encoding. Do not add `flushHeaders()`: an error before the first token would then
+  reach the web as an SSE event it ignores, instead of today's 500 JSON.
+- Then write the Phase 1 report and STOP for Ben's approval. After that: Phase 2.
 - Session start checklist:
   1. Read this file and `MIGRATION_PLAN.md`, and check `git log`.
   2. Confirm ports 3001, 5173 and 8081 are free and the original project is not running.
-  3. Reconnect the phone (Wireless debugging), using the adb at the real SDK path.
-  4. Start Metro in LAN mode.
+  3. Reconnect the phone, using the adb at the real SDK path.
+  4. Start Metro (`npx expo start --dev-client` in `mobile/`).
+
+- Ben's direction (2026-10-17): move on to the app itself and its features, following the
+  plan. Order: finish Phase 1 steps 3-4, write the Phase 1 report, then Phase 2 (foundation:
+  navigation, theme, API layer, auth screens, app shell), then Phase 3 screens in the planned
+  order.
 
 ### Decisions
 - DB copy via `createdb -T` (a block-level template copy, verified identical) rather than
@@ -229,6 +284,27 @@ Status 2026-10-17, after Ben's decision Q12:
   anywhere else, or before Postgres is ever opened to the network.
 - Ben's phone runs Android 16 (SDK 36) in Hebrew. The app must stay LTR (parity item added to
   plan section 4.1). Check `I18nManager` / the `expo-localization` RTL settings in Phase 2.
+  The generated manifest has `android:supportsRtl="true"`.
+- 2026-10-18: the app signs in with token mode from the start (spikes included), so the dev
+  app's native cookie jar never holds auth cookies.
+- 2026-10-18: `npm audit` reports 28 findings (7 moderate, 21 high), all in build tooling
+  (Metro and braces/micromatch, node-forge in Expo code signing, uuid in the xcode package),
+  none in the app's runtime code. `npm audit fix --force` would break the SDK 58 pins, so they
+  are left to Expo's patch releases.
+- 2026-10-18, for the Phase 4 permission audit (merged debug manifest):
+  - `USE_BIOMETRIC` and `USE_FINGERPRINT` come from `androidx.biometric` (a dependency of
+    `expo-secure-store`). Biometrics are not used: block them with `android.blockedPermissions`.
+  - Expo's default permissions are in the main manifest because `android.permissions` is not
+    set: `SYSTEM_ALERT_WINDOW`, `VIBRATE`, `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE`
+    (max SDK 32). Set `android.permissions` explicitly. The Capacitor app declares only
+    INTERNET and the photo permissions.
+  - Debug-only: `ACCESS_LOCAL_NETWORK` (react-android debug), `CHANGE_WIFI_MULTICAST_STATE`
+    (expo-dev-launcher). Check the release manifest separately.
 
 ### Open questions
 - None blocking.
+- For Phase 2 (behavior change, Ben decides): on launch with stored tokens but no network,
+  the web's restore fails and the user is shown as signed out. In a native app that bounces
+  an offline user to sign-in. Recommendation: keep the session and show an offline state.
+- Production streaming: after the streaming fix is deployed (Ben's call), check the coach on
+  production too. Vercel functions may buffer a response independently of this fix.
