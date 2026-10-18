@@ -13,7 +13,7 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 | Item | Value |
 |---|---|
 | Folder | `Desktop\Ben's Learning\My Projects\Fitness-app - Copy` (the original is `...\My Projects\fitness-app`) |
-| Branch | `rn-migration`, created from `18-08-2026_play-launch-3` at `fbb6643` |
+| Branch | `rn-migration-2` since 2026-10-18, created from `rn-migration` at `a6664fc`. `rn-migration` was created from `18-08-2026_play-launch-3` at `fbb6643`. Ben asked for the numbered series; the newest branch is the current one |
 | Database | `fitness_app_rn` on local PostgreSQL 15.4 (`localhost:5432`), a full copy of `fitness_app` made with `createdb -T` |
 | Server config | `server/.env`: only `DB_NAME` changed (`fitness_app` -> `fitness_app_rn`). The file is gitignored and untracked |
 | Postgres tools | `C:\Program Files\PostgreSQL\15\bin` (on PATH). A PostgreSQL 18 server also runs on port 5433. This project does not use it |

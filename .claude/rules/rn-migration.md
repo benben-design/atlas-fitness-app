@@ -1,21 +1,26 @@
 # RN migration copy - overrides the other rules in this folder
 
 This folder (`Fitness-app - Copy`) is the isolated copy used to rebuild the client as a React
-Native (Expo) app on branch `rn-migration`. Where another file in `.claude/rules/` conflicts
+Native (Expo) app on the migration branch. Where another file in `.claude/rules/` conflicts
 with this one (Neon migrations, "Active branch: main", running the Capacitor app, asking about a
 new branch at session start), this file wins.
 
+The migration branch is a numbered series: `rn-migration` (until 2026-10-17), then
+`rn-migration-2` (from 2026-10-18, branched from `rn-migration` at `a6664fc`). The current one is
+the newest in the series. Ben says when to open the next one (`rn-migration-3`, and so on).
+
 Start of every session: read `mobile/MIGRATION_PROGRESS.md` and `mobile/MIGRATION_PLAN.md`,
-check `git log`, and continue exactly from "Next". Do not ask about creating a new branch; this
-copy always works on `rn-migration`.
+check `git log`, and continue exactly from "Next". Do not ask about creating a new branch; Ben
+asks for one when it is wanted.
 
 ## Hard rules
-- Work only on `rn-migration`. Build the new app in `mobile/`. Never modify `client/`.
+- Work only on the current migration branch. Build the new app in `mobile/`. Never modify
+  `client/`.
 - Never connect to Neon, never set or use DATABASE_URL, and never call the Neon or Vercel MCP
   tools. Only the local database `fitness_app_rn` is used. Migrations only with Ben's approval.
 - Never deploy, never run Vercel commands, never push or merge unless Ben asks. `cpm` from this
   copy merges into `main`, which deploys production. Before running it, merge the latest
-  `origin/main` into `rn-migration` and resolve the conflicts there.
+  `origin/main` into the current migration branch and resolve the conflicts there.
 - Never build, sync or run the Capacitor app from this copy (`client/android`, `npx cap ...`,
   `npm run build` / `npm run preview` in `client/`). Its bundled API URL is production.
 - The original project and this copy use the same ports (3001, 5173). Never run both at once.
