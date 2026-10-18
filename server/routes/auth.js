@@ -3,7 +3,7 @@ import { Router }      from 'express';
 import bcrypt          from 'bcrypt';
 import jwt             from 'jsonwebtoken';
 import pool            from '../db/pool.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, getAccessToken, isTokenMode } from '../middleware/auth.js';
 
 const router      = Router();
 const SALT_ROUNDS = 10;
@@ -55,6 +55,18 @@ function clearAuthCookies(res) {
   const opts = { ...COOKIE_BASE, maxAge: 0 };
   res.clearCookie('access_token',  opts);
   res.clearCookie('refresh_token', opts);
+}
+
+// Starts a session after register / login. Native clients (X-Auth-Mode: token)
+// get both tokens in the response body and no cookies, so the app's native
+// cookie jar stays empty. Everyone else gets the httpOnly cookies exactly as
+// before and never sees a token in a response body.
+function startSession(req, res, user) {
+  if (isTokenMode(req)) {
+    return { access_token: signAccessToken(user), refresh_token: signRefreshToken(user) };
+  }
+  setAuthCookies(res, user);
+  return {};
 }
 
 // Every SELECT that feeds safeUser must include this — it is what makes
@@ -122,8 +134,8 @@ router.post('/register', async (req, res) => {
       [email.toLowerCase().trim(), hash, username.trim()],
     );
     const user = rows[0];
-    setAuthCookies(res, user);
-    res.status(201).json({ user: safeUser(user) });
+    const tokens = startSession(req, res, user);
+    res.status(201).json({ user: safeUser(user), ...tokens });
   } catch (err) {
     if (err.code === '23505') {
       const field = err.detail?.includes('username') ? 'username' : 'email';
@@ -159,8 +171,8 @@ router.post('/login', async (req, res) => {
     const match = await bcrypt.compare(password, user.password);
     if (!match) return res.status(401).json({ error: 'Invalid email or password.' });
 
-    setAuthCookies(res, user);
-    res.json({ user: safeUser(user) });
+    const tokens = startSession(req, res, user);
+    res.json({ user: safeUser(user), ...tokens });
   } catch (err) {
     console.error('login error:', err);
     res.status(500).json({ error: 'Login failed.' });
@@ -179,10 +191,14 @@ router.post('/logout', (_req, res) => {
 // ─────────────────────────────────────────────────────────────
 // POST /api/auth/refresh
 // Validates the refresh token cookie and issues a new access token.
+// Token mode (X-Auth-Mode: token) reads { refresh_token } from the body
+// instead, never the cookie, and returns { success, access_token } without
+// touching cookies.
 // ─────────────────────────────────────────────────────────────
 
 router.post('/refresh', async (req, res) => {
-  const refreshToken = req.cookies?.refresh_token;
+  const tokenMode    = isTokenMode(req);
+  const refreshToken = tokenMode ? req.body?.refresh_token : req.cookies?.refresh_token;
   if (!refreshToken) return res.status(401).json({ error: 'No refresh token.' });
 
   try {
@@ -192,28 +208,31 @@ router.post('/refresh', async (req, res) => {
       [payload.id],
     );
     if (!rows[0]) {
-      clearAuthCookies(res);
+      if (!tokenMode) clearAuthCookies(res);
       return res.status(401).json({ error: 'User not found.' });
     }
 
     // Issue fresh access token only (refresh token slides on re-login, not here)
+    if (tokenMode) {
+      return res.json({ success: true, access_token: signAccessToken(rows[0]) });
+    }
     res.cookie('access_token', signAccessToken(rows[0]), {
       ...COOKIE_BASE,
       maxAge: ACCESS_MAX_AGE,
     });
     res.json({ success: true });
   } catch {
-    clearAuthCookies(res);
+    if (!tokenMode) clearAuthCookies(res);
     res.status(401).json({ error: 'Invalid or expired refresh token.' });
   }
 });
 
 // ─────────────────────────────────────────────────────────────
-// GET /api/auth/me  — validate access token cookie, return user
+// GET /api/auth/me - validate the access token (cookie or Bearer), return user
 // ─────────────────────────────────────────────────────────────
 
 router.get('/me', async (req, res) => {
-  const token = req.cookies?.access_token;
+  const token = getAccessToken(req);
   if (!token) return res.status(401).json({ error: 'No token provided.' });
 
   try {
