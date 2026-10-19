@@ -116,7 +116,7 @@ so `useWorkout` ports unchanged apart from async reads.
 - [ ] Android back: closes the exit dialog if open; on routine detail or Profile -> back; on Workouts, History, Progress or Coach -> Home; on Home -> "LEAVING?" dialog (STAY / LEAVE exits the app); on the active workout, auth or onboarding -> app goes to the background (session stays alive)
 - [ ] Status bar with light icons on the dark background (#0a0a0f); content respects the safe areas
 - [ ] Splash stays until the first screen has rendered, with no white flash (splash background #0a0d16)
-- [ ] Layout stays left-to-right on a phone set to Hebrew or another RTL language. The web app is English and always LTR. Ben's phone is in Hebrew, and the Expo dev menu already renders mirrored there
+- [ ] Layout stays left-to-right on a phone set to Hebrew or another RTL language. The web app is English and always LTR. Ben's phone is in Hebrew, and the Expo dev menu already renders mirrored there. Confirmed on the device on 2026-10-19: without an opt-out the app itself renders RTL. Fix: `expo-localization` config plugin with `supportsRTL: false` (section 9a)
 
 ### 4.2 Auth (`AuthPage.jsx`, `useAuth.jsx`)
 - [ ] One screen with Sign In / Sign Up modes; the toggle link switches mode and clears all fields and errors
@@ -439,7 +439,7 @@ expiry (Q8).
 | Web (today) | React Native | Version (2026-10-17) | Reason |
 |---|---|---|---|
 | react-router-dom 7 | **expo-router** (React Navigation underneath) | ~58.0.23 (SDK pin) | Expo's default. `Stack.Protected` guards map 1:1 to PublicRoute / OnboardingRoute / ProtectedRoute (`redirectTo` is SDK 58+). Android back is handled by the navigator |
-| AppLayout swipe tabs (custom) | Material top tabs placed at the bottom (`@react-navigation/material-top-tabs` + `react-native-pager-view`) with the custom Navbar as tab bar, connected to expo-router with `integrateWithRouter` (`withLayoutContext` is deprecated in SDK 58) | 7.8.1 / pager-view 9.0.7 (pin) | Native swipe paging; `lazy: false` keeps all 5 screens mounted like today. Verify in Phase 2 |
+| AppLayout swipe tabs (custom) | Material top tabs placed at the bottom, with the custom Navbar as tab bar. **Update 2026-10-19:** expo-router 58.0.23 ships them itself as `expo-router/js-top-tabs` (`TopTabs`, a vendored material-top-tabs already wired to the router), so `@react-navigation/material-top-tabs` and `integrateWithRouter` are not needed. It imports `react-native-tab-view` (pure JS, not in the SDK list), which needs `react-native-pager-view` | pager-view 9.0.7 (pin) | Native swipe paging; `lazy: false` keeps all 5 screens mounted like today. Verify in Phase 2 |
 | CSS Modules + global.css | `StyleSheet.create` in co-located `*.styles.js` + `src/theme/` tokens | - | No styling library; same one-file-per-component structure |
 | @mui/material, @emotion | none | - | Not used anywhere in `client/src` |
 | @dnd-kit (core, sortable) | **react-native-reorderable-list** (fallback: react-native-sortables) | 0.18.1 (2026-07) / 1.10.1 (2026-09) | Vertical list reorder with long press and auto-scroll; superset blocks are single list items. `react-native-draggable-flatlist` was last released 2025-05, so avoid it. Check with Gesture Handler 3 in Phase 3 |
@@ -531,6 +531,31 @@ Minimal Expo app in `mobile/` (SDK 58, JavaScript), development build on Android
 - Then the web client logs in with cookies against the same local server.
 - Go if all of these work and the web cookie flow is unchanged.
 
+### 9a. Phase 1 results (2026-10-17 to 2026-10-19)
+
+All three spikes are **GO**. Device: Ben's Samsung S26+ (SM-S947B, Android 16), development
+build, local server and `fitness_app_rn` only.
+
+| Spike | Result | Evidence |
+|---|---|---|
+| 1. 3D | GO with the decoded GLB | Draco is a no-go (`Property 'Worker' doesn't exist`). The decoded GLB (3.4 MB) renders like the web: first frame 1298 ms, 60 FPS auto-rotating, tap selection maps to the right group. Still to measure: a release build and a mid-range phone |
+| 2. Coach streaming | GO after the server fix | `Accept-Encoding: identity`: 28 chunks from 1115 to 2440 ms. Default encoding before the fix: 2 chunks at 2848 and 2877 ms (buffered, KNOWN_BUGS #2). After commit `e2063a4`: 21 chunks from 988 to 1969 ms. `X-Conversation-Id` and `X-Monthly-Message-Count` are readable. 403 `PRO_REQUIRED` arrives as a readable JSON body (12 ms). The 429 path takes the same non-OK branch; it was not triggered (it needs 150 messages in one month) |
+| 3. Auth (Bearer) | GO | Server commit `b0fa581`: 27 of 27 checks on the PC, cookie flow unchanged. On the device: login stores both tokens in secure storage; after force-stop and relaunch they are still there and `restoreSession` returns the user; an invalid access token is refreshed once and the request succeeds; three concurrent 401s share one refresh (200, 200, 200); after the natural 15-minute expiry one refresh restores access; logout deletes both tokens, the next call gets 401 and exactly one session-expired event |
+
+Findings that change Phase 2:
+- **RTL (confirmed on the device).** On the Hebrew phone every screen renders right-to-left:
+  rows and button order are mirrored and text is right-aligned. React Native follows the
+  device language unless the app opts out. Fix (Expo docs, Localization guide): install
+  `expo-localization` and add its config plugin with `supportsRTL: false`, then prebuild and
+  rebuild the APK. Verify on the phone that `I18nManager.isRTL` is false and the layout is LTR.
+- **Streaming fix ported?** Commit `e2063a4` is in this copy only. The web and the Capacitor
+  app keep the buffered coach until it is ported to the original repo and deployed (Ben's
+  call). After deploying, check streaming on production too: Vercel may buffer on its own.
+- The web side of the fix was verified at the HTTP level with the browser's exact request
+  (cookie login, `Accept-Encoding: gzip, deflate, br, zstd`), not in a real browser.
+- Development builds show Expo's floating dev-tools button over the top-left corner. It does
+  not exist in release builds.
+
 ---
 
 ## 10. Phase 3 order (one screen or feature per task)
@@ -562,7 +587,9 @@ bar, splash, icon and RevenueCat.
    fails (`Property 'Worker' doesn't exist`). The decoded GLB (3.4 MB) renders at 60 FPS with
    working tap selection. The app ships the decoded model (`npm run model:decode`). Still to
    verify: performance on a mid-range phone and in a release build.
-2. **R2 - Coach streaming is already buffered by the server (high, verified mechanism).** The
+2. **R2 - Coach streaming is already buffered by the server (high, verified mechanism).
+   Resolved in this copy by commit `e2063a4` (2026-10-19), still open in the original repo
+   until that commit is ported and deployed.** The
    global `compression()` gzips or brotli-compresses `text/event-stream`, and the route never
    flushes. In an isolated test with the same middleware, the whole stream arrived as one chunk.
    React Native (OkHttp) also sends `Accept-Encoding: gzip`, so the RN coach would not stream

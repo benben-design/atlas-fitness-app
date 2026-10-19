@@ -21,6 +21,7 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 | Android toolchain | Android Studio installed; SDK at `%LOCALAPPDATA%\Android\Sdk`; no emulator (AVD) created yet; `java` on PATH is 1.8, so builds use Android Studio's JBR 21 (`C:/Program Files/Android/Android Studio/jbr`) |
 | Android build fixes (2026-10-17) | This folder's path breaks native (C++) builds three ways. Fixed without touching the project location: (1) **long paths** - SDK CMake **3.31.6** (ships ninja 1.12.1) instead of the default 3.22.1, installed with the Android CLI (`cmdline-tools;latest` was installed for that); (2) **space in the SDK path** ("Ben Bar-Shai"), which the NDK does not support - junction **`C:\AndroidSdk`** points to the real SDK and is used as `sdk.dir`; (3) **apostrophe** ("Ben's Learning") breaks linker response files - config plugin `mobile/plugins/withWindowsNativeBuildFixes.js` adds `--rsp-quoting=windows` on Windows only. `sdk.dir` / `cmake.dir` live in the untracked `mobile/android.local.properties`, which prebuild copies into `android/`. Remove the junction with `rmdir C:\AndroidSdk` (this does not delete the SDK) |
 | Android build commands | From `mobile/`: `npx expo prebuild --platform android --no-install`. Then from `mobile/android/`, with `JAVA_HOME=<Android Studio>/jbr` and `ANDROID_HOME=C:/AndroidSdk`: `./gradlew.bat assembleDebug -PreactNativeArchitectures=arm64-v8a`. The APK is `android/app/build/outputs/apk/debug/app-debug.apk`. `android/` is generated (Continuous Native Generation) and not in git |
+| Phone connection | USB with a **data** cable (since 2026-10-19). A "slow charging" notice on the phone plus no Samsung device in Windows means the cable only charges. Then: `adb reverse tcp:3001 tcp:3001` and `adb reverse tcp:8081 tcp:8081` (lost on every disconnect: re-run them), `EXPO_PUBLIC_API_URL=http://localhost:3001` in `mobile/.env.local`, and open the app with `adb shell am start -a android.intent.action.VIEW -d "exp+atlas://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081" com.benbarshai.atlas.dev`. Nothing is exposed on the network. Once, mid-test, the phone dropped its ADB interface (Windows kept only MTP and modem); turning USB debugging off and on and re-plugging fixed it. Wireless debugging: adb found no service on Wi-Fi `TP-LINK_07B4` (no mDNS answers), so USB was used. Give every adb call a timeout: without a device, `adb logcat` waits forever |
 
 ### Rules
 
@@ -210,39 +211,49 @@ Status 2026-10-17, after Ben's decision Q12:
   - New debug APK built with the module (`BUILD SUCCESSFUL in 4m 6s`, 86.2 MB). Not installed
     yet. `expo prebuild` regenerated `android/` (it clears the folder when dependencies change).
   - `mobile/.env.example` documents the keys of the gitignored `mobile/.env.local`.
-- 2026-10-19: work continues on branch `rn-migration-3` (Ben's request).
+- 2026-10-19: work continues on branch `rn-migration-3` (Ben's request; commit `e44998d`).
+- Phase 1, steps 3-4 on the device (2026-10-19). **Phase 1 is complete: all spikes are GO**
+  (report: `MIGRATION_PLAN.md` section 9a).
+  - Setup: phone over USB (see Environment). The new APK was installed on Atlas Dev only; the
+    Capacitor Atlas `lastUpdateTime` stayed 2026-10-17 17:49:48. Server started with
+    `npm run dev:server` (no EADDRINUSE); its only Postgres connection (client port 57523) was
+    to `fitness_app_rn`, with 0 connections on `fitness_app`. Metro with `--clear`.
+  - Every test was started by a deep link (no taps), after checking that Atlas Dev was in
+    front and the phone unlocked. Results come from the JS log (`adb logcat -s ReactNativeJS`).
+
+  | Test | Result |
+  |---|---|
+  | 1. Coach, `identity` | Pass: 28 chunks, 27 tokens, first at 1115 ms, last at 2440 ms, `[DONE]`, `X-Conversation-Id` and `X-Monthly-Message-Count` present. A screenshot confirmed the reply renders |
+  | 2. Coach, default encoding, before the fix | Bug reproduced: headers only at 2843 ms, then 2 chunks at 2848 and 2877 ms |
+  | 3. 403 | Pass: grant moved one day into the past, sign-in reported `is_pro_effective=false`, chat returned `403 {"error":"PRO_REQUIRED"}` in 12 ms. Grant restored to exactly 2027-01-16 15:18:01.885607 |
+  | Streaming fix | Commit `e2063a4` (`Cache-Control: no-cache, no-transform` on the coach route). PC, web path (cookie login, `Accept-Encoding: gzip, deflate, br, zstd`): no Content-Encoding, 34 chunks from 861 to 2370 ms. Device, default encoding: 21 chunks from 988 to 1969 ms. `/api/exercises` is still compressed (`br`) |
+  | 4. Auth | `login`: both tokens stored, access token valid 15 min. `status`: same. Force-stop (process gone) and relaunch (new PID): tokens still stored, `restoreSession` returned `testPro`. `invalidate` + `me`: one refresh, 200, new token. `burst`: 200, 200, 200 with exactly one refresh. Natural expiry (`me` at 11:27:30, the token from the burst refresh at about 11:12): "expired 1 min ago", one refresh, 200, new token valid 15 min. `logout` + `me`: both tokens deleted, 401, exactly one session-expired event, no refresh attempt |
+
+  - Found: on the Hebrew phone the app renders right-to-left (plan section 9a has the fix).
+  - Anthropic calls this session: 4 (3 on the device, 1 from the PC). `testPro` has 6 coach
+    messages this month.
 
 ### Next
-- Connect the phone. The PC's LAN IP was **192.168.0.109** on 2026-10-19 (earlier 10.0.0.20 and
-  192.168.0.102; it changes with the network, so check `ipconfig` first). Two ways:
-  - USB (preferred): `adb reverse tcp:3001 tcp:3001` and `adb reverse tcp:8081 tcp:8081`, then
-    `EXPO_PUBLIC_API_URL=http://localhost:3001` in `mobile/.env.local`, restart Metro with
-    `--clear`. Nothing is exposed on the network.
-  - Wireless debugging on the same Wi-Fi: set `http://<LAN IP>:3001` and use the LAN run loop
-    above with the current IP.
-- Install the new APK on the phone (Atlas Dev only):
-  `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`.
-- Start the server and Metro. Before any screenshot or tap, check that Atlas Dev is the
-  foreground app. Deep links start each test with no taps (`?run=` with a new value each time).
-- Device tests, in this order:
-  1. Coach, identity: `atlas-dev://spike-coach?encoding=identity&run=1`. Expect many chunks.
-  2. Coach, default encoding (before the fix): `...?encoding=default&run=2`. Expect one chunk.
-  3. 403: set `testPro`'s grant in the past, run, then restore it to 2027-01-16.
-  4. Auth: `login`, `status`, force-stop and relaunch, `status` and `restore` (tokens
-     persisted), `invalidate` + `me` (one refresh), `burst` (three 401s, exactly one
-     "[apiClient] refreshing" log line), after 15+ minutes `me` (natural expiry, refresh),
-     `logout` + `me` (401 and one session-expired event).
-- Then the streaming fix as its own server commit (Ben's decision Q6): add `no-transform` to
-  the coach route's `Cache-Control` (`compression` skips such responses). Verify with the PC
-  script (browser-like encoding must arrive in many chunks) and on the device with the
-  default encoding. Do not add `flushHeaders()`: an error before the first token would then
-  reach the web as an SSE event it ignores, instead of today's 500 JSON.
-- Then write the Phase 1 report and STOP for Ben's approval. After that: Phase 2.
+- **STOP: Phase 1 report delivered (plan section 9a). Wait for Ben's approval of Phase 2.**
+- Phase 2 (foundation), once approved, in this order:
+  1. One native batch, so the APK is rebuilt once: `expo-localization` with
+     `supportsRTL: false`, plus the native modules Phase 2 needs (gesture-handler, reanimated
+     + worklets, pager-view + react-native-tab-view for `expo-router/js-top-tabs`, svg +
+     lucide, fonts, splash screen, AsyncStorage), all through `npx expo install`. Prebuild, build, install, and verify on the
+     phone that the layout is LTR.
+  2. Theme tokens (`src/theme/`), fonts, splash held until the first screen renders.
+  3. `useAuth` port (AuthProvider, session restore, session-expired sign-out).
+  4. Root stack with guards, loading screen, error boundary.
+  5. Sign in / sign up screen (parity list 4.2).
+  6. Tab shell: five swipeable tabs, custom top bar and bottom tab bar, Android back and the
+     exit dialog. Tab screens stay empty placeholders until Phase 3.
 - Session start checklist:
   1. Read this file and `MIGRATION_PLAN.md`, and check `git log`.
   2. Confirm ports 3001, 5173 and 8081 are free and the original project is not running.
-  3. Reconnect the phone, using the adb at the real SDK path.
-  4. Start Metro (`npx expo start --dev-client` in `mobile/`).
+  3. Connect the phone over USB, using the adb at the real SDK path, then the two
+     `adb reverse` commands (Environment > Phone connection).
+  4. Start the server (`npm run dev:server`) and Metro (`npx expo start --dev-client` in
+     `mobile/`).
 
 - Ben's direction (2026-10-17): move on to the app itself and its features, following the
   plan. Order: finish Phase 1 steps 3-4, write the Phase 1 report, then Phase 2 (foundation:
@@ -309,3 +320,7 @@ Status 2026-10-17, after Ben's decision Q12:
   an offline user to sign-in. Recommendation: keep the session and show an offline state.
 - Production streaming: after the streaming fix is deployed (Ben's call), check the coach on
   production too. Vercel functions may buffer a response independently of this fix.
+- Porting the server commits (Ben's call): `b0fa581` (Bearer next to cookies) and `e2063a4`
+  (coach streaming) exist only in this copy. Both are additive and backward compatible.
+  `e2063a4` alone already gives the web and the Capacitor app a streaming coach. The RN app
+  needs both on production before Phase 5.
