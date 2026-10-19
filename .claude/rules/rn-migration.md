@@ -6,8 +6,9 @@ with this one (Neon migrations, "Active branch: main", running the Capacitor app
 new branch at session start), this file wins.
 
 The migration branch is a numbered series: `rn-migration` (until 2026-10-17), then
-`rn-migration-2` (from 2026-10-18, branched from `rn-migration` at `a6664fc`). The current one is
-the newest in the series. Ben says when to open the next one (`rn-migration-3`, and so on).
+`rn-migration-2` (from 2026-10-18, branched from `rn-migration` at `a6664fc`), then
+`rn-migration-3` (from 2026-10-19, branched from `rn-migration-2` at `c823ab5`). The current one
+is the newest in the series. Ben says when to open the next one (`rn-migration-4`, and so on).
 
 Start of every session: read `mobile/MIGRATION_PROGRESS.md` and `mobile/MIGRATION_PLAN.md`,
 check `git log`, and continue exactly from "Next". Do not ask about creating a new branch; Ben

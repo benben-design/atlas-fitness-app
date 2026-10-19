@@ -13,7 +13,7 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 | Item | Value |
 |---|---|
 | Folder | `Desktop\Ben's Learning\My Projects\Fitness-app - Copy` (the original is `...\My Projects\fitness-app`) |
-| Branch | `rn-migration-2` since 2026-10-18, created from `rn-migration` at `a6664fc`. `rn-migration` was created from `18-08-2026_play-launch-3` at `fbb6643`. Ben asked for the numbered series; the newest branch is the current one |
+| Branch | `rn-migration-3` since 2026-10-19, created from `rn-migration-2` at `c823ab5`. `rn-migration-2` was created on 2026-10-18 from `rn-migration` at `a6664fc`. `rn-migration` was created from `18-08-2026_play-launch-3` at `fbb6643`. Ben asked for the numbered series; the newest branch is the current one |
 | Database | `fitness_app_rn` on local PostgreSQL 15.4 (`localhost:5432`), a full copy of `fitness_app` made with `createdb -T` |
 | Server config | `server/.env`: only `DB_NAME` changed (`fitness_app` -> `fitness_app_rn`). The file is gitignored and untracked |
 | Postgres tools | `C:\Program Files\PostgreSQL\15\bin` (on PATH). A PostgreSQL 18 server also runs on port 5433. This project does not use it |
@@ -210,15 +210,16 @@ Status 2026-10-17, after Ben's decision Q12:
   - New debug APK built with the module (`BUILD SUCCESSFUL in 4m 6s`, 86.2 MB). Not installed
     yet. `expo prebuild` regenerated `android/` (it clears the folder when dependencies change).
   - `mobile/.env.example` documents the keys of the gitignored `mobile/.env.local`.
+- 2026-10-19: work continues on branch `rn-migration-3` (Ben's request).
 
 ### Next
-- Connect the phone. The PC's LAN IP is now **192.168.0.102** (it was 10.0.0.20; it changes
-  with the network). Two ways:
+- Connect the phone. The PC's LAN IP was **192.168.0.109** on 2026-10-19 (earlier 10.0.0.20 and
+  192.168.0.102; it changes with the network, so check `ipconfig` first). Two ways:
   - USB (preferred): `adb reverse tcp:3001 tcp:3001` and `adb reverse tcp:8081 tcp:8081`, then
     `EXPO_PUBLIC_API_URL=http://localhost:3001` in `mobile/.env.local`, restart Metro with
     `--clear`. Nothing is exposed on the network.
-  - Wireless debugging on the same Wi-Fi: keep `http://192.168.0.102:3001` and use the LAN
-    run loop below with the new IP.
+  - Wireless debugging on the same Wi-Fi: set `http://<LAN IP>:3001` and use the LAN run loop
+    above with the current IP.
 - Install the new APK on the phone (Atlas Dev only):
   `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`.
 - Start the server and Metro. Before any screenshot or tap, check that Atlas Dev is the

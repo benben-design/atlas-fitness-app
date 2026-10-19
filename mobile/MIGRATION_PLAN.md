@@ -13,7 +13,7 @@ is logged in `KNOWN_BUGS.md`. Port them as they are unless Ben decides otherwise
 ## 1. Ground rules (from the migration brief)
 
 - Work only on the current migration branch (`rn-migration`, then `rn-migration-2` from
-  2026-10-18), in `mobile/`. Never modify `client/`.
+  2026-10-18, then `rn-migration-3` from 2026-10-19), in `mobile/`. Never modify `client/`.
 - Never deploy, never run Vercel commands, never push or merge without Ben asking.
 - Never connect to Neon or set DATABASE_URL. Only the local `fitness_app_rn` database is used.
   Migrations only with Ben's approval. See `MIGRATION_PROGRESS.md` > Environment.
