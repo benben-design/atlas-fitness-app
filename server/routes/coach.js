@@ -124,7 +124,9 @@ router.post('/chat', requirePro, async (req, res) => {
 
     // ── Stream from Claude ───────────────────────────────────
     res.setHeader('Content-Type',  'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
+    // no-transform makes the global compression() middleware skip this response.
+    // Compressed, the whole reply was buffered and arrived as one chunk at the end.
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection',    'keep-alive');
     // +1 to include the user message we're about to persist
     res.setHeader('X-Monthly-Message-Count', String(monthlyCount + 1));
