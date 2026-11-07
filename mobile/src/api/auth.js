@@ -51,8 +51,16 @@ export async function restoreSession() {
   }
 }
 
-// The server keeps no session state (no revocation), so signing out deletes the tokens.
+// Sign out as the web does: POST /logout, then forget the session. The server keeps no
+// session state (it only clears cookies, which token mode never sets), so forgetting the
+// session means deleting the stored tokens. Like the web, a network error is not caught: an
+// offline sign-out throws and the user stays signed in (KNOWN_BUGS #11).
 export async function signOut() {
+  await fetch(`${API_URL}/api/auth/logout`, {
+    method:      'POST',
+    credentials: 'omit',
+    headers:     { 'X-Auth-Mode': 'token' },
+  });
   await clearTokens();
   return { error: null };
 }
