@@ -40,6 +40,10 @@ yarn-error.*
 /ios
 /android
 
+# Gradle outputs of the local native modules (modules/<name>/android)
+modules/*/android/build/
+modules/*/android/.gradle/
+
 # all env files (values must never be committed), except the documented example
 .env
 .env.*

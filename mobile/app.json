@@ -21,6 +21,40 @@
     "plugins": [
       "expo-router",
       ["expo-secure-store", { "faceIDPermission": false }],
+      ["expo-localization", { "supportsRTL": false }],
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "DMSans",
+                "fontDefinitions": [
+                  { "path": "./node_modules/@expo-google-fonts/dm-sans/300Light/DMSans_300Light.ttf", "weight": 300 },
+                  { "path": "./node_modules/@expo-google-fonts/dm-sans/400Regular/DMSans_400Regular.ttf", "weight": 400 },
+                  { "path": "./node_modules/@expo-google-fonts/dm-sans/500Medium/DMSans_500Medium.ttf", "weight": 500 },
+                  { "path": "./node_modules/@expo-google-fonts/dm-sans/600SemiBold/DMSans_600SemiBold.ttf", "weight": 600 }
+                ]
+              },
+              {
+                "fontFamily": "BebasNeue",
+                "fontDefinitions": [
+                  { "path": "./node_modules/@expo-google-fonts/bebas-neue/400Regular/BebasNeue_400Regular.ttf", "weight": 400 }
+                ]
+              },
+              {
+                "fontFamily": "BarlowCondensed",
+                "fontDefinitions": [
+                  { "path": "./node_modules/@expo-google-fonts/barlow-condensed/700Bold/BarlowCondensed_700Bold.ttf", "weight": 700 },
+                  { "path": "./node_modules/@expo-google-fonts/barlow-condensed/900Black/BarlowCondensed_900Black.ttf", "weight": 900 }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      ["expo-splash-screen", { "backgroundColor": "#0a0a0f" }],
+      "@react-native-community/datetimepicker",
       "./plugins/withWindowsNativeBuildFixes"
     ]
   }
