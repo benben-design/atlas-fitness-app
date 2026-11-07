@@ -102,33 +102,33 @@ so `useWorkout` ports unchanged apart from async reads.
 ## 4. Parity checklist
 
 ### 4.1 App shell and navigation (`main.jsx`, `App.jsx`, `Navbar.jsx`)
-- [ ] Loading screen while the session is restored: circle logo with pulsing lime glow, "ATLAS" in Barlow Condensed 900 with glow, shimmering bar
-- [ ] Error boundary: logo, "Something went wrong", "Reload App" button that restarts the JS app
-- [ ] Guards: signed out -> sign in; signed in but not onboarded -> onboarding; onboarded user opening onboarding -> My Workouts; signed-in user opening sign in or sign up -> Home
-- [ ] A fresh app start always lands on Home (`/`), even if the last screen was another tab
-- [ ] Five tabs in this order: Workouts, Home, History, Progress, Coach
+- [x] Loading screen while the session is restored: circle logo with pulsing lime glow, "ATLAS" in Barlow Condensed 900 with glow, shimmering bar (verified on the device 2026-11-07, visuals through a preview route)
+- [x] Error boundary: logo, "Something went wrong", "Reload App" button that restarts the JS app (verified on the device 2026-11-07)
+- [ ] Guards: signed out -> sign in; signed in but not onboarded -> onboarding; onboarded user opening onboarding -> My Workouts; signed-in user opening sign in or sign up -> Home. 2026-11-07: signed out -> sign in, not onboarded -> onboarding and signed in -> Home verified on the device; the onboarded-user-on-onboarding case is checked with the onboarding port
+- [x] A fresh app start always lands on Home (`/`), even if the last screen was another tab (verified on the device 2026-11-07)
+- [x] Five tabs in this order: Workouts, Home, History, Progress, Coach (verified on the device 2026-11-07)
 - [ ] All five tabs stay mounted, so each keeps its state (including the 3D scene) when switching
-- [ ] Horizontal swipe between tabs: direction lock after 5px; switches past 30% of the width or on a fast flick (0.3 px/ms); rubber band at the first and last tab; ease-out snap of 120-320 ms
+- [x] Horizontal swipe between tabs: direction lock after 5px; switches past 30% of the width or on a fast flick (0.3 px/ms); rubber band at the first and last tab; ease-out snap of 120-320 ms (verified on the device 2026-11-07: switching, both rubber-band ends, no swipe from the top or bottom bar; thresholds and timing from the code)
 - [ ] Swipe is ignored on the 3D canvas and inside the full-screen exercise picker
-- [ ] Each tab page knows when it becomes active (`isTabActive`). History and Progress reload silently, and Coach shows its input bar only while active
-- [ ] Bottom tab bar: lucide icons (Dumbbell, Home, Clock, BarChart2, MessageSquare), size 22, stroke 1.8; active tab in lime; sliding indicator; labels
-- [ ] Top bar: logo (tap -> Home and scroll to top), PRO badge when `is_pro_effective`, avatar button with username and a red dot when gender is not set -> Profile
-- [ ] Routine detail slides over the tabs and closes back to the list
-- [ ] Android back: closes the exit dialog if open; on routine detail or Profile -> back; on Workouts, History, Progress or Coach -> Home; on Home -> "LEAVING?" dialog (STAY / LEAVE exits the app); on the active workout, auth or onboarding -> app goes to the background (session stays alive)
-- [ ] Status bar with light icons on the dark background (#0a0a0f); content respects the safe areas
+- [ ] Each tab page knows when it becomes active (`isTabActive`). History and Progress reload silently, and Coach shows its input bar only while active. 2026-11-07: the mechanism works on the device (placeholders show "(inactive)"); the page behaviors come with the pages
+- [x] Bottom tab bar: lucide icons (Dumbbell, Home, Clock, BarChart2, MessageSquare), size 22, stroke 1.8; active tab in lime; sliding indicator; labels (verified on the device 2026-11-07)
+- [x] Top bar: logo (tap -> Home and scroll to top), PRO badge when `is_pro_effective`, avatar button with username and a red dot when gender is not set -> Profile (verified on the device 2026-11-07. The web's scroll-to-top is a no-op on phones: the window does not scroll, the tab panes do)
+- [ ] Routine detail slides over the tabs and closes back to the list. 2026-11-07: the placeholder opens full screen and back returns to the tabs
+- [x] Android back: closes the exit dialog if open; on routine detail or Profile -> back; on Workouts, History, Progress or Coach -> Home; on Home -> "LEAVING?" dialog (STAY / LEAVE exits the app); on the active workout, auth or onboarding -> app goes to the background (session stays alive) (verified on the device 2026-11-07)
+- [x] Status bar with light icons on the dark background (#0a0a0f); content respects the safe areas (verified on the device 2026-11-07)
 - [ ] Splash stays until the first screen has rendered, with no white flash (splash background #0a0d16)
-- [ ] Layout stays left-to-right on a phone set to Hebrew or another RTL language. The web app is English and always LTR. Ben's phone is in Hebrew, and the Expo dev menu already renders mirrored there. Confirmed on the device on 2026-10-19: without an opt-out the app itself renders RTL. Fix: `expo-localization` config plugin with `supportsRTL: false` (section 9a)
+- [x] Layout stays left-to-right on a phone set to Hebrew or another RTL language. The web app is English and always LTR. Ben's phone is in Hebrew, and the Expo dev menu already renders mirrored there. Confirmed on the device on 2026-10-19: without an opt-out the app itself renders RTL. Fix: `expo-localization` config plugin with `supportsRTL: false` (section 9a) (verified on the device 2026-11-07)
 
 ### 4.2 Auth (`AuthPage.jsx`, `useAuth.jsx`)
-- [ ] One screen with Sign In / Sign Up modes; the toggle link switches mode and clears all fields and errors
-- [ ] Sign-up-only fields (username, confirm password) slide in and out
-- [ ] Validation: username at least 2 characters (sign up), email must contain "@", password at least 6, passwords must match; message under each field
-- [ ] Server error shown under the form (message from the server, or "Network error. Please check your connection and try again.")
+- [x] One screen with Sign In / Sign Up modes; the toggle link switches mode and clears all fields and errors (verified on the device 2026-11-07)
+- [ ] Sign-up-only fields (username, confirm password) slide in and out. 2026-11-07: they appear and disappear on the device; the 260 ms slide follows the code (not visible in screenshots)
+- [x] Validation: username at least 2 characters (sign up), email must contain "@", password at least 6, passwords must match; message under each field (verified on the device 2026-11-07)
+- [ ] Server error shown under the form (message from the server, or "Network error. Please check your connection and try again."). 2026-11-07: the server message verified on the device; the network message not triggered
 - [ ] Button shows "Please wait..." while submitting; success -> Home (guards then route to onboarding if needed)
-- [ ] Session restore on launch: `/me`; on 401 one refresh, then `/me` again; on failure -> signed out
+- [x] Session restore on launch: `/me`; on 401 one refresh, then `/me` again; on failure -> signed out (verified on the device 2026-11-07)
 - [ ] Session-expired event (refresh failed during use) signs the user out
 - [ ] RevenueCat configured on launch and `logIn(users.id)` whenever the user id becomes known; `logOut` on sign out
-- [ ] No "forgot password" (not in the web app either)
+- [x] No "forgot password" (not in the web app either) (verified on the device 2026-11-07)
 
 ### 4.3 Onboarding (`OnboardingPage.jsx`)
 - [ ] Progress bar across birthday, goal, experience, equipment, profile, generate

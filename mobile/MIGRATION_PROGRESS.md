@@ -287,7 +287,38 @@ Status 2026-10-17, after Ben's decision Q12:
     SUCCESSFUL in 4m 16s**, 95.6 MB arm64 APK. The generated manifest has
     `supportsRtl="false"`, `enableOnBackInvokedCallback="false"` (so `BackHandler` gets the
     back press), the 7 font files and `com.benbarshai.atlas.dev`.
-  - Device check: see Next.
+  - **Device check (2026-11-07): all passed.** Phone now on Android 17 (SDK 37), he-IL,
+    1080x2340 at 450 dpi (384 x 832 dp). APK from the clean build installed on Atlas Dev only
+    (Capacitor Atlas `lastUpdateTime` stayed 2026-10-17 17:49:48 all session). Every
+    screenshot and input was gated by a check that the focused window belongs to Atlas Dev
+    and the phone is awake and unlocked.
+
+    | Check | Result |
+    |---|---|
+    | Signed out launch | Sign in screen. **LTR on the Hebrew phone.** All three fonts render |
+    | Loading screen (preview route) | Logo glow, "ATLAS" with the glow image aligned behind the letters, shimmer bar. The debug red box is gone |
+    | Error screen (preview route) | Logo (the black square corners are in the web's PNG too), "SOMETHING WENT WRONG", "Reload App" restarts the JS app and lands on sign in |
+    | Sign in validation | Empty submit: the web's email and password messages with red underlines. Sign-up mode: username "a" and mismatched passwords give the web's messages; the toggle clears every field and error |
+    | Wrong password | "Invalid email or password." under the form. Keyboard Enter moves email -> password -> submit |
+    | Sign in as `testPro` | Home tab; PRO badge, "TESTPRO", male avatar on lime, red dot (no gender) |
+    | Tabs | Taps move the indicator; swipe left/right switches; rubber band at Workouts and at Coach; swipes on the top bar and the tab bar do not move the pages; logo -> Home |
+    | KNOWN_BUGS #12 | Reproduced: a tap about 150 ms after a tab tap froze the pages between Home and Workouts |
+    | Back | History -> Home; Home -> LEAVING?; back closes it; STAY closes it; LEAVE finishes the activity (process stays, as with `finish()`); the next launch shows Home with no dialog (React mounts a fresh tree) |
+    | Cold start | Force-stop on History, relaunch: session restored from secure storage, opens on Home |
+    | Profile | Avatar -> Profile placeholder; back returns to the same tab (Progress); Sign Out -> sign in, both tokens deleted |
+    | Minimize | Back on sign in (with text typed), on onboarding and on the active workout: app in the background, task and process kept; reopened with the state intact |
+    | Onboarding guard | A throwaway sign-up (`guardtest`) landed on onboarding. Deleted through `DELETE /api/auth/account` (200); `users` back to 8. A cold start with its stale tokens: refresh 401, tokens cleared, sign in |
+    | Routine detail | `atlas-dev://workouts/1` opens it full screen; back returns to the tabs |
+
+    Not verified by eye: the 260 ms slide of the sign-up fields and the splash-to-loading
+    handover (a screenshot over Wi-Fi takes longer than the animations). Both follow the
+    code. The "Please wait..." label and the session-expired event during use were not
+    triggered in this check (the event was verified in the Phase 1 auth spike).
+  - Test artifacts, not app behavior: Expo's floating dev tools button (dev builds only) can
+    sit over the avatar; drag it away before tapping there. Keys injected with
+    `adb shell input keyevent` take Android out of touch mode, so it draws a gray focus box on
+    a focusable label; one ordinary tap removes it (measured: 52 -> 14 brightness). Typing
+    on the on-screen keyboard never shows it.
 - 2026-11-07, environment notes:
   - `client/android/gradle/wrapper/gradle-wrapper.properties` had been changed (Gradle 8.14.3
     -> 9.7.1), apparently by Android Studio opening the Capacitor project from this copy
@@ -301,23 +332,26 @@ Status 2026-10-17, after Ben's decision Q12:
     Then do not start a second server: `predev:server` would kill his and the runs collide.
 
 ### Next
-- **Phase 2 device check** (needs the phone over USB with a data cable), with the APK from
-  the clean build, Metro and the running server:
-  1. Install the APK on Atlas Dev only; check that the Capacitor Atlas `lastUpdateTime` does
-     not change.
-  2. Signed out: splash -> loading screen -> sign in. Layout is LTR on the Hebrew phone.
-  3. Loading and error screens via `atlas-dev://dev-preview` and `?screen=error`, then delete
-     `app/dev-preview.js` (temporary).
-  4. Sign in: validation messages, toggle to sign up (fields slide, everything clears),
-     wrong password -> server message; sign in as `testPro` -> Home tab with the PRO badge
-     and the red dot (no gender set).
-  5. Tabs: taps (indicator), swipes, rubber band at both ends, no swipe from the top bar or
-     the tab bar.
-  6. Back: History -> Home; Home -> LEAVING?; back closes it; STAY; LEAVE closes the app.
-     Relaunch -> still signed in, Home. Back on sign in -> app minimized, state kept.
-  7. Avatar -> Profile placeholder -> back returns to the same tab; Sign Out -> sign in.
-- Then: commit Phase 2 in small commits, then the SDK 58 patch updates (own commit, rebuild,
-  quick device check), then Phase 3 step 1 (Onboarding).
+- Phase 2 is complete and verified on the device (see Done). Next:
+  1. SDK 58 patch updates (`npx expo install --fix`, 17 packages, for example
+     react-native 0.88.1): own commit, clean prebuild + build, quick device check (launch,
+     sign in, tabs, back).
+  2. Phase 3 step 1: Onboarding (parity list 4.3), with the onboarding note below.
+- Device test setup that worked on 2026-11-07:
+  - USB: Windows saw no USB device from the phone at all (not even a failed enumeration),
+    so the cable or port carried no data. Ben switched to **wireless debugging**: the phone
+    appeared by itself in `adb devices` (mDNS, `adb-R5GL21YM1GR-..._adb-tls-connect._tcp`,
+    10.0.0.33). **`adb reverse` works over the wireless connection**, so the app keeps
+    `http://localhost:3001` and `localhost:8081` and nothing is exposed on the network (the
+    2026-10-17 note that reverse fails over wireless no longer holds).
+  - Keep the phone awake: the app holds the screen on in dev builds (`mHoldScreenWindow`
+    shows the Atlas Dev window). For installs, temporarily set
+    `settings put system screen_off_timeout 600000` and
+    `settings put global stay_on_while_plugged_in 7`; restore the originals afterwards
+    (Ben's phone: 30000 and 0).
+  - Android 17 changed `dumpsys activity activities` (`ResumedActivity:` lines, no
+    `topResumedActivity`). Gate captures on `mCurrentFocus` in `dumpsys window` plus
+    `isKeyguardShowing` and `mWakefulness=Awake`.
 - Phase 3 design notes found in the review (decide or build when the screen is ported):
   - The web unmounts the whole tab layout while Profile, the active workout or onboarding is
     open (they are separate routes outside `AppLayout`), so on return every tab page mounts
@@ -342,10 +376,11 @@ Status 2026-10-17, after Ben's decision Q12:
   1. Read this file and `MIGRATION_PLAN.md`, and check `git log`.
   2. Confirm ports 3001, 5173 and 8081 are free (see the port note above) and the original
      project is not running.
-  3. Connect the phone over USB, using the adb at the real SDK path, then the two
-     `adb reverse` commands (Environment > Phone connection).
-  4. Start the server (`npm run dev:server`) and Metro (`npx expo start --dev-client` in
-     `mobile/`).
+  3. Connect the phone (USB with a data cable, or wireless debugging), using the adb at the
+     real SDK path, then the two `adb reverse` commands (they work over both; Environment >
+     Phone connection).
+  4. Start the server (`npm run dev:server`), unless Ben's `npm run dev` already runs in this
+     copy, and Metro (`npx expo start --dev-client` in `mobile/`).
 
 - Ben's direction (2026-10-17): move on to the app itself and its features, following the
   plan. Order: finish Phase 1 steps 3-4, write the Phase 1 report, then Phase 2 (foundation:
