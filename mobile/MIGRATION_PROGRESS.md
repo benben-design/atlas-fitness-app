@@ -319,7 +319,21 @@ Status 2026-10-17, after Ben's decision Q12:
     `adb shell input keyevent` take Android out of touch mode, so it draws a gray focus box on
     a focusable label; one ordinary tap removes it (measured: 52 -> 14 brightness). Typing
     on the on-screen keyboard never shows it.
+- SDK 58 patch updates (2026-11-07): 17 packages to the versions Expo now expects (expo
+  58.0.23, react-native 0.88.1, expo-router 58.0.30, react-native-screens 4.30.1,
+  react-native-safe-area-context 5.11.1, and the expo-* modules). `expo-doctor` 20/20.
+  `npm audit`: 5 moderate (28 on 2026-10-18, 21 of them high). Clean prebuild +
+  `assembleDebug`: BUILD SUCCESSFUL in 7m 7s. On the device: launch restored the session
+  through one refresh (the access token had expired naturally), Home with the top bar,
+  swipe to History, back to Home, LEAVING? with STAY, Profile and back; no JS errors or
+  warnings.
+  - `npx expo install` exits with code 1 after a successful install, only because it cannot
+    add the optional `expo-asset` config plugin to the dynamic `app.config.js`. The plugin
+    is not needed (without options it does nothing), so it is not added.
 - 2026-11-07, environment notes:
+  - Windows: stopping a background `npx expo start` task leaves Metro's node process
+    running on 8081, still serving its old cache. Find it with
+    `Get-NetTCPConnection -LocalPort 8081`, check its command line, then stop it by PID.
   - `client/android/gradle/wrapper/gradle-wrapper.properties` had been changed (Gradle 8.14.3
     -> 9.7.1), apparently by Android Studio opening the Capacitor project from this copy
     (08:56). Restored with `git checkout` (Ben's approval). Open Capacitor projects only from
@@ -332,11 +346,10 @@ Status 2026-10-17, after Ben's decision Q12:
     Then do not start a second server: `predev:server` would kill his and the runs collide.
 
 ### Next
-- Phase 2 is complete and verified on the device (see Done). Next:
-  1. SDK 58 patch updates (`npx expo install --fix`, 17 packages, for example
-     react-native 0.88.1): own commit, clean prebuild + build, quick device check (launch,
-     sign in, tabs, back).
-  2. Phase 3 step 1: Onboarding (parity list 4.3), with the onboarding note below.
+- Phase 2 is complete and verified on the device, and the SDK 58 patch updates are in (see
+  Done). **Next: Phase 3 step 1, Onboarding** (parity list 4.3, `OnboardingPage.jsx` and its
+  CSS module), with the onboarding note below. The APK on the phone matches the current
+  native config; JS changes need only Metro.
 - Device test setup that worked on 2026-11-07:
   - USB: Windows saw no USB device from the phone at all (not even a failed enumeration),
     so the cable or port carried no data. Ben switched to **wireless debugging**: the phone
