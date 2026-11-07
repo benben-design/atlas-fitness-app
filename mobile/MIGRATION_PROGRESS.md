@@ -350,6 +350,12 @@ Status 2026-10-17, after Ben's decision Q12:
   Done). **Next: Phase 3 step 1, Onboarding** (parity list 4.3, `OnboardingPage.jsx` and its
   CSS module), with the onboarding note below. The APK on the phone matches the current
   native config; JS changes need only Metro.
+- Device helpers (2026-11-07): `source mobile/scripts/device/dev.sh` in Git Bash gives `shot`,
+  `tap`, `swipe`, `key`, `text`, `type_secret` (types a `.env.local` value without printing
+  it), `open_dev`, `jslog`, `strips` / `tabshot` (cropped strips of a screenshot) and
+  `awake_on` / `awake_off` (keep the phone awake, then restore Ben's settings). Every capture
+  and input refuses unless Atlas Dev is the focused window on an awake, unlocked screen.
+  Screenshots go to `mobile/.device-shots/` (gitignored).
 - Device test setup that worked on 2026-11-07:
   - USB: Windows saw no USB device from the phone at all (not even a failed enumeration),
     so the cable or port carried no data. Ben switched to **wireless debugging**: the phone

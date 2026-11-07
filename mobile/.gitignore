@@ -40,6 +40,9 @@ yarn-error.*
 /ios
 /android
 
+# on-device test screenshots (scripts/device/dev.sh)
+.device-shots/
+
 # Gradle outputs of the local native modules (modules/<name>/android)
 modules/*/android/build/
 modules/*/android/.gradle/
