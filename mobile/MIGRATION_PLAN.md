@@ -12,8 +12,9 @@ is logged in `KNOWN_BUGS.md`. Port them as they are unless Ben decides otherwise
 
 ## 1. Ground rules (from the migration brief)
 
-- Work only on the current migration branch (`rn-migration`, then `rn-migration-2` from
-  2026-10-18, then `rn-migration-3` from 2026-10-19), in `mobile/`. Never modify `client/`.
+- Work only on the current migration branch (the `DD-MM-YYYY_native-N` series:
+  `17-10-2026_native-1`, `18-10-2026_native-2`, `19-10-2026_native-3`; named `rn-migration`,
+  `rn-migration-2`, `rn-migration-3` until 2026-11-07), in `mobile/`. Never modify `client/`.
 - Never deploy, never run Vercel commands, never push or merge without Ben asking.
 - Never connect to Neon or set DATABASE_URL. Only the local `fitness_app_rn` database is used.
   Migrations only with Ben's approval. See `MIGRATION_PROGRESS.md` > Environment.
@@ -439,7 +440,7 @@ expiry (Q8).
 | Web (today) | React Native | Version (2026-10-17) | Reason |
 |---|---|---|---|
 | react-router-dom 7 | **expo-router** (React Navigation underneath) | ~58.0.23 (SDK pin) | Expo's default. `Stack.Protected` guards map 1:1 to PublicRoute / OnboardingRoute / ProtectedRoute (`redirectTo` is SDK 58+). Android back is handled by the navigator |
-| AppLayout swipe tabs (custom) | Material top tabs placed at the bottom, with the custom Navbar as tab bar. **Update 2026-10-19:** expo-router 58.0.23 ships them itself as `expo-router/js-top-tabs` (`TopTabs`, a vendored material-top-tabs already wired to the router), so `@react-navigation/material-top-tabs` and `integrateWithRouter` are not needed. It imports `react-native-tab-view` (pure JS, not in the SDK list), which needs `react-native-pager-view` | pager-view 9.0.7 (pin) | Native swipe paging; `lazy: false` keeps all 5 screens mounted like today. Verify in Phase 2 |
+| AppLayout swipe tabs (custom) | Material top tabs placed at the bottom, with the custom Navbar as tab bar. **Update 2026-10-19:** expo-router 58.0.23 ships them itself as `expo-router/js-top-tabs` (`TopTabs`, a vendored material-top-tabs already wired to the router), so `@react-navigation/material-top-tabs` and `integrateWithRouter` are not needed. It imports `react-native-tab-view` (pure JS, not in the SDK list), which needs `react-native-pager-view`. **Update 2026-11-07:** Phase 2 uses a custom pager instead (`src/components/TabPager.js`, Reanimated + Gesture Handler), which reproduces the web's swipe rules exactly; pager-view and tab-view are not installed | pager-view 9.0.7 (pin), not used | All 5 pages stay mounted like today |
 | CSS Modules + global.css | `StyleSheet.create` in co-located `*.styles.js` + `src/theme/` tokens | - | No styling library; same one-file-per-component structure |
 | @mui/material, @emotion | none | - | Not used anywhere in `client/src` |
 | @dnd-kit (core, sortable) | **react-native-reorderable-list** (fallback: react-native-sortables) | 0.18.1 (2026-07) / 1.10.1 (2026-09) | Vertical list reorder with long press and auto-scroll; superset blocks are single list items. `react-native-draggable-flatlist` was last released 2025-05, so avoid it. Check with Gesture Handler 3 in Phase 3 |
@@ -453,7 +454,7 @@ expiry (Q8).
 | @capacitor/splash-screen | **expo-splash-screen** (config plugin + `preventAutoHideAsync` / `hideAsync`) | ~58.0.10 (pin) | Same "hide after the first render" behavior |
 | @capacitor/app | expo-router back handling + `BackHandler` for the Home exit dialog | - | "Minimize" has no RN API; check the default background behavior on Android 12+ in Phase 2, or add a tiny native module |
 | @revenuecat/purchases-capacitor 13 | **react-native-purchases** (+ optional react-native-purchases-ui) | 10.14.0 | Needs a dev build (Expo Go only has a mock mode). Same entitlement `pro`, `logIn(users.id)`. API: `configure({ apiKey })`, `logIn(appUserID)`, `logOut()`, `getOfferings()`, `purchasePackage(pkg)`, `restorePurchases()`, `customerInfo.entitlements.active.pro`, `userCancelled` |
-| lucide-react | **lucide-react-native** + react-native-svg | 1.59.0 / 15.16.0 (pin) | Same icon set; confirm the 19 icon names (for example `BarChart2`) still exist |
+| lucide-react | **lucide-react-native** + react-native-svg | 1.14.0 / 15.16.0 (pin) | Same version as the web's `lucide-react` (1.14.0), so the icons and the alias names (for example `BarChart2`) are identical |
 | localStorage | **@react-native-async-storage/async-storage** | 2.2.0 (pin) | Same keys and JSON shapes |
 | httpOnly cookies | **expo-secure-store** | ~58.0.2 (pin) | Android Keystore-backed storage for the two tokens |
 | fetch + `getReader()` | **expo/fetch** (the global `fetch` on Android and iOS in SDK 58) | SDK | Docs show `response.body.getReader()` streaming; Hermes provides `TextDecoder` from SDK 58. AbortController and header access are confirmed in the spike |

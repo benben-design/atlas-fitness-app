@@ -13,7 +13,7 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 | Item | Value |
 |---|---|
 | Folder | `Desktop\Ben's Learning\My Projects\Fitness-app - Copy` (the original is `...\My Projects\fitness-app`) |
-| Branch | `rn-migration-3` since 2026-10-19, created from `rn-migration-2` at `c823ab5`. `rn-migration-2` was created on 2026-10-18 from `rn-migration` at `a6664fc`. `rn-migration` was created from `18-08-2026_play-launch-3` at `fbb6643`. Ben asked for the numbered series; the newest branch is the current one |
+| Branch | `19-10-2026_native-3` since 2026-10-19, created from `18-10-2026_native-2` at `c823ab5`. native-2 was created on 2026-10-18 from `17-10-2026_native-1` at `a6664fc`. native-1 was created from `18-08-2026_play-launch-3` at `fbb6643`. Renamed on 2026-11-07 (Ben's request) from `rn-migration-3`, `rn-migration-2` and `rn-migration`; entries below keep the old names. The newest branch in the series is the current one. None of them is pushed |
 | Database | `fitness_app_rn` on local PostgreSQL 15.4 (`localhost:5432`), a full copy of `fitness_app` made with `createdb -T` |
 | Server config | `server/.env`: only `DB_NAME` changed (`fitness_app` -> `fitness_app_rn`). The file is gitignored and untracked |
 | Postgres tools | `C:\Program Files\PostgreSQL\15\bin` (on PATH). A PostgreSQL 18 server also runs on port 5433. This project does not use it |
@@ -232,24 +232,116 @@ Status 2026-10-17, after Ben's decision Q12:
   - Found: on the Hebrew phone the app renders right-to-left (plan section 9a has the fix).
   - Anthropic calls this session: 4 (3 on the device, 1 from the PC). `testPro` has 6 coach
     messages this month.
+- 2026-11-07: Ben renamed the branches to `17-10-2026_native-1`, `18-10-2026_native-2` and
+  `19-10-2026_native-3` (see Environment > Branch) and approved Phase 2.
+- Phase 2 (foundation). Written on 2026-10-19 by a session that left it uncommitted and
+  unrecorded (the plan above still said "wait for approval"). Reviewed against the web code
+  and verified on 2026-11-07:
+  - Native batch, all through `npx expo install`: `expo-localization` (plugin with
+    `supportsRTL: false`), `expo-font` (fonts embedded at build time by the config plugin:
+    DM Sans 300/400/500/600, Bebas Neue 400, Barlow Condensed 700/900, exactly the weights
+    the web loads), `expo-splash-screen`, gesture-handler 3, reanimated 4 + worklets, svg +
+    `lucide-react-native` 1.14.0 (the web's `lucide-react` is 1.14.0 too, so the icons are
+    identical), AsyncStorage, keyboard-controller, netinfo, datetimepicker, blur,
+    linear-gradient. Local native module `modules/atlas-app`: `exitApp` (`finish()`) and
+    `minimizeApp` (`moveTaskToBack(true)`), the same Android calls `@capacitor/app` makes.
+  - Theme tokens (`src/theme/`), `GrainOverlay` (tile from `scripts/make-grain.mjs`),
+    `LoadingScreen` (the "ATLAS" text glow is an image rendered by Chrome,
+    `scripts/make-glow.mjs`, because Android clips large text shadows), `ErrorBoundary`
+    ("Reload App" = `reloadAppAsync`), `PressableScale`, `lib/cssGradient.js`.
+  - `useAuth` port; `lib/storage.js` (the web's synchronous localStorage, served from a
+    memory copy of AsyncStorage that is loaded behind the loading screen);
+    `lib/revenuecat.js` stub (purchases unsupported until Phase 4, which is the web's state
+    without an API key).
+  - Root stack (`app/_layout.js`) with `Stack.Protected` guards, the loading screen until the
+    session and storage are loaded, and the splash hidden on the first render.
+  - Sign in / sign up (`src/screens/AuthScreen.js`).
+  - Tab shell (`src/screens/AppShell.js`): `TabPager`, `TopBar` + `TabBar`
+    (`components/Navbar.js`), Android back, `ExitDialog`, placeholder pages.
+  - **Deviation from plan section 7:** the tab pager is a custom Reanimated + Gesture Handler
+    pager, not `expo-router/js-top-tabs` + pager-view, so the swipe follows the web's exact
+    rules (5 px direction lock, 30% or 0.3 px/ms after 20 px, x0.3 rubber band, 120-320 ms
+    snap with the web's curve). pager-view and react-native-tab-view are not installed.
+  - Review fixes (2026-11-07):
+    1. `LoadingScreen`: removed a leftover debug background (translucent red) on the glow.
+    2. `ExitDialog`: title in bold. On the web it is an `<h2>`, which Chrome draws in
+       synthetic bold.
+    3. `AuthScreen`: empty fields use 14px, the web's `::placeholder` size; typed text
+       stays 15px.
+    4. `signOut` now calls `POST /api/auth/logout` first, as the web does, and does not catch
+       a network error (new KNOWN_BUGS #11, ported as is).
+    5. `TabPager`: a touch stops a running snap where it is, as the web's `touchstart` does
+       (new KNOWN_BUGS #12, ported as is).
+    6. Android back minimizes the app on sign in, onboarding and the active workout
+       (`hooks/useMinimizeOnBack.js`). Before, it was left to Android's default, which
+       closes the app on Android 11 and older.
+    7. `.gitignore`: Gradle outputs of `modules/*/android`.
+    8. `.env.local` / `.env.example`: the test user keys lost the `EXPO_PUBLIC_` prefix.
+       Development bundles carry every `EXPO_PUBLIC_` variable, so the test password was in
+       the JS bundle. Nothing in the app reads these keys.
+    9. `GrainOverlay` comment corrected.
+  - Checks on the PC (2026-11-07): `expo-doctor` passes every check except one: 17 packages
+    have newer SDK 58 patch releases (for example react-native 0.88.1, expo 58.0.23). A Metro
+    export of the Android bundle compiles, with every image asset resolved. No em or en dash
+    in the migration files. Clean `expo prebuild --clean` + `assembleDebug`: **BUILD
+    SUCCESSFUL in 4m 16s**, 95.6 MB arm64 APK. The generated manifest has
+    `supportsRtl="false"`, `enableOnBackInvokedCallback="false"` (so `BackHandler` gets the
+    back press), the 7 font files and `com.benbarshai.atlas.dev`.
+  - Device check: see Next.
+- 2026-11-07, environment notes:
+  - `client/android/gradle/wrapper/gradle-wrapper.properties` had been changed (Gradle 8.14.3
+    -> 9.7.1), apparently by Android Studio opening the Capacitor project from this copy
+    (08:56). Restored with `git checkout` (Ben's approval). Open Capacitor projects only from
+    the original folder.
+  - Port checks: `netstat ... | grep` does not show listeners reliably in this shell, and
+    PowerShell's `Get-NetTCPConnection` prints an empty State for a listening socket. Check a
+    port by owner instead: `Get-NetTCPConnection -LocalPort 3001` (any state) plus
+    `curl http://localhost:3001/api/health`, and prove the DB target in `pg_stat_activity`.
+  - Ben may already have `npm run dev` running in this copy (server 3001 + web client 5173).
+    Then do not start a second server: `predev:server` would kill his and the runs collide.
 
 ### Next
-- **STOP: Phase 1 report delivered (plan section 9a). Wait for Ben's approval of Phase 2.**
-- Phase 2 (foundation), once approved, in this order:
-  1. One native batch, so the APK is rebuilt once: `expo-localization` with
-     `supportsRTL: false`, plus the native modules Phase 2 needs (gesture-handler, reanimated
-     + worklets, pager-view + react-native-tab-view for `expo-router/js-top-tabs`, svg +
-     lucide, fonts, splash screen, AsyncStorage), all through `npx expo install`. Prebuild, build, install, and verify on the
-     phone that the layout is LTR.
-  2. Theme tokens (`src/theme/`), fonts, splash held until the first screen renders.
-  3. `useAuth` port (AuthProvider, session restore, session-expired sign-out).
-  4. Root stack with guards, loading screen, error boundary.
-  5. Sign in / sign up screen (parity list 4.2).
-  6. Tab shell: five swipeable tabs, custom top bar and bottom tab bar, Android back and the
-     exit dialog. Tab screens stay empty placeholders until Phase 3.
+- **Phase 2 device check** (needs the phone over USB with a data cable), with the APK from
+  the clean build, Metro and the running server:
+  1. Install the APK on Atlas Dev only; check that the Capacitor Atlas `lastUpdateTime` does
+     not change.
+  2. Signed out: splash -> loading screen -> sign in. Layout is LTR on the Hebrew phone.
+  3. Loading and error screens via `atlas-dev://dev-preview` and `?screen=error`, then delete
+     `app/dev-preview.js` (temporary).
+  4. Sign in: validation messages, toggle to sign up (fields slide, everything clears),
+     wrong password -> server message; sign in as `testPro` -> Home tab with the PRO badge
+     and the red dot (no gender set).
+  5. Tabs: taps (indicator), swipes, rubber band at both ends, no swipe from the top bar or
+     the tab bar.
+  6. Back: History -> Home; Home -> LEAVING?; back closes it; STAY; LEAVE closes the app.
+     Relaunch -> still signed in, Home. Back on sign in -> app minimized, state kept.
+  7. Avatar -> Profile placeholder -> back returns to the same tab; Sign Out -> sign in.
+- Then: commit Phase 2 in small commits, then the SDK 58 patch updates (own commit, rebuild,
+  quick device check), then Phase 3 step 1 (Onboarding).
+- Phase 3 design notes found in the review (decide or build when the screen is ported):
+  - The web unmounts the whole tab layout while Profile, the active workout or onboarding is
+    open (they are separate routes outside `AppLayout`), so on return every tab page mounts
+    fresh: the coach starts a fresh chat, the pages reload, the 3D model loads again. The RN
+    tab screen stays mounted under pushed screens. To match, remount the tab pages when
+    returning from Profile or the active workout. The routine detail is inside `AppLayout` on
+    the web, so the tabs stay mounted under it (as in RN).
+  - `AppShell` selects a tab from the `?tab=` param, but the effect does not run again for
+    the same value (a second "Finish -> History" after the user moved to another tab would
+    not switch). Use a request mechanism that fires every time.
+  - Onboarding: when `markOnboardingComplete` flips the guard, Expo Router opens `index`
+    (Home). "Build it" must still end on My Workouts with the banner (web: 1.6 s, then
+    `/workouts`), and "I'll start empty" on Home.
+  - The 3D canvas must block the tab swipe per touch (the web ignores touches that start on
+    the canvas), through a gesture relation between the canvas gesture and the pager's pan,
+    not by disabling the swipe for the whole Home tab.
+  - Splash artwork and icon are Phase 4. Today the RN splash is a plain #0a0a0f background.
+  - Phase 4 size review: `assets/images/grain@2x.png` is 926 KB (RGBA noise barely
+    compresses) for a layer drawn at 2.8% opacity. Try a smaller or grayscale tile, and keep
+    it only if it costs no frame time (decision Q16).
 - Session start checklist:
   1. Read this file and `MIGRATION_PLAN.md`, and check `git log`.
-  2. Confirm ports 3001, 5173 and 8081 are free and the original project is not running.
+  2. Confirm ports 3001, 5173 and 8081 are free (see the port note above) and the original
+     project is not running.
   3. Connect the phone over USB, using the adb at the real SDK path, then the two
      `adb reverse` commands (Environment > Phone connection).
   4. Start the server (`npm run dev:server`) and Metro (`npx expo start --dev-client` in

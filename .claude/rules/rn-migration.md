@@ -5,10 +5,17 @@ Native (Expo) app on the migration branch. Where another file in `.claude/rules/
 with this one (Neon migrations, "Active branch: main", running the Capacitor app, asking about a
 new branch at session start), this file wins.
 
-The migration branch is a numbered series: `rn-migration` (until 2026-10-17), then
-`rn-migration-2` (from 2026-10-18, branched from `rn-migration` at `a6664fc`), then
-`rn-migration-3` (from 2026-10-19, branched from `rn-migration-2` at `c823ab5`). The current one
-is the newest in the series. Ben says when to open the next one (`rn-migration-4`, and so on).
+The migration (native) branch is a numbered series named `DD-MM-YYYY_native-N`, where the date
+is the day the branch was opened: `17-10-2026_native-1`, then `18-10-2026_native-2` (branched
+from native-1 at `a6664fc`), then `19-10-2026_native-3` (branched from native-2 at `c823ab5`).
+On 2026-11-07 Ben renamed them from `rn-migration`, `rn-migration-2` and `rn-migration-3`; older
+docs and commit messages still use the old names. The current one is the newest in the series.
+Ben says when to open the next one (`<date>_native-4`, and so on).
+
+Branch model: `main` is the live app (production, in the original `Fitness-app` folder, with
+short dated work branches merged back into it). The native series is a long-lived branch off
+it. Merge `main` into the current native branch when live work touches `server/`; the native
+branch goes into `main` only at the end, or when Ben decides.
 
 Start of every session: read `mobile/MIGRATION_PROGRESS.md` and `mobile/MIGRATION_PLAN.md`,
 check `git log`, and continue exactly from "Next". Do not ask about creating a new branch; Ben
