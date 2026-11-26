@@ -416,7 +416,7 @@ Status 2026-10-17, after Ben's decision Q12:
     - Tapping a unit toggle or gender pill keeps the keyboard open
       (`keyboardShouldPersistTaps="handled"`, as AuthScreen); on Android Chrome a button tap
       closes it.
-    - Strings with en / em dashes use `–` / `—` escapes (no dash characters in
+    - Strings with en / em dashes use `\u2013` / `\u2014` escapes (no dash characters in
       files); a script confirmed the data module is deep-equal to the web's.
   - Review: an independent read-only review agent checked strings, logic, styles and the
     navigation. No crash-level issue. Applied: render-pure AppShell initial route (a
