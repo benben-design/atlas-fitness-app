@@ -4,6 +4,7 @@
 // (all mounted, so each keeps its state), the top bar and bottom tab bar above them, Android
 // back handling and the exit dialog. A fresh start always opens on Home; other screens ask
 // for a given tab with requestTab() (src/lib/tabRequest.js), the web's navigate to a tab route.
+// Profile and the active workout unmount this content while open (src/lib/tabLayout.js).
 // ─────────────────────────────────────────────────────────────
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
@@ -15,6 +16,7 @@ import { TabBar, TopBar } from '../components/Navbar';
 import TabPager from '../components/TabPager';
 import { TabsContext } from '../hooks/useTabs';
 import { placeholderTab } from './Placeholder';
+import { isOutsideTabLayoutOpen, subscribeOutsideTabLayout } from '../lib/tabLayout';
 import { peekPendingTabRequest, subscribeTabRequests, takePendingTabRequest } from '../lib/tabRequest';
 import { exitApp } from '../../modules/atlas-app';
 import { colors } from '../theme';
@@ -65,6 +67,30 @@ export default function AppShell() {
     setLocationState(null);
   }, []);
 
+  // ── Outside-layout screens (Profile, active workout) ───────
+  // While one is open the content below is unmounted, as the web unmounts AppLayout; on
+  // return it mounts fresh on the same tab (the early return below drops the whole tree).
+  // The tab state lives here, above it, like the web's URL. See src/lib/tabLayout.js.
+  // Subscribed in a layout effect and read once right away, so a screen that announced
+  // itself in the same commit is not missed.
+  const [outside, setOutside] = useState(isOutsideTabLayoutOpen);
+  const outsideRef = useRef(outside);
+  useLayoutEffect(() => {
+    const sync = () => {
+      const open = isOutsideTabLayoutOpen();
+      if (open === outsideRef.current) return;
+      outsideRef.current = open;
+      setOutside(open);
+      if (open) {
+        setExitOpen(false);
+        swipeEnabled.value = true;   // a page that turned the swipe off is gone with it
+      }
+    };
+    const unsubscribe = subscribeOutsideTabLayout(sync);
+    sync();
+    return unsubscribe;
+  }, [swipeEnabled]);
+
   // A tab request selects its tab every time, even the one already shown. Subscribing in a
   // layout effect leaves no gap after the first render in which a request could be parked for
   // the next mount instead.
@@ -110,6 +136,8 @@ export default function AppShell() {
     },
     setSwipeEnabled: enabled => { swipeEnabled.value = enabled; },
   }), [activeIndex, locationState, selectTab, swipeEnabled]);
+
+  if (outside) return <View style={styles.screen} />;
 
   return (
     <TabsContext.Provider value={tabs}>

@@ -437,6 +437,71 @@ Status 2026-10-17, after Ben's decision Q12:
     initializer at mount (as the web does), never reactively, or the banner would appear
     and break parity.
 
+- Phase 3 step 02, Profile (2026-11-26). **Code complete; device check pending** (run after
+  the step 01 device check). Parity items 4.20 stay unticked until then.
+  - Built:
+    - `src/screens/ProfileScreen.js` (route `app/profile.js`): the port of `ProfilePage.jsx`.
+      Top bar (back with the accent :active fill, "My Profile", Save with brightness and
+      disabled states and the dark spinner), load with the dark spinner, avatar preview
+      (`AvatarCharacter` unchanged, username, PRO badge on `is_pro_effective`, gender label
+      or "No gender set"), avatar color, gender, date of birth, body weight (kg / lbs with
+      1-decimal conversion), height (cm or ft + in), error text, Sign Out, Delete Account
+      dialog (password, "Permanently Delete" disabled until typed, Cancel, no closing
+      while deleting, backdrop closes otherwise). Logic copied line for line.
+    - `src/components/ProfileFields.js`: a `variant` prop ('onboarding' default, 'profile')
+      carries the two pages' different looks (surface-2 fields, Bebas number inputs with a
+      DM Sans placeholder while empty, the 0.1 / 0.12 lime tints, 2px 0.4 ring, the prime
+      marks on ft / in, 64px small inputs). Onboarding renders as before.
+    - Remount mechanism for screens that the web renders outside AppLayout:
+      `src/lib/tabLayout.js` + `src/hooks/useOutsideTabLayout.js`. While such a screen is
+      mounted, `AppShell` unmounts its content (pager, pages, top bar, tab bar, exit dialog,
+      swipe re-enabled); when it closes, the content mounts fresh under a new key on the
+      same tab, with the same `locationState` (the web restores the history entry's state
+      on navigate(-1)). Profile uses it now; the active workout (step 05) adds one line,
+      `useOutsideTabLayout()`; Coach (step 12) gets its fresh chat from it. The routine
+      detail must not use it (the web keeps the tabs mounted under it).
+  - Packages: none.
+  - Web check (headless Chrome over CDP, local server, 384 x 832, a throwaway user
+    registered and prepared through the API and deleted through the app's own Delete
+    Account flow; `users` back to 8). All computed styles matched the port: title 20 / 700 /
+    20 / 1.2; username 20 with line-height 32; label 10 / 700 / 16; pill 12.48 with 0.7488
+    spacing; unit button tint 0.12 and padding 12; number input Bebas 18 / 0.72 on #1c1c28;
+    placeholder DM Sans 14 muted at opacity 0.5; small input 64px Bebas 17 with Chrome's
+    #757575 placeholder; prime marks DM Sans 18 / 18; date DM Sans 14.08; Sign Out margin
+    16; Delete Account margin 4; password field and Cancel in the system font; dialog title
+    22 / 700 / 24.2; "Permanently Delete" disabled at opacity 0.5 until a password is typed.
+    Behavior: 80 kg -> 176.4 lbs -> 80; 180 cm -> 5 ft 11 in -> 180; a 20 cm height is not
+    sent; a wrong password shows "Incorrect password." (401: one refresh and one retry, as
+    authFetch does); Cancel closes; success lands on sign in.
+  - Disagreement between the step file and the web code (code wins): clearing the gender
+    and saving does not bring the red dot back. Save sends no `gender` when it is null, and
+    `patchUser` keeps the old one (`gender ?? user?.gender`), so both the server and the
+    cached user keep it (verified on the web). Logged as KNOWN_BUGS #14.
+  - Small deviations: Android back always goes back (the web's handler does `navigate(-1)`
+    on /profile even with the delete dialog open, also while deleting); sign out and the
+    successful delete reach sign in through the auth guard instead of `navigate('/signin')`;
+    the delete dialog's 4px backdrop blur is `expo-blur` (intensity 16); the dialog moves
+    above the keyboard (`KeyboardAvoidingView`), as the resized WebView does; a network
+    error while deleting shows the platform's fetch error text (Chrome: "Failed to fetch").
+  - Review: an independent read-only review agent checked strings, logic, styles, the
+    remount mechanism and library usage. Applied: the delete dialog keeps its 24px padding
+    with and without the keyboard (keyboard-controller's avoiding view replaced the bottom
+    padding); AppShell subscribes to the outside-layout count in a layout effect and reads
+    it once right away (no remount key needed: the early return drops the whole tree); the
+    back icon color cross-fades with the fill; the avatar ring is a bordered view, because
+    Reanimated gives an animated boxShadow at least 1px of blur on Android (this also
+    changes the onboarding ring, step 01); text conditionals use ternaries; disabled
+    states are announced to TalkBack.
+  - Checks before the phone: Metro export of the Android bundle compiles; no package
+    changes; no em or en dash in the touched files.
+  - Device check (pending): open Profile from every tab and come back to the same tab with
+    fresh pages; every field and both unit toggles both ways; an out-of-range value
+    dropped; save, then the top bar avatar and the database (read-only); clear the gender
+    (red dot stays away, as on the web); server stopped: load and save errors; delete with
+    a throwaway user (wrong password, Cancel, success, user gone from `fitness_app_rn`);
+    Android back on Profile and in the dialog; blur look; side by side with the web
+    screenshots.
+
 ### Open stubs
 
 Entry points whose feature comes in a later step. Each calls `stub()` (`src/lib/stub.js`),
@@ -447,11 +512,10 @@ which only logs `[stub] <feature> - <step>` in development.
 | My Workouts "Before your first workout" banner (onboarding "Build it" passes `{ newPlan: true }`; the web never shows it, KNOWN_BUGS #13) | `OnboardingScreen.js` `finalize` | 01 | 03 |
 
 ### Next
-- **Next: Step 01 device check, then step 02** (Ben, 2026-11-26). Step 01 is committed as
-  code complete (see Done for the device check list). Ben's order: do step 02 up to its
-  checks before the phone and commit it as "device check pending"; when the phone connects,
-  run the step 01 device check first, then step 02's, fix findings in separate commits,
-  update the Done entries and parity ticks, report in Hebrew and stop. The APK on the phone
+- **Next: device checks for steps 01 and 02, then step 03** (Ben, 2026-11-26). Both steps are
+  committed as code complete (see their Done entries for the device check lists). When the
+  phone connects: the step 01 device check first, then step 02's; fix findings in separate
+  commits, update the Done entries and parity ticks, report to Ben in Hebrew and stop. The APK on the phone
   matches the current native config; JS changes need only Metro.
 - Device helpers (2026-11-07): `source mobile/scripts/device/dev.sh` in Git Bash gives `shot`,
   `tap`, `swipe`, `key`, `text`, `type_secret` (types a `.env.local` value without printing
@@ -475,12 +539,11 @@ which only logs `[stub] <feature> - <step>` in development.
     `topResumedActivity`). Gate captures on `mCurrentFocus` in `dumpsys window` plus
     `isKeyguardShowing` and `mWakefulness=Awake`.
 - Phase 3 design notes found in the review (decide or build when the screen is ported):
-  - The web unmounts the whole tab layout while Profile, the active workout or onboarding is
-    open (they are separate routes outside `AppLayout`), so on return every tab page mounts
-    fresh: the coach starts a fresh chat, the pages reload, the 3D model loads again. The RN
-    tab screen stays mounted under pushed screens. To match, remount the tab pages when
-    returning from Profile or the active workout. The routine detail is inside `AppLayout` on
-    the web, so the tabs stay mounted under it (as in RN).
+  - Done in step 02: screens that the web renders outside `AppLayout` call
+    `useOutsideTabLayout()` (`src/hooks/useOutsideTabLayout.js`); the tab content unmounts
+    while they are open and mounts fresh on return, on the same tab. Profile uses it; the
+    active workout (step 05) must add it; Coach (step 12) relies on it for its fresh chat.
+    The routine detail must not use it.
   - Done in step 01: the `?tab=` param is replaced by `requestTab()`
     (`src/lib/tabRequest.js`), which fires every time. Steps 05-07 use it for
     "Continue -> History".

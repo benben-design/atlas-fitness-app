@@ -28,6 +28,7 @@ export const colors = {
   badgeRed:     '#ff3b30',   // profile-needed dot
   splash:       '#0a0d16',   // splash artwork background
   white:        '#ffffff',
+  black:        '#000000',
 
   // Onboarding and profile fields (OnboardingPage.module.css)
   accentTint:     'rgba(232, 255, 71, 0.08)',   // selected card / gender pill background
@@ -38,4 +39,21 @@ export const colors = {
   gateBackdrop:   'rgba(6, 6, 10, 0.74)',       // age gate overlay
   supersetTint:   'rgba(255, 159, 67, 0.12)',   // age gate badge background
   supersetBorder: 'rgba(255, 159, 67, 0.4)',    // age gate badge border
+
+  // Profile page (ProfilePage.module.css)
+  accentTintProfile: 'rgba(232, 255, 71, 0.1)',   // selected gender pill
+  accentTintUnit:    'rgba(232, 255, 71, 0.12)',  // selected unit button
+  accentBorderPro:   'rgba(232, 255, 71, 0.3)',   // PRO badge border
+  textMutedHalf:     'rgba(136, 136, 170, 0.5)',  // number placeholder (muted at opacity 0.5)
+  spinnerTrack:      'rgba(10, 10, 15, 0.3)',     // dark spinner ring
+  whiteLine:         'rgba(255, 255, 255, 0.14)', // Sign Out border
+  whitePress:        'rgba(255, 255, 255, 0.09)', // Sign Out pressed
+  whiteHairline:     'rgba(255, 255, 255, 0.08)', // delete dialog border
+  whiteInputLine:    'rgba(255, 255, 255, 0.1)',  // delete password border
+  dangerSoft:        '#ff4d4d',                   // profile error text, delete title and button
+  dangerLight:       '#ff6b6b',                   // delete error text
+  dangerLine:        'rgba(255, 77, 77, 0.25)',   // Delete Account border
+  dangerText:        'rgba(255, 77, 77, 0.85)',   // Delete Account text
+  dangerFocus:       'rgba(255, 77, 77, 0.6)',    // delete password focus border
+  overlayDim:        'rgba(0, 0, 0, 0.6)',        // delete dialog backdrop
 };
