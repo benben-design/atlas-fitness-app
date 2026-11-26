@@ -137,7 +137,7 @@ so `useWorkout` ports unchanged apart from async reads.
 - [ ] Goal, experience, equipment: cards with icon, label and subtitle; the tapped card flashes for 200 ms, then the next step opens
 - [ ] Profile step: 8 avatar colors; gender buttons (tap again to clear); body weight with kg/lbs toggle; height in cm, or ft + in with conversion when toggling; field errors; "Continue" saves (`PUT /api/profile`, then updates the cached user); "Skip for now"
 - [ ] Generate step: program card from the plan configs (split, routine chips, scheme, bio) for the chosen experience and goal
-- [ ] "Build it" -> `PUT /api/onboarding` with `generate_plan: true` -> "Building your program..." -> after about 1.6 s opens My Workouts with the "Before your first workout" banner
+- [ ] "Build it" -> `PUT /api/onboarding` with `generate_plan: true` -> "Building your program..." -> after about 1.6 s opens My Workouts with the "Before your first workout" banner. 2026-11-26, verified on the web: Home opens right after the request, My Workouts at about 1.7 s, and the banner never appears (KNOWN_BUGS #13, ported as is)
 - [ ] "I'll start empty" -> same call with `false` -> Home after about 0.5 s
 - [ ] Failure -> "Something went wrong. Please try again." on the generate step
 

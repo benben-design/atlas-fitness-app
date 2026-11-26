@@ -27,4 +27,15 @@ export const colors = {
   onAccent:     '#0a0a0f',   // text on lime buttons
   badgeRed:     '#ff3b30',   // profile-needed dot
   splash:       '#0a0d16',   // splash artwork background
+  white:        '#ffffff',
+
+  // Onboarding and profile fields (OnboardingPage.module.css)
+  accentTint:     'rgba(232, 255, 71, 0.08)',   // selected card / gender pill background
+  accentFocus:    'rgba(232, 255, 71, 0.5)',    // focused input border
+  accentFaint:    'rgba(232, 255, 71, 0.25)',   // program card border
+  dangerFaint:    'rgba(255, 71, 71, 0.45)',    // gender pill error border
+  uaPlaceholder:  '#757575',                    // Chrome's default ::placeholder color (no rule set)
+  gateBackdrop:   'rgba(6, 6, 10, 0.74)',       // age gate overlay
+  supersetTint:   'rgba(255, 159, 67, 0.12)',   // age gate badge background
+  supersetBorder: 'rgba(255, 159, 67, 0.4)',    // age gate badge border
 };

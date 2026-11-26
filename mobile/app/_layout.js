@@ -6,7 +6,9 @@
 //   signed in, not onboarded  -> onboarding
 //   onboarded                 -> the tab screen and the screens pushed over it
 // When a guard changes, Expo Router moves to the first screen the user may see, in the
-// order declared below, which is where the web's <Navigate> redirects lead.
+// order declared below, which is where the web's <Navigate> redirects lead. Onboarding stays
+// reachable once onboarded: app/onboarding.js redirects from there itself, as the web's
+// OnboardingRoute does (to My Workouts, through the AppStart rule in AppShell.js).
 // ─────────────────────────────────────────────────────────────
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -83,7 +85,7 @@ function RootNavigator() {
         <Stack.Screen name="profile" />
       </Stack.Protected>
 
-      <Stack.Protected guard={signedIn && !onboarded}>
+      <Stack.Protected guard={signedIn}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
 

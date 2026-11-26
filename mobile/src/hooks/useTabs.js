@@ -1,7 +1,8 @@
 // mobile/src/hooks/useTabs.js
 // ─────────────────────────────────────────────────────────────
-// What the tab pages can do with the tab screen around them: read the visible tab, switch
-// tabs, and turn the swipe off while a full-screen layer is open (the web's data-no-swipe).
+// What the tab pages can do with the tab screen around them: read the visible tab and the
+// web's location.state for it (`locationState`, set by requestTab), switch tabs, and turn the
+// swipe off while a full-screen layer is open (the web's data-no-swipe).
 // Provided by src/screens/AppShell.js.
 // ─────────────────────────────────────────────────────────────
 import { createContext, useContext } from 'react';

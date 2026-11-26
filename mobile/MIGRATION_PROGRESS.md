@@ -40,6 +40,9 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
   immediately, and the check is now mandatory.
 - Never build, sync or run the Capacitor app from this copy (`client/android`, `npx cap ...`,
   `npm run build` / `npm run preview` in `client/`). Its bundled API URL is production.
+- Ben, 2026-11-26, for the rest of Phase 3: no direct database writes, even when the SQL
+  mirrors an API call (a stuck test user is reported to Ben); no Neon or Vercel tools in
+  this copy unless Ben asks for it in that session.
 - These rules are also in `.claude/rules/rn-migration.md`, so every session loads them
   automatically. That file overrides conflicting instructions in the other rule files.
 
@@ -345,11 +348,111 @@ Status 2026-10-17, after Ben's decision Q12:
   - Ben may already have `npm run dev` running in this copy (server 3001 + web client 5173).
     Then do not start a second server: `predev:server` would kill his and the runs collide.
 
+- Phase 3 step 01, Onboarding (2026-11-26). **Code complete; device check pending** (the
+  phone was not connected; Ben asked to commit and move on, and to run the device check
+  first when it connects). Parity items 4.3 and the 4.1 guard item stay unticked until then.
+  - Built:
+    - `src/screens/OnboardingScreen.js`: the whole wizard from `OnboardingPage.jsx`
+      (welcome, birthday with the under-14 gate, goal / experience / equipment cards with the
+      200 ms flash, profile, generate, generating). Step logic copied line for line.
+    - `src/components/ProfileFields.js` (shared with Profile, step 02): `FieldSection`,
+      `AvatarColorPicker`, `GenderPills`, `DateField`, `NumberInput`, `UnitToggle`,
+      `InputRow`, `FtInInputs`. Controlled; the screen owns values and conversions, as on
+      the web.
+    - `src/data/onboarding.js` (GOALS, EXPERIENCE, EQUIPMENT, GENDERS, AVATAR_COLORS,
+      PLAN_CONFIGS, PROGRESS_STEPS), `src/lib/units.js` (copied), `src/lib/age.js`
+      (`ageFromDob`, `MIN_RECOMMENDED_AGE`, the web's UTC `max` date), `src/lib/stub.js`
+      (the shared stub helper), `src/lib/tabRequest.js`.
+    - Navigation: `app/onboarding.js` ports `OnboardingRoute` (an onboarded user is sent to
+      My Workouts with `requestTab('workouts')` + `router.dismissTo('/')`); the onboarding
+      route is now guarded by `signedIn` only (`app/_layout.js`), so it stays mounted when
+      `markOnboardingComplete` flips and redirects itself, as on the web. `AppShell.js`:
+      the `?tab=` effect is replaced by the tab request (delivered every time, even the
+      same tab twice), the web's `AppStart` rule (module flag: the first visit in a JS run
+      opens Home), and `locationState` in the tabs context (the web's `location.state`,
+      cleared by any user tab change). Render stays pure; the flag and the parked request
+      are committed in a layout effect. Dev-only hook `globalThis.__atlasRequestTab` for
+      on-device checks.
+  - Packages: none added. First use of `@react-native-community/datetimepicker` 9.2.1 and
+    `expo-blur` 58.0.5 (both in the APK since Phase 2); their R5 check is part of the device
+    check.
+  - Web check (headless Chrome over CDP against the local server, 384 x 832; the Chrome
+    extension was not connected), two throwaway users, both deleted through
+    `DELETE /api/auth/account` (200):
+    - "Build it" timeline: "Building your program..." at 42 ms, `/` (Home) at 126 ms,
+      `/workouts` with `{"newPlan":true}` at 1721 ms, banner never shown. "I'll start
+      empty": `/` at 48 ms and stays. Logged as KNOWN_BUGS #13 and ported as is.
+    - Computed styles matched the port: headings Bebas 700 (synthetic bold) 41.6 / 39.52 /
+      0.832 px; gate title 32 px 700, card padding 26 / 22 / 22; card subtitle and arrow in
+      the system font (inside a `<button>` with no font-family), card 70 px with 14 / 16
+      padding; field label 700 (renders as DM Sans 600) with line-height 17.6; placeholder
+      `#8888aa` on the wide inputs and Chrome's default `#757575` on ft / in.
+    - Conversions: kg -> lbs does not convert the typed value (70 stays 70, saved as
+      31.75 kg); 180 cm -> 5 ft 11 in -> 180.3 cm. Request bodies recorded for comparison:
+      `PUT /api/profile` and `PUT /api/onboarding` (`generate_plan` true / false).
+    - A third throwaway user from a failed first run was left behind (its random password
+      was not kept) and was deleted with SQL. Ben ruled on 2026-11-26: no direct database
+      writes in Phase 3, even mirroring an API call; a stuck test user is reported to Ben.
+      The test script now keeps cleanup in a `finally`. `users` is back to 8.
+  - Disagreements between the checklist / design notes and the web code (code wins):
+    - "Build it" ends on My Workouts only after Home has shown for about 1.6 s, and the
+      banner never appears (KNOWN_BUGS #13). The Phase 3 design note asked for no Home
+      flash; the web does show Home.
+    - An onboarded user opening onboarding lands on My Workouts only when the tab screen was
+      already visited in this JS run; on a fresh start AppStart opens Home (4.1 says
+      "-> My Workouts").
+    - The kg / lbs toggle does not convert the weight (the step file said "with
+      conversion"); cm / ft does.
+  - Small deviations (invisible or platform):
+    - Date field: Android Chrome's date input, as far as can be reproduced: blank when
+      empty, the date in the phone's short numeric format, the system date dialog with
+      Chrome's buttons Clear / Cancel / Set (Clear and Set in English, Cancel from the
+      system). The border is lime while the dialog is open; whether Chrome keeps the focus
+      border after the dialog closes is not verified.
+    - Bottom padding adds the safe-area inset. Age gate blur: `expo-blur`
+      (`dimezisBlurViewSdk31Plus`, intensity 32, tint dark) under the 0.74 dim layer, to be
+      compared on the device. TalkBack sees only the gate while it is open; headings have
+      the header role.
+    - Tapping a unit toggle or gender pill keeps the keyboard open
+      (`keyboardShouldPersistTaps="handled"`, as AuthScreen); on Android Chrome a button tap
+      closes it.
+    - Strings with en / em dashes use `–` / `—` escapes (no dash characters in
+      files); a script confirmed the data module is deep-equal to the web's.
+  - Review: an independent read-only review agent checked strings, logic, styles and the
+    navigation. No crash-level issue. Applied: render-pure AppShell initial route (a
+    discarded transition render could drop a parked request), "Set" on the date dialog,
+    150 ms transitions on the error borders and the avatar ring, accessibility roles.
+  - Checks before the phone: Metro export of the Android bundle compiles (twice, after the
+    review fixes); no package changes, so `expo-doctor` was not re-run; no em or en dash in
+    the touched files; `tabRequest` semantics unit-checked in Node.
+  - Device check (pending): both endings with throwaway users made in the app (deleted
+    through the API), birthday empty / under 14 with both choices / normal date, the date
+    dialog and its Clear, profile errors and both unit toggles both ways, Skip, network
+    failure on the generate step (stop the server), Android back on every step and on the
+    gate, `atlas-dev://onboarding` as an onboarded user (fresh start and after visiting
+    the tabs), the same tab requested twice (`__atlasRequestTab` from the debugger), the
+    blur, a read-only DB check of the saved profile and routines, and side by side
+    screenshots against the web ones.
+  - Note for step 03: My Workouts must read `locationState?.newPlan` only in a `useState`
+    initializer at mount (as the web does), never reactively, or the banner would appear
+    and break parity.
+
+### Open stubs
+
+Entry points whose feature comes in a later step. Each calls `stub()` (`src/lib/stub.js`),
+which only logs `[stub] <feature> - <step>` in development.
+
+| Entry point | Where | Added in | Removed in |
+|---|---|---|---|
+| My Workouts "Before your first workout" banner (onboarding "Build it" passes `{ newPlan: true }`; the web never shows it, KNOWN_BUGS #13) | `OnboardingScreen.js` `finalize` | 01 | 03 |
+
 ### Next
-- Phase 2 is complete and verified on the device, and the SDK 58 patch updates are in (see
-  Done). **Next: Phase 3 step 1, Onboarding** (parity list 4.3, `OnboardingPage.jsx` and its
-  CSS module), with the onboarding note below. The APK on the phone matches the current
-  native config; JS changes need only Metro.
+- **Next: Step 01 device check, then step 02** (Ben, 2026-11-26). Step 01 is committed as
+  code complete (see Done for the device check list). Ben's order: do step 02 up to its
+  checks before the phone and commit it as "device check pending"; when the phone connects,
+  run the step 01 device check first, then step 02's, fix findings in separate commits,
+  update the Done entries and parity ticks, report in Hebrew and stop. The APK on the phone
+  matches the current native config; JS changes need only Metro.
 - Device helpers (2026-11-07): `source mobile/scripts/device/dev.sh` in Git Bash gives `shot`,
   `tap`, `swipe`, `key`, `text`, `type_secret` (types a `.env.local` value without printing
   it), `open_dev`, `jslog`, `strips` / `tabshot` (cropped strips of a screenshot) and
@@ -378,12 +481,12 @@ Status 2026-10-17, after Ben's decision Q12:
     tab screen stays mounted under pushed screens. To match, remount the tab pages when
     returning from Profile or the active workout. The routine detail is inside `AppLayout` on
     the web, so the tabs stay mounted under it (as in RN).
-  - `AppShell` selects a tab from the `?tab=` param, but the effect does not run again for
-    the same value (a second "Finish -> History" after the user moved to another tab would
-    not switch). Use a request mechanism that fires every time.
-  - Onboarding: when `markOnboardingComplete` flips the guard, Expo Router opens `index`
-    (Home). "Build it" must still end on My Workouts with the banner (web: 1.6 s, then
-    `/workouts`), and "I'll start empty" on Home.
+  - Done in step 01: the `?tab=` param is replaced by `requestTab()`
+    (`src/lib/tabRequest.js`), which fires every time. Steps 05-07 use it for
+    "Continue -> History".
+  - Done in step 01: the onboarding endings follow the web code, which differs from the
+    earlier note here: "Build it" shows Home first, then My Workouts at about 1.6 s, and the
+    banner never appears (KNOWN_BUGS #13).
   - The 3D canvas must block the tab swipe per touch (the web ignores touches that start on
     the canvas), through a gesture relation between the canvas gesture and the pager's pan,
     not by disabling the swipe for the whole Home tab.
