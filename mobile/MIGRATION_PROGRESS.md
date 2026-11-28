@@ -348,9 +348,10 @@ Status 2026-10-17, after Ben's decision Q12:
   - Ben may already have `npm run dev` running in this copy (server 3001 + web client 5173).
     Then do not start a second server: `predev:server` would kill his and the runs collide.
 
-- Phase 3 step 01, Onboarding (2026-11-26). **Code complete; device check pending** (the
-  phone was not connected; Ben asked to commit and move on, and to run the device check
-  first when it connects). Parity items 4.3 and the 4.1 guard item stay unticked until then.
+- Phase 3 step 01, Onboarding (2026-11-26). **Done; device check passed on the emulator
+  2026-11-28** (the phone was not connected on 2026-11-26; Ben asked to commit and move on,
+  and to run the device check first when a device connects). Parity items 4.3 and the 4.1
+  guard item are ticked.
   - Built:
     - `src/screens/OnboardingScreen.js`: the whole wizard from `OnboardingPage.jsx`
       (welcome, birthday with the under-14 gate, goal / experience / equipment cards with the
@@ -433,12 +434,46 @@ Status 2026-10-17, after Ben's decision Q12:
     the tabs), the same tab requested twice (`__atlasRequestTab` from the debugger), the
     blur, a read-only DB check of the saved profile and routines, and side by side
     screenshots against the web ones.
+  - Device check, 2026-11-28, on the **emulator** (`atlas_s26`, Android 16, x86_64; Ben's
+    phone was not connected). Three throwaway users: `dc01a...` made in the app and deleted
+    through the app's Delete Account (step 02), `dc01b...` made in the app and `dc01c...`
+    registered through the API, both deleted through `DELETE /api/auth/account` (200).
+    `users` back to 8, no `dc01%` users left.
+
+    | Check | Result |
+    |---|---|
+    | Sign up in the app -> welcome "Hey, {username}." | Pass |
+    | Birthday empty -> "Please enter your date of birth." | Pass |
+    | Date dialog: future days disabled, CLEAR empties the field, SET; border lime while open (red while the error shows) | Pass |
+    | Today (age 0) -> gate with blur; "I'll come back later" closes it and keeps the date; "Continue anyway" -> step 2 | Pass |
+    | 2000-11-28 -> step 2 with no gate | Pass |
+    | DOB in the database right after Continue (read-only check) | Pass |
+    | Card flash (lime ring) caught in a capture, then the next step | Pass (200 ms follows the code) |
+    | Profile step: three errors; 70 kg stays 70 on kg / lbs (as the web); 180 cm -> 5 ft 11 in -> 180.3; values saved | Pass |
+    | Skip for now -> generate, nothing saved | Pass |
+    | Generate cards: intermediate PPL 5 x 5 3 min, beginner Full Body 3 x 15 45s | Pass |
+    | Server stopped -> "Something went wrong. Please try again." on generate | Pass |
+    | Build it -> My Workouts, `[stub] ... banner (newPlan) - step 03` logged, 3 routines (intermediate and advanced) | Pass |
+    | Build it in a JS run where the tabs were already visited -> "Building your program..." then My Workouts, no Home in between | Pass (the AppStart rule, as the web) |
+    | I'll start empty -> Home and stays, no routines | Pass |
+    | Android back on welcome, birthday, gate open, a choice step, profile -> app to the background, same step on return | Pass |
+    | `atlas-dev://onboarding` onboarded: after visiting tabs -> My Workouts; fresh start -> Home | Pass |
+    | Access token expired (15 min) -> one refresh on launch, session kept | Pass |
+    | `__atlasRequestTab` twice from the debugger | Not run (no debugger session); `tabRequest` stays unit-checked in Node |
+    | Side by side with the web | Compared against the web code and the 2026-11-26 web measurements, not new web screenshots |
+
+  - Finding, fixed in its own commit: picking another avatar color threw a red
+    `[Reanimated] Invalid color value: "rgba(255, 255, 255, 3.552713678800501e-16)"`. The
+    ring color was a template string, and near 0 the eased value prints in exponent form.
+    `ProfileFields.js` now uses `interpolateColor` (same linear alpha). Six color changes
+    after a full reload: no error. Affects onboarding and Profile.
   - Note for step 03: My Workouts must read `locationState?.newPlan` only in a `useState`
     initializer at mount (as the web does), never reactively, or the banner would appear
     and break parity.
 
-- Phase 3 step 02, Profile (2026-11-26). **Code complete; device check pending** (run after
-  the step 01 device check). Parity items 4.20 stay unticked until then.
+- Phase 3 step 02, Profile (2026-11-26). **Done; device check passed on the emulator
+  2026-11-28.** Parity items 4.20 are ticked except the avatar preview item (female /
+  "other" / PRO badge not seen yet).
   - Built:
     - `src/screens/ProfileScreen.js` (route `app/profile.js`): the port of `ProfilePage.jsx`.
       Top bar (back with the accent :active fill, "My Profile", Save with brightness and
@@ -501,6 +536,23 @@ Status 2026-10-17, after Ben's decision Q12:
     a throwaway user (wrong password, Cancel, success, user gone from `fitness_app_rn`);
     Android back on Profile and in the dialog; blur look; side by side with the web
     screenshots.
+  - Device check, 2026-11-28, on the **emulator** (same session as step 01, user
+    `dc01a...`):
+
+    | Check | Result |
+    |---|---|
+    | Profile from all five tabs, back returns to the same tab | Pass (fresh pages follow the code; the tabs are still placeholders) |
+    | Loaded values; height shown rounded (180.3 -> 180, `Math.round` as the web) | Pass |
+    | kg / lbs 70 -> 154.3 -> 70; cm / ft 180 -> 5 ft 11 in -> 180; prime marks | Pass |
+    | Height 20 cm not sent; weight 75 and color saved; top bar avatar recolors at once | Pass |
+    | Gender cleared by a second tap -> "No gender set"; after save the database keeps `male`, no red dot | Pass (KNOWN_BUGS #14, as the web) |
+    | Server stopped: Save -> "Failed to save"; load -> empty form, no message | Pass (the web's empty catch) |
+    | Delete dialog: blur, keyboard opens, dialog above it, "Permanently Delete" disabled while empty | Pass |
+    | Wrong password -> "Incorrect password."; Cancel closes | Pass |
+    | Android back with the dialog open: first closes the keyboard, then leaves Profile | Pass (the documented deviation) |
+    | Delete with the right password -> sign in; user and its routines gone | Pass |
+    | Sign Out -> sign in | Pass |
+    | Female / "other" avatar and the PRO badge on this screen | Not seen yet (4.20 item left open) |
 
 ### Open stubs
 
@@ -512,11 +564,20 @@ which only logs `[stub] <feature> - <step>` in development.
 | My Workouts "Before your first workout" banner (onboarding "Build it" passes `{ newPlan: true }`; the web never shows it, KNOWN_BUGS #13) | `OnboardingScreen.js` `finalize` | 01 | 03 |
 
 ### Next
-- **Next: device checks for steps 01 and 02, then step 03** (Ben, 2026-11-26). Both steps are
-  committed as code complete (see their Done entries for the device check lists). When the
-  phone connects: the step 01 device check first, then step 02's; fix findings in separate
-  commits, update the Done entries and parity ticks, report to Ben in Hebrew and stop. The APK on the phone
-  matches the current native config; JS changes need only Metro.
+- **Next: step 03, My Workouts** (2026-11-28). The step 01 and 02 device checks ran on the
+  emulator (see their Done entries). Before step 03, Ben decides on pushing the native
+  branch (a push may start Vercel preview builds: no `vercel.json` disables them) and then
+  the new branch `28-11-2026_native-4`. Re-run the step 01 / 02 checks on Ben's phone when
+  it is connected, if Ben wants them on a real device.
+- Emulator notes (2026-11-28): `atlas_s26` (Android 16, x86_64) needs an x86_64 debug APK
+  (`./gradlew.bat assembleDebug -PreactNativeArchitectures=x86_64`, about 9 minutes; the
+  arm64 APK in `android/app/build/outputs` was replaced by it). `adb reverse` rules drop when
+  adb reconnects: re-add them before each action. After force-stop + deep-link launches the
+  emulator once kept the app window hidden (black screen, taps dropped, an ANR); a cold boot
+  (`emulator -avd atlas_s26 -no-snapshot-load`) cleared it. After a cold boot, dismiss the
+  lock screen and turn off Gboard stylus handwriting
+  (`settings put secure stylus_handwriting_enabled 0`), or `input text` is swallowed; move
+  between form fields with Enter, not taps, because the keyboard shifts the layout.
 - Device helpers (2026-11-07): `source mobile/scripts/device/dev.sh` in Git Bash gives `shot`,
   `tap`, `swipe`, `key`, `text`, `type_secret` (types a `.env.local` value without printing
   it), `open_dev`, `jslog`, `strips` / `tabshot` (cropped strips of a screenshot) and

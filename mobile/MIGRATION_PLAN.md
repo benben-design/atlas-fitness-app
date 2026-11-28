@@ -104,7 +104,7 @@ so `useWorkout` ports unchanged apart from async reads.
 ### 4.1 App shell and navigation (`main.jsx`, `App.jsx`, `Navbar.jsx`)
 - [x] Loading screen while the session is restored: circle logo with pulsing lime glow, "ATLAS" in Barlow Condensed 900 with glow, shimmering bar (verified on the device 2026-11-07, visuals through a preview route)
 - [x] Error boundary: logo, "Something went wrong", "Reload App" button that restarts the JS app (verified on the device 2026-11-07)
-- [ ] Guards: signed out -> sign in; signed in but not onboarded -> onboarding; onboarded user opening onboarding -> My Workouts; signed-in user opening sign in or sign up -> Home. 2026-11-07: signed out -> sign in, not onboarded -> onboarding and signed in -> Home verified on the device; the onboarded-user-on-onboarding case is checked with the onboarding port
+- [x] Guards: signed out -> sign in; signed in but not onboarded -> onboarding; onboarded user opening onboarding -> My Workouts; signed-in user opening sign in or sign up -> Home. 2026-11-07: signed out -> sign in, not onboarded -> onboarding and signed in -> Home verified on the device. 2026-11-28 (emulator): `atlas-dev://onboarding` as an onboarded user lands on My Workouts after the tabs were visited, and on Home on a fresh start (the web's AppStart rule, see the step 01 Done entry)
 - [x] A fresh app start always lands on Home (`/`), even if the last screen was another tab (verified on the device 2026-11-07)
 - [x] Five tabs in this order: Workouts, Home, History, Progress, Coach (verified on the device 2026-11-07)
 - [ ] All five tabs stay mounted, so each keeps its state (including the 3D scene) when switching
@@ -131,15 +131,15 @@ so `useWorkout` ports unchanged apart from async reads.
 - [x] No "forgot password" (not in the web app either) (verified on the device 2026-11-07)
 
 ### 4.3 Onboarding (`OnboardingPage.jsx`)
-- [ ] Progress bar across birthday, goal, experience, equipment, profile, generate
-- [ ] Welcome: "Hey, {username}." and "Let's go"
-- [ ] Birthday: date picker limited to today; empty -> "Please enter your date of birth."; under 14 -> "Maybe in a few years" dialog with "I'll come back later" / "Continue anyway"; on continue, DOB is saved in the background (`PUT /api/profile`, never logs out on failure)
-- [ ] Goal, experience, equipment: cards with icon, label and subtitle; the tapped card flashes for 200 ms, then the next step opens
-- [ ] Profile step: 8 avatar colors; gender buttons (tap again to clear); body weight with kg/lbs toggle; height in cm, or ft + in with conversion when toggling; field errors; "Continue" saves (`PUT /api/profile`, then updates the cached user); "Skip for now"
-- [ ] Generate step: program card from the plan configs (split, routine chips, scheme, bio) for the chosen experience and goal
-- [ ] "Build it" -> `PUT /api/onboarding` with `generate_plan: true` -> "Building your program..." -> after about 1.6 s opens My Workouts with the "Before your first workout" banner. 2026-11-26, verified on the web: Home opens right after the request, My Workouts at about 1.7 s, and the banner never appears (KNOWN_BUGS #13, ported as is)
-- [ ] "I'll start empty" -> same call with `false` -> Home after about 0.5 s
-- [ ] Failure -> "Something went wrong. Please try again." on the generate step
+- [x] Progress bar across birthday, goal, experience, equipment, profile, generate (verified on the emulator 2026-11-28)
+- [x] Welcome: "Hey, {username}." and "Let's go" (verified on the emulator 2026-11-28)
+- [x] Birthday: date picker limited to today; empty -> "Please enter your date of birth."; under 14 -> "Maybe in a few years" dialog with "I'll come back later" / "Continue anyway"; on continue, DOB is saved in the background (`PUT /api/profile`, never logs out on failure) (verified on the emulator 2026-11-28: empty, today with both gate buttons, 2000-11-28 with no gate, Clear in the dialog, DOB in the database right after Continue)
+- [x] Goal, experience, equipment: cards with icon, label and subtitle; the tapped card flashes for 200 ms, then the next step opens (verified on the emulator 2026-11-28, the flash caught in a capture; 200 ms follows the code)
+- [x] Profile step: 8 avatar colors; gender buttons (tap again to clear); body weight with kg/lbs toggle; height in cm, or ft + in with conversion when toggling; field errors; "Continue" saves (`PUT /api/profile`, then updates the cached user); "Skip for now" (verified on the emulator 2026-11-28: the three errors, 70 kg stays 70 on toggling as on the web, 180 cm -> 5 ft 11 in -> 180.3, saved values in the database, Skip saves nothing. Tap-again-to-clear checked through the shared `GenderPills` on Profile)
+- [x] Generate step: program card from the plan configs (split, routine chips, scheme, bio) for the chosen experience and goal (verified on the emulator 2026-11-28: intermediate Push / Pull / Legs 5 x 5, beginner Full Body 3 x 15)
+- [x] "Build it" -> `PUT /api/onboarding` with `generate_plan: true` -> "Building your program..." -> after about 1.6 s opens My Workouts with the "Before your first workout" banner. 2026-11-26, verified on the web: Home opens right after the request, My Workouts at about 1.7 s, and the banner never appears (KNOWN_BUGS #13, ported as is). 2026-11-28 (emulator): ends on My Workouts with the step 03 stub logged; the routines are in the database (3 for intermediate and advanced); the Home flash timing follows the code
+- [x] "I'll start empty" -> same call with `false` -> Home after about 0.5 s (verified on the emulator 2026-11-28: Home and stays, no routines)
+- [x] Failure -> "Something went wrong. Please try again." on the generate step (verified on the emulator 2026-11-28 with the server stopped)
 
 ### 4.4 Home (`HomePage.jsx`)
 - [ ] Greeting by time of day (7 variants with the username)
@@ -319,13 +319,13 @@ so `useWorkout` ports unchanged apart from async reads.
 - [ ] PRO features gated on `is_pro_effective`; price and restore are tied to the raw `is_pro`
 
 ### 4.20 Profile (`ProfilePage.jsx`, `AvatarCharacter.jsx`)
-- [ ] Top bar: back, "My Profile", Save (spinner)
-- [ ] Loads `GET /api/profile`; spinner
-- [ ] Avatar preview: female or male PNG on the chosen color (male by default; "other" shows initials); username; PRO badge; gender label or "No gender set"
-- [ ] 8 avatar colors; gender pills (tap again to clear); date of birth (up to today); body weight with kg/lbs conversion when toggling (1 decimal); height in cm, or ft + in with conversion
-- [ ] Save: sends height only if 50-300 cm and weight only if 0-600 kg; updates the cached user; goes back; error text
-- [ ] "Sign Out" -> sign-in screen
-- [ ] "Delete Account" -> dialog: warning text, password field, "Permanently Delete" (disabled until a password is typed), "Cancel"; the dialog cannot be closed while deleting; success signs out -> sign-in screen; error shown
+- [x] Top bar: back, "My Profile", Save (spinner) (verified on the emulator 2026-11-28; the spinner follows the code)
+- [x] Loads `GET /api/profile`; spinner (verified on the emulator 2026-11-28; with the server stopped the form stays empty and silent, as the web's empty catch)
+- [ ] Avatar preview: female or male PNG on the chosen color (male by default; "other" shows initials); username; PRO badge; gender label or "No gender set". 2026-11-28 (emulator): male PNG on the chosen color, username, "MALE" and "No gender set" verified; female, "other" initials and the PRO badge not yet seen on this screen
+- [x] 8 avatar colors; gender pills (tap again to clear); date of birth (up to today); body weight with kg/lbs conversion when toggling (1 decimal); height in cm, or ft + in with conversion (verified on the emulator 2026-11-28: 70 -> 154.3 -> 70, 180 -> 5 ft 11 in -> 180, gender cleared by a second tap)
+- [x] Save: sends height only if 50-300 cm and weight only if 0-600 kg; updates the cached user; goes back; error text (verified on the emulator 2026-11-28: a 20 cm height is not sent, weight and color saved, the top bar avatar recolors at once, "Failed to save" with the server stopped; the 600 kg limit follows the code)
+- [x] "Sign Out" -> sign-in screen (verified on the emulator 2026-11-28)
+- [x] "Delete Account" -> dialog: warning text, password field, "Permanently Delete" (disabled until a password is typed), "Cancel"; the dialog cannot be closed while deleting; success signs out -> sign-in screen; error shown (verified on the emulator 2026-11-28: disabled when empty, "Incorrect password.", Cancel, success -> sign in with the user and its routines gone; no-close-while-deleting follows the code)
 
 ### 4.21 Not ported
 - `ProfileSheet.jsx`: not imported anywhere (dead code)
