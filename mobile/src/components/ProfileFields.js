@@ -114,8 +114,11 @@ function ColorCircle({ color, active, look, label, onPress }) {
   const borderStyle = useAnimatedStyle(() => ({
     borderColor: interpolateColor(on.value, [0, 1], ['rgba(255, 255, 255, 0)', colors.white]),
   }));
+  // interpolateColor, not a template string: near 0 the eased value prints in exponent form
+  // (3.55e-16), which Reanimated rejects as a color.
+  const ringOn = `rgba(255, 255, 255, ${ringAlpha})`;
   const ringStyle = useAnimatedStyle(() => ({
-    borderColor: `rgba(255, 255, 255, ${ringAlpha * on.value})`,
+    borderColor: interpolateColor(on.value, [0, 1], ['rgba(255, 255, 255, 0)', ringOn]),
   }));
   const ringBox = {
     top:          -ringWidth,
