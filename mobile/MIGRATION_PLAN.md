@@ -182,18 +182,18 @@ so `useWorkout` ports unchanged apart from async reads.
 - [ ] *(bug)* If loading the routine fails, every row stays disabled (KNOWN_BUGS #10)
 
 ### 4.8 My Workouts (`MyWorkoutsPage.jsx`)
-- [ ] Header "My Workouts / Your saved routines", "New" and "AI Generate" buttons
-- [ ] "Before your first workout" banner after onboarding, dismissible
-- [ ] 3 skeletons while loading; error text
-- [ ] Routine card: name, description, "N exercises", "~X min" (`max(5, round(n*4/5)*5) + 15`), last-updated date ("17 Oct"); tap -> routine detail
+- [x] Header "My Workouts / Your saved routines", "New" and "AI Generate" buttons (verified on Ben's phone 2026-11-28; positions within about 1 dp of Chrome at 384 px)
+- [x] "Before your first workout" banner after onboarding, dismissible (verified on Ben's phone 2026-11-28. As on the web it does not show right after "Build it" (KNOWN_BUGS #13); it shows when the page mounts fresh with the request's flag, e.g. after Profile and back; "×" dismisses it)
+- [x] 3 skeletons while loading; error text (verified on Ben's phone 2026-11-28: "Could not load workouts" with the server stopped, no New Workout button, no templates. The skeleton shows for a few ms against the local server and follows the code: 3 cards, lines 11 px, shimmer 0.3 <-> 0.7 over 1.4 s, short line 0.2 s later)
+- [x] Routine card: name, description, "N exercises", "~X min" (`max(5, round(n*4/5)*5) + 15`), last-updated date ("17 Oct"); tap -> routine detail (verified on Ben's phone 2026-11-28: 5 exercises -> "~35 min", 0 -> no duration, one-line ellipsis. The code wins over this item: the date is `display: none` at 600 px and below, so the phone shows none)
 - [ ] "Start" (disabled with 0 items) loads the routine and opens the active workout; "Could not start workout" toast
-- [ ] "..." menu: "Log as done", "Duplicate" (toast '"X" created'), "Delete" (bottom confirm sheet "Delete this workout? This cannot be undone." -> toast '"X" deleted')
+- [x] "..." menu: "Log as done", "Duplicate" (toast '"X" created'), "Delete" (bottom confirm sheet "Delete this workout? This cannot be undone." -> toast '"X" deleted') (verified on Ben's phone 2026-11-28: menu 6 dp under the button, right-aligned, closes on an outside tap; "Log as done" dimmed and inert at 0 exercises, otherwise it loads the routine and calls the step 06 stub; confirm sheet Cancel / Delete; both toasts. Layering and scroll placement as on the web, KNOWN_BUGS #16)
 - [ ] "New Workout" button under the list; empty state "No workouts yet" / "Create your first routine or start with a template"
 - [ ] Templates section ("Start with a template" when empty, otherwise "Templates"): "Use" creates the routine and opens it
-- [ ] Create modal: name required ("Give your workout a name"), max 150, "Creating...", success -> routine detail
+- [x] Create modal: name required ("Give your workout a name"), max 150, "Creating...", success -> routine detail (verified on Ben's phone 2026-11-28: the error and red border, 160 typed -> 150 kept, the error clears on typing, "Creating…" stays with the server stopped (KNOWN_BUGS #17), a created routine opens its detail and is first in the list. The modal sits on the keyboard as on the web)
 - [ ] AI Generate -> generate sheet; non-PRO -> paywall "Workout Generator"
 - [ ] Log as done -> Log-as-Done sheet -> summary overlay -> Continue -> History
-- [ ] Toasts last 2.5 s
+- [x] Toasts last 2.5 s (follows the code: `useToast`, the web's uncleared 2.5 s timers. Seen on the phone: position 12 dp above the tab bar, wrapping)
 
 ### 4.9 Routine detail (`WorkoutDetailPage.jsx`)
 - [ ] "<- My Workouts"; skeleton; "Workout not found" / "Could not load workout"

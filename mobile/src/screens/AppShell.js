@@ -15,6 +15,7 @@ import ExitDialog from '../components/ExitDialog';
 import { TabBar, TopBar } from '../components/Navbar';
 import TabPager from '../components/TabPager';
 import { TabsContext } from '../hooks/useTabs';
+import MyWorkoutsScreen from './MyWorkoutsScreen';
 import { placeholderTab } from './Placeholder';
 import { isOutsideTabLayoutOpen, subscribeOutsideTabLayout } from '../lib/tabLayout';
 import { peekPendingTabRequest, subscribeTabRequests, takePendingTabRequest } from '../lib/tabRequest';
@@ -23,7 +24,7 @@ import { colors } from '../theme';
 
 // Order matches the bottom bar
 const TABS = [
-  { key: 'workouts', label: 'Workouts', Icon: Dumbbell,      Page: placeholderTab('My Workouts') },
+  { key: 'workouts', label: 'Workouts', Icon: Dumbbell,      Page: MyWorkoutsScreen },
   { key: 'home',     label: 'Home',     Icon: Home,          Page: placeholderTab('Home') },
   { key: 'history',  label: 'History',  Icon: Clock,         Page: placeholderTab('History') },
   { key: 'progress', label: 'Progress', Icon: BarChart2,     Page: placeholderTab('Progress') },

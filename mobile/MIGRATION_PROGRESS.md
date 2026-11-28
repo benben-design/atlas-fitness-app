@@ -575,6 +575,88 @@ Status 2026-10-17, after Ben's decision Q12:
     | Sign Out -> sign in | Pass |
     | Female / "other" avatar and the PRO badge on this screen | Pass: female PNG, "DC" initials, PRO badge here and in the top bar. PRO came from a temporary `comp_pro_expires_at` on a throwaway user (Ben's approval, 2026-11-28), reset to NULL and the user deleted through the API |
 
+- Phase 3 step 03, My Workouts + shared Sheet / ConfirmSheet / Toast (2026-11-28, branch
+  `28-11-2026_native-4`). **Built; checked on Ben's phone except the Sheet test bench and the
+  empty state (the phone dropped its wireless connection; see "Next").**
+  - Built:
+    - `src/screens/MyWorkoutsScreen.js`: the Workouts tab (MyWorkoutsPage.jsx at phone
+      width): header with "New" and "AI Generate", the new-plan banner (read once at mount,
+      as the web's `useState(!!location.state?.newPlan)`), 3 skeleton cards, the load error,
+      routine cards (name and description on one line, "N exercises", "~X min", Start and
+      "..."), the card menu (Log as done / Duplicate / Delete), "New Workout", the empty
+      state, templates ("Start with a template" or "Templates", "Use"), the create modal
+      (blurred backdrop, 150 max, "Give your workout a name", "Creating…") and the toast.
+      Replaces the My Workouts placeholder in `AppShell.js`.
+    - Shared pieces (README "Who builds what"):
+      - `src/components/Sheet.js` + `SheetDragZone`: useDragDismiss.js ported into a
+        Modal (the web portals these sheets above the top bar and tab bar). Mount it while
+        open. Drag only from `SheetDragZone`, downwards; dismiss past `threshold` (default
+        150) or above 0.5 px/ms (newest position against the third newest of the last 5);
+        dismiss 300 ms cubic-bezier(0.4, 0, 1, 1) + backdrop 300 ms ease, then onClose;
+        snap back 400 ms cubic-bezier(0.25, 1, 0.5, 1); backdrop `1 - dy / 200` while
+        dragging; drag zone and backdrop ignore touches for 400 ms after mount. Entrance
+        duration / curve, backdrop color and fade are props (the web's sheets differ:
+        260 / 300 / 320 ms, backdrop 180 / 200 ms). Android back closes it; it rises above
+        the keyboard. Backdrop blur is not built yet: added when the first blurred sheet is
+        ported. No step 03 screen uses it, so `app/dev-sheet.js` (development only,
+        `atlas-dev://dev-sheet`, declared in `_layout.js` only under `__DEV__`) is its test
+        bench.
+      - `src/components/ConfirmSheet.js`: the web's bottom confirm (DeleteConfirmSheet):
+        overlay 200 ms fade, sheet 280 ms slide, handle, title, text, danger button, plain
+        Cancel (system font, as the web's unstyled `<button>`). It fills the box its parent
+        gives it.
+      - `src/components/Toast.js` + `src/hooks/useToast.js`: the page toast (pill, 12 dp
+        above the tab bar, wraps within 24 dp margins, fades up over 200 ms) and the web's
+        `showToast` (2.5 s, a new timer per call, none cleared).
+      - `src/api/routines.js` (all 15 routine calls, plan section 5 #18-#32) and
+        `src/hooks/useRoutines.js`, both line for line from the web.
+    - Onboarding: the step 01 banner stub is removed (`requestTab` already passes the flag).
+    - Theme: `modalBackdrop`, `dangerBorder`, `accentDashed`, `accentLine`, `bannerBg`,
+      `bannerBorder`.
+  - Packages: none.
+  - Web check (headless Chrome over CDP against the local server, 384 x 832, throwaway
+    users registered through the API and deleted through `DELETE /api/auth/account`):
+    every size and position of the header, cards, menu, templates, modal, confirm sheet and
+    toast was measured and matched on the phone within about 1 dp. Findings:
+    - The modal, the confirm sheet, the toast and the menu backdrop are `position: fixed`
+      inside the tab pane, whose `will-change: translate` makes it their containing block:
+      they sit under the top bar and the tab bar (the tab bar hides most of the sheet's
+      "Cancel") and, with the page scrolled, they move up with the content. Ported as is
+      with a "pane layer" at the top of the scroll content (KNOWN_BUGS #16).
+    - Network errors leave Create on "Creating…", Start on "···" and "Use" disabled, with
+      no toast (KNOWN_BUGS #17). Ported as is; the rejection is only swallowed.
+    - The card's last-updated date is `display: none` at 600 px and below (code over the
+      checklist).
+    - The web's `margin-top: 8px` on "New Workout" collapses into the card's bottom margin;
+      RN margins add up, so the RN button has none (first phone check showed 16 dp).
+  - Deviations (small, invisible): the open card menu is drawn in the page's scroll content
+    at its button's measured position (the web draws it inside the card); with the keyboard
+    open, the RN tab bar stays under the keyboard while the web's would sit on top of it
+    (the modal itself is placed on the keyboard as on the web). The modal's lift comes from
+    React Native's keyboard events (`useKeyboardCover`): keyboard-controller's
+    KeyboardAvoidingView did not lift it inside the scroll content.
+  - Finding while building: `StyleSheet.absoluteFillObject` no longer exists in React Native
+    0.88 (spreading it adds nothing). Use `StyleSheet.absoluteFill`.
+  - Phone results (Ben's SM-S947B, wireless debugging, throwaway user through onboarding
+    "Build it"):
+
+    | Check | Result |
+    |---|---|
+    | "Build it" -> My Workouts with the routine, no banner (KNOWN_BUGS #13) | Pass |
+    | Profile and back -> page mounts fresh, banner shows; "×" dismisses | Pass |
+    | Card: 5 exercises "~35 min"; 0 exercises: no duration, Start disabled | Pass |
+    | Menu position; Duplicate toast; Delete sheet Cancel and Delete; deleted toast | Pass |
+    | "Log as done" dimmed and inert at 0 exercises | Pass |
+    | Create: empty error, 160 typed -> 150, error clears, create opens the detail placeholder, back -> first in list | Pass |
+    | Template "Use" opens the detail placeholder; back keeps the scroll position | Pass |
+    | Start / Log as done / AI Generate call their stubs (after a successful load) | Pass |
+    | Server stopped: Duplicate no toast, Start "···", Create "Creating…", "Use" disabled, load error after a remount; no JS warning | Pass |
+    | Scrolled page: confirm sheet high behind the top bar, as on the web | Pass |
+    | Android back with the sheet open -> Home; back on Workouts the sheet is still open, no reload | Pass |
+    | Empty state + "Start with a template" | Pending (phone disconnected) |
+    | Sheet test bench: 400 ms guard against the opening tap | Pass |
+    | Sheet test bench: slow drags, flick, backdrop, back, scroll inside, keyboard | Pending (phone disconnected) |
+
 ### Open stubs
 
 Entry points whose feature comes in a later step. Each calls `stub()` (`src/lib/stub.js`),
@@ -582,13 +664,18 @@ which only logs `[stub] <feature> - <step>` in development.
 
 | Entry point | Where | Added in | Removed in |
 |---|---|---|---|
-| My Workouts "Before your first workout" banner (onboarding "Build it" passes `{ newPlan: true }`; the web never shows it, KNOWN_BUGS #13) | `OnboardingScreen.js` `finalize` | 01 | 03 |
+| My Workouts "Start" -> active workout (after the routine loads) | `MyWorkoutsScreen.js` `handleStart` | 03 | 05 |
+| My Workouts menu "Log as done" -> Log-as-Done sheet (after the routine loads) | `MyWorkoutsScreen.js` `handleLogAsDone` | 03 | 06 |
+| My Workouts "AI Generate" -> generate sheet (PRO) / paywall "Workout Generator" | `MyWorkoutsScreen.js` header | 03 | 11 and 13 |
 
 ### Next
-- **Next: step 03, My Workouts** (2026-11-28), on `28-11-2026_native-4`. The step 01 and 02
-  device checks passed on the emulator and in a short round on Ben's phone (see their Done
-  entries). Nothing is pushed: a push may start Vercel preview builds (no `vercel.json`
-  disables them); Ben is checking the Preview env and the Ignored Build Step separately and
+- **Next: finish the step 03 phone checks** (2026-11-28), on `28-11-2026_native-4`: the Sheet
+  test bench (`atlas-dev://dev-sheet`: slow drag under 150 dp snaps back, past 150 dp closes,
+  a fast short flick closes, backdrop tap, Android back, scrolling inside, keyboard) and the
+  empty state with "Start with a template". Then commit step 03 and move to step 04. The
+  step 01 and 02 device checks passed on the emulator and in a short round on Ben's phone.
+  Nothing is pushed: a push may start Vercel preview builds (no `vercel.json` disables them);
+  Ben is checking the Preview env and the Ignored Build Step separately and
   decides on pushing after that.
 - Emulator notes (2026-11-28): `atlas_s26` (Android 16, x86_64) needs an x86_64 debug APK
   (`./gradlew.bat assembleDebug -PreactNativeArchitectures=x86_64`, about 9 minutes; the

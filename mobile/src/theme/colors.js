@@ -56,4 +56,12 @@ export const colors = {
   dangerText:        'rgba(255, 77, 77, 0.85)',   // Delete Account text
   dangerFocus:       'rgba(255, 77, 77, 0.6)',    // delete password focus border
   overlayDim:        'rgba(0, 0, 0, 0.6)',        // delete dialog backdrop
+
+  // My Workouts (MyWorkoutsPage.module.css)
+  modalBackdrop:     'rgba(0, 0, 0, 0.65)',       // create modal backdrop
+  dangerBorder:      'rgba(255, 71, 71, 0.35)',   // confirm sheet Delete border
+  accentDashed:      'rgba(232, 255, 71, 0.35)',  // "New Workout" dashed border
+  accentLine:        'rgba(232, 255, 71, 0.3)',   // "AI Generate" border
+  bannerBg:          'rgba(232, 255, 71, 0.06)',  // "Before your first workout" banner
+  bannerBorder:      'rgba(232, 255, 71, 0.28)',
 };

@@ -24,7 +24,6 @@ import { EQUIPMENT, EXPERIENCE, GOALS, PLAN_CONFIGS, PROGRESS_STEPS } from '../d
 import { useAuth } from '../hooks/useAuth';
 import { MIN_RECOMMENDED_AGE, ageFromDob } from '../lib/age';
 import { apiFetch } from '../lib/apiClient';
-import { stub } from '../lib/stub';
 import { requestTab } from '../lib/tabRequest';
 import { ftInToCm } from '../lib/units';
 import { colors, easings, em, fonts, lh, radii, shadows, spacing, textReset } from '../theme';
@@ -289,7 +288,6 @@ export default function OnboardingScreen() {
       markOnboardingComplete();
       await new Promise(r => setTimeout(r, generatePlan ? 1600 : 500));
       // navigate(generatePlan ? '/workouts' : '/', { replace: true, state: ... })
-      if (generatePlan) stub('My Workouts "Before your first workout" banner (newPlan)', 'step 03');
       requestTab(generatePlan ? 'workouts' : 'home', generatePlan ? { newPlan: true } : null);
     } catch {
       setError('Something went wrong. Please try again.');

@@ -83,6 +83,7 @@ function RootNavigator() {
         <Stack.Screen name="workouts/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="workout-active" />
         <Stack.Screen name="profile" />
+        {__DEV__ && <Stack.Screen name="dev-sheet" />}
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn}>
