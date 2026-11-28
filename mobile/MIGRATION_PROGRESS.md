@@ -467,6 +467,28 @@ Status 2026-10-17, after Ben's decision Q12:
     ring color was a template string, and near 0 the eased value prints in exponent form.
     `ProfileFields.js` now uses `interpolateColor` (same linear alpha). Six color changes
     after a full reload: no error. Affects onboarding and Profile.
+  - Short round on Ben's phone (Samsung SM-S947B, wireless debugging, 2026-11-28), steps 01
+    and 02 together, one throwaway user deleted through the app afterwards:
+
+    | Check | Result |
+    |---|---|
+    | Sign in -> onboarding intro -> 5 steps | Pass |
+    | Birthday in the system date dialog (Hebrew locale labels, Clear / Set as on the web) | Pass after the fix below |
+    | Five avatar color changes (the `interpolateColor` fix on a real device) | Pass, no error |
+    | Missing height -> "Please enter your height." | Pass |
+    | Female, #00e676, 70 kg, 175 cm saved; "Build it" -> My Workouts with one routine | Pass |
+    | Profile loads female and 15.01.1969; color change + Save recolors the top bar avatar | Pass |
+    | Delete Account with the password -> sign in; user gone | Pass |
+
+  - Finding, fixed in its own commit: **no date before 1970 could be picked.** With only
+    `maximumDate`, `@react-native-community/datetimepicker` 9.2.1 uses 0 as the minimum in
+    its date-changed listener (`Common.minDateWithTimeZone`), so it moved every earlier date
+    to 1970-01-01 (picking 1965 saved 01.01.1970). The web's `<input type="date" max>` has no
+    such limit. `DateField` now always passes `minimumDate` 1900-01-01 (the picker's own
+    default lower bound). After the fix, 15.01.1969 was picked and saved. Affects onboarding
+    and Profile. The emulator round missed it because it only used dates after 1970.
+  - Also seen on the phone, ported as-is: after onboarding the top bar shows the male
+    avatar although female was saved (KNOWN_BUGS #15, same on the web).
   - Note for step 03: My Workouts must read `locationState?.newPlan` only in a `useState`
     initializer at mount (as the web does), never reactively, or the banner would appear
     and break parity.
