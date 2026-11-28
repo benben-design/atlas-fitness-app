@@ -472,8 +472,7 @@ Status 2026-10-17, after Ben's decision Q12:
     and break parity.
 
 - Phase 3 step 02, Profile (2026-11-26). **Done; device check passed on the emulator
-  2026-11-28.** Parity items 4.20 are ticked except the avatar preview item (female /
-  "other" / PRO badge not seen yet).
+  2026-11-28.** All parity items 4.20 are ticked.
   - Built:
     - `src/screens/ProfileScreen.js` (route `app/profile.js`): the port of `ProfilePage.jsx`.
       Top bar (back with the accent :active fill, "My Profile", Save with brightness and
@@ -552,7 +551,7 @@ Status 2026-10-17, after Ben's decision Q12:
     | Android back with the dialog open: first closes the keyboard, then leaves Profile | Pass (the documented deviation) |
     | Delete with the right password -> sign in; user and its routines gone | Pass |
     | Sign Out -> sign in | Pass |
-    | Female / "other" avatar and the PRO badge on this screen | Not seen yet (4.20 item left open) |
+    | Female / "other" avatar and the PRO badge on this screen | Pass: female PNG, "DC" initials, PRO badge here and in the top bar. PRO came from a temporary `comp_pro_expires_at` on a throwaway user (Ben's approval, 2026-11-28), reset to NULL and the user deleted through the API |
 
 ### Open stubs
 
