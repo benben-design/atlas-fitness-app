@@ -13,7 +13,7 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 | Item | Value |
 |---|---|
 | Folder | `Desktop\Ben's Learning\My Projects\Fitness-app - Copy` (the original is `...\My Projects\fitness-app`) |
-| Branch | `19-10-2026_native-3` since 2026-10-19, created from `18-10-2026_native-2` at `c823ab5`. native-2 was created on 2026-10-18 from `17-10-2026_native-1` at `a6664fc`. native-1 was created from `18-08-2026_play-launch-3` at `fbb6643`. Renamed on 2026-11-07 (Ben's request) from `rn-migration-3`, `rn-migration-2` and `rn-migration`; entries below keep the old names. The newest branch in the series is the current one. None of them is pushed |
+| Branch | `28-11-2026_native-4` since 2026-11-28, created locally from `19-10-2026_native-3` at `c0b2285` (Ben's request; not pushed while Ben checks the Vercel Preview settings). native-3 was created on 2026-10-19 from `18-10-2026_native-2` at `c823ab5`. native-2 was created on 2026-10-18 from `17-10-2026_native-1` at `a6664fc`. native-1 was created from `18-08-2026_play-launch-3` at `fbb6643`. Renamed on 2026-11-07 (Ben's request) from `rn-migration-3`, `rn-migration-2` and `rn-migration`; entries below keep the old names. The newest branch in the series is the current one. None of them is pushed |
 | Database | `fitness_app_rn` on local PostgreSQL 15.4 (`localhost:5432`), a full copy of `fitness_app` made with `createdb -T` |
 | Server config | `server/.env`: only `DB_NAME` changed (`fitness_app` -> `fitness_app_rn`). The file is gitignored and untracked |
 | Postgres tools | `C:\Program Files\PostgreSQL\15\bin` (on PATH). A PostgreSQL 18 server also runs on port 5433. This project does not use it |
@@ -585,11 +585,11 @@ which only logs `[stub] <feature> - <step>` in development.
 | My Workouts "Before your first workout" banner (onboarding "Build it" passes `{ newPlan: true }`; the web never shows it, KNOWN_BUGS #13) | `OnboardingScreen.js` `finalize` | 01 | 03 |
 
 ### Next
-- **Next: step 03, My Workouts** (2026-11-28). The step 01 and 02 device checks ran on the
-  emulator (see their Done entries). Before step 03, Ben decides on pushing the native
-  branch (a push may start Vercel preview builds: no `vercel.json` disables them) and then
-  the new branch `28-11-2026_native-4`. Re-run the step 01 / 02 checks on Ben's phone when
-  it is connected, if Ben wants them on a real device.
+- **Next: step 03, My Workouts** (2026-11-28), on `28-11-2026_native-4`. The step 01 and 02
+  device checks passed on the emulator and in a short round on Ben's phone (see their Done
+  entries). Nothing is pushed: a push may start Vercel preview builds (no `vercel.json`
+  disables them); Ben is checking the Preview env and the Ignored Build Step separately and
+  decides on pushing after that.
 - Emulator notes (2026-11-28): `atlas_s26` (Android 16, x86_64) needs an x86_64 debug APK
   (`./gradlew.bat assembleDebug -PreactNativeArchitectures=x86_64`, about 9 minutes; the
   arm64 APK in `android/app/build/outputs` was replaced by it). `adb reverse` rules drop when

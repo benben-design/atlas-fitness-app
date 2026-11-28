@@ -7,10 +7,11 @@ new branch at session start), this file wins.
 
 The migration (native) branch is a numbered series named `DD-MM-YYYY_native-N`, where the date
 is the day the branch was opened: `17-10-2026_native-1`, then `18-10-2026_native-2` (branched
-from native-1 at `a6664fc`), then `19-10-2026_native-3` (branched from native-2 at `c823ab5`).
+from native-1 at `a6664fc`), then `19-10-2026_native-3` (branched from native-2 at `c823ab5`), then
+`28-11-2026_native-4` (branched from native-3 at `c0b2285`).
 On 2026-11-07 Ben renamed them from `rn-migration`, `rn-migration-2` and `rn-migration-3`; older
 docs and commit messages still use the old names. The current one is the newest in the series.
-Ben says when to open the next one (`<date>_native-4`, and so on).
+Ben says when to open the next one (`<date>_native-5`, and so on).
 
 Branch model: `main` is the live app (production, in the original `Fitness-app` folder, with
 short dated work branches merged back into it). The native series is a long-lived branch off
