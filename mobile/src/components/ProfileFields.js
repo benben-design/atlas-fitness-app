@@ -191,6 +191,7 @@ function GenderPill({ label, active, error, look, textStyle, onPress }) {
 // ─────────────────────────────────────────────────────────────
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { day: '2-digit', month: '2-digit', year: 'numeric' });
+const MIN_DOB = new Date(1900, 0, 1, 12);
 
 export function DateField({ value, error, onChange, variant = 'onboarding' }) {
   const [open, setOpen] = useState(false);
@@ -202,6 +203,10 @@ export function DateField({ value, error, onChange, variant = 'onboarding' }) {
     DateTimePickerAndroid.open({
       mode:          'date',
       value:         value ? fromDateString(value) : new Date(),
+      // Always pass a minimum: with only maximumDate set, the native picker clamps every
+      // date before 1970-01-01 up to it (its missing minimum defaults to timestamp 0).
+      // 1900-01-01 matches the picker's own default lower bound.
+      minimumDate:   MIN_DOB,
       maximumDate:   fromDateString(maxDobString()),
       positiveButton: { label: 'Set' },
       neutralButton: { label: 'Clear' },
