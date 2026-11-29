@@ -439,7 +439,9 @@ router.post('/:id/items', async (req, res) => {
          WHERE w.id = $1 AND w.user_id = $10
          RETURNING id, exercise_id, position, sets, reps, rir, weight_kg, rest_secs, notes, grip
        ), touched AS (
-         UPDATE user_workouts SET updated_at = NOW() WHERE id = $1
+         -- A data-modifying CTE always runs, even when the insert matched no routine, so it
+         -- carries its own ownership check (it used to touch any user's routine).
+         UPDATE user_workouts SET updated_at = NOW() WHERE id = $1 AND user_id = $10
        )
        SELECT
          i.id, i.exercise_id, e.exercise_name, e.muscle_group, e.equipment,
@@ -500,6 +502,22 @@ router.put('/:id/items/:itemId', async (req, res) => {
   if (assignments.length === 0) assignments.push('sets = i.sets');
 
   try {
+    // A superset group must belong to this routine (which the user owns). The foreign key
+    // alone accepted any user's group.
+    const groupId = body.superset_group_id;
+    if (groupId !== undefined && groupId !== null) {
+      const { rowCount: groupOk } = await pool.query(
+        `SELECT 1
+           FROM superset_groups sg
+           JOIN user_workouts w ON w.id = sg.workout_id
+          WHERE sg.id = $1::integer AND w.id = $2 AND w.user_id = $3`,
+        [groupId, id, req.user.id],
+      );
+      if (groupOk === 0) {
+        return res.status(400).json({ success: false, error: 'superset_group_id does not belong to this routine' });
+      }
+    }
+
     const { rows: [item] } = await pool.query(
       `UPDATE user_workout_items AS i
           SET ${assignments.join(',\n              ')}
