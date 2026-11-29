@@ -13,7 +13,7 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 | Item | Value |
 |---|---|
 | Folder | `Desktop\Ben's Learning\My Projects\Fitness-app - Copy` (the original is `...\My Projects\fitness-app`) |
-| Branch | `28-11-2026_native-4` since 2026-11-28, created locally from `19-10-2026_native-3` at `c0b2285` (Ben's request; not pushed while Ben checks the Vercel Preview settings). native-3 was created on 2026-10-19 from `18-10-2026_native-2` at `c823ab5`. native-2 was created on 2026-10-18 from `17-10-2026_native-1` at `a6664fc`. native-1 was created from `18-08-2026_play-launch-3` at `fbb6643`. Renamed on 2026-11-07 (Ben's request) from `rn-migration-3`, `rn-migration-2` and `rn-migration`; entries below keep the old names. The newest branch in the series is the current one. None of them is pushed |
+| Branch | `29-11-2026_native-5` since 2026-11-29, created from `28-11-2026_native-4` at `4ca9568` (Ben's request). native-4 was created on 2026-11-28 from `19-10-2026_native-3` at `c0b2285`, and pushed on 2026-11-29. native-3 was created on 2026-10-19 from `18-10-2026_native-2` at `c823ab5`. native-2 was created on 2026-10-18 from `17-10-2026_native-1` at `a6664fc`. native-1 was created from `18-08-2026_play-launch-3` at `fbb6643`. Renamed on 2026-11-07 (Ben's request) from `rn-migration-3`, `rn-migration-2` and `rn-migration`; entries below keep the old names. The newest branch in the series is the current one. Only native-4 is pushed so far |
 | Database | `fitness_app_rn` on local PostgreSQL 15.4 (`localhost:5432`), a full copy of `fitness_app` made with `createdb -T` |
 | Server config | `server/.env`: only `DB_NAME` changed (`fitness_app` -> `fitness_app_rn`). The file is gitignored and untracked |
 | Postgres tools | `C:\Program Files\PostgreSQL\15\bin` (on PATH). A PostgreSQL 18 server also runs on port 5433. This project does not use it |
@@ -720,7 +720,7 @@ which only logs `[stub] <feature> - <step>` in development.
 
 ### Next
 - **Next, once Ben says go** (he stopped the session after the KNOWN_BUGS #13-#17 fixes,
-  2026-11-29), on `28-11-2026_native-4`. Under the bug rule (Decisions, 2026-11-29) every bug
+  2026-11-29), on `29-11-2026_native-5`. Under the bug rule (Decisions, 2026-11-29) every bug
   found is fixed in RN and logged:
   1. Bugs in screens that are already ported, still open: #18 (top bar and tab bar show the
      content through them, RN only, cause not found yet), #11 (Sign Out offline) and #12 (tab
