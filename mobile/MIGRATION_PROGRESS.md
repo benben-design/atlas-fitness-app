@@ -727,13 +727,12 @@ which only logs `[stub] <feature> - <step>` in development.
      pager stuck after a tap mid-snap). Ask Ben whether these go before step 04.
   2. Step 04 (routine detail), fixing #1 (superset `weightUnit` crash) and #3 (superset rest
      from "START WORKOUT") while porting it.
-  Nothing is pushed: a push may start Vercel preview builds (no `vercel.json` disables them);
-  Ben is checking the Preview env and the Ignored Build Step separately and decides on pushing
-  after that.
-- `client/android/gradle/wrapper/gradle-wrapper.properties` showed up modified on 2026-11-29
-  at 09:33 (Gradle 8.14.3-all -> 9.7.1-bin, plus a timestamp line), before this session
-  touched anything; most likely Android Studio opened the Capacitor project. Left as is and
-  not committed: `client/` is the untouched web reference. Ben decides whether to revert it.
+- Pushing (Ben, 2026-11-29): native branches may be pushed when Ben asks (`cp`). He accepts
+  the Vercel preview builds a push starts for them (no `vercel.json` disables them). Still
+  never merge into `main` unless he asks. `28-11-2026_native-4` was pushed on 2026-11-29.
+- `client/android/gradle/wrapper/gradle-wrapper.properties` was changed by Android Studio on
+  2026-11-29 (Gradle 8.14.3-all -> 9.7.1-bin); reverted to HEAD the same day on Ben's
+  request. If Android Studio opens `client/android` again, revert it the same way.
 - Emulator notes (2026-11-28): `atlas_s26` (Android 16, x86_64) needs an x86_64 debug APK
   (`./gradlew.bat assembleDebug -PreactNativeArchitectures=x86_64`, about 9 minutes; the
   arm64 APK in `android/app/build/outputs` was replaced by it). `adb reverse` rules drop when
