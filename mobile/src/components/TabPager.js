@@ -7,6 +7,9 @@
 //  - x0.3 rubber band past the first and last tab
 //  - snap duration from the remaining distance and the release speed (floor 400 px/s),
 //    clamped to 120-320 ms, eased with cubic-bezier(0.25, 0.46, 0.45, 0.94)
+//  - a touch stops a running snap where it is (the web's touchstart); one that ends as a tap
+//    or a vertical scroll resumes the snap to the current tab. Fixed in RN only (KNOWN_BUGS
+//    #12): the web never resumes it and leaves the pages stuck between two tabs
 // Pages read whether they are the visible tab with useIsTabActive().
 // ─────────────────────────────────────────────────────────────
 import { createContext, useContext, useEffect } from 'react';
@@ -38,6 +41,7 @@ export default function TabPager({ pages, activeIndex, focused, swipeEnabled, on
 
   const index  = useSharedValue(activeIndex);
   const offset = useSharedValue(-activeIndex * width);
+  const dragging = useSharedValue(false);   // the current touch became a horizontal swipe
 
   // A tab-bar tap animates to the new tab. A swipe has already set `index` and started its
   // own snap on the UI thread, so the matching state change is skipped here.
@@ -56,15 +60,14 @@ export default function TabPager({ pages, activeIndex, focused, swipeEnabled, on
     failOffsetY: [-5, 5],
     enabled: swipeEnabled,
     // Every touch on the pages stops a running snap where it is, as the web's touchstart does.
-    // When the touch turns out to be a tap or a vertical scroll, nothing snaps back, so a tap
-    // during the 120-320 ms snap leaves the pages between two tabs until the next swipe or tab
-    // change. Ported as is (KNOWN_BUGS #12).
     onBegin: () => {
       'worklet';
+      dragging.value = false;
       cancelAnimation(offset);
     },
     onActivate: () => {
       'worklet';
+      dragging.value = true;
       cancelAnimation(offset);
     },
     onUpdate: (e) => {
@@ -94,6 +97,18 @@ export default function TabPager({ pages, activeIndex, focused, swipeEnabled, on
         index.value = next;
         scheduleOnRN(onIndexChange, next);
       }
+    },
+    // Runs after every touch. One that never became a swipe (a tap, a vertical scroll, a
+    // press held still) resumes the snap it stopped, to the current tab (KNOWN_BUGS #12).
+    onFinalize: () => {
+      'worklet';
+      if (dragging.value) { dragging.value = false; return; }
+      const target = -index.value * width;
+      if (offset.value === target) return;
+      offset.value = withTiming(target, {
+        duration: snapDuration(Math.abs(target - offset.value), 0),
+        easing: easings.swipe,
+      });
     },
   });
 

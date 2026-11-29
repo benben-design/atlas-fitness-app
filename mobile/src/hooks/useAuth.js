@@ -56,9 +56,14 @@ export function AuthProvider({ children }) {
     return { error: null };
   };
 
+  // Never throws and always clears the user, network or not (KNOWN_BUGS #11, fixed in RN only).
   const signOut = async () => {
-    await apiSignOut();
-    logoutPurchases();
+    try {
+      await apiSignOut();
+      await logoutPurchases();
+    } catch {
+      // nothing to report: the local session is gone either way
+    }
     setUser(null);
     return { error: null };
   };

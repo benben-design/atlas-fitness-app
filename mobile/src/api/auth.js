@@ -51,16 +51,21 @@ export async function restoreSession() {
   }
 }
 
-// Sign out as the web does: POST /logout, then forget the session. The server keeps no
-// session state (it only clears cookies, which token mode never sets), so forgetting the
-// session means deleting the stored tokens. Like the web, a network error is not caught: an
-// offline sign-out throws and the user stays signed in (KNOWN_BUGS #11).
+// Sign out: forget the session, then tell the server. The server keeps no session state (it
+// only clears cookies, which token mode never sets), so forgetting the session means deleting
+// the stored tokens, and POST /logout is only a courtesy: it is sent without waiting and its
+// failure is ignored. Fixed in RN only (KNOWN_BUGS #11): sign-out works with no network and
+// never throws. The web awaits /logout first, so offline it throws and the user stays signed in.
 export async function signOut() {
-  await fetch(`${API_URL}/api/auth/logout`, {
+  try {
+    await clearTokens();
+  } catch {
+    // secure storage failed: the user is still signed out in memory (useAuth clears it)
+  }
+  fetch(`${API_URL}/api/auth/logout`, {
     method:      'POST',
     credentials: 'omit',
     headers:     { 'X-Auth-Mode': 'token' },
-  });
-  await clearTokens();
+  }).catch(() => {});
   return { error: null };
 }

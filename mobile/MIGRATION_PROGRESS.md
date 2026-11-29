@@ -707,6 +707,32 @@ Status 2026-10-17, after Ben's decision Q12:
   - Phone settings: the saved "originals" file held 600000 / 0 (left over from an earlier
     session); restored to Ben's real values 30000 / 0.
 
+- KNOWN_BUGS #11, #12 fixed in RN only and #18 closed as not a bug (2026-11-29, branch
+  `29-11-2026_native-5`). **Done; checked on Ben's phone 2026-11-29.**
+  - #18, root cause: there was none. Pixel measurements show both bars exactly as opaque as
+    their backgrounds (top bar 0.98: lime title under it ~(18, 19, 18) vs expected
+    (14, 15, 16); tab bar 0.96: lime "USE" ~(22, 23, 18) vs (19, 20, 17); the rest is the 2.8%
+    grain). The web uses the same values at phone width. The report came from an enlarged
+    screenshot. No code change.
+  - #11: `api/auth.js` `signOut` clears the tokens first and sends `/logout` without waiting
+    (failure ignored); `useAuth.signOut` never throws and always clears the user.
+  - #12: `TabPager.js` resumes the stopped snap in `onFinalize` when the touch never became a
+    swipe (`dragging` flag from `onActivate`).
+  - Phone results (throwaway user registered and onboarded through the API, deleted from the
+    app; "no server" = `adb reverse` for 3001 removed):
+
+    | Check | Result |
+    |---|---|
+    | #12 method check with the old `TabPager`: tap Coach, page tap 120 ms later | Reproduced 2 of 3: stuck on History ("inactive"), off-centre |
+    | #12 same with the fix, 5 times | Pass 5 of 5: Coach, centred |
+    | #12 vertical swipe 120 ms after tapping Workouts, 3 times | Pass 3 of 3: My Workouts, aligned |
+    | #12 normal horizontal swipe Home -> History still switches | Pass |
+    | #11 no server: Profile > Sign Out -> sign-in, no warning or unhandled rejection | Pass |
+    | #11 relaunch with the server back -> still on sign-in (tokens really cleared) | Pass |
+    | #11 Delete account -> sign-in; login with that user fails afterwards; log clean | Pass |
+  - Not reproducible on the phone: losing the network between a successful DELETE and the
+    sign-out. The code path is the same `signOut`, which no longer waits for the network.
+
 ### Open stubs
 
 Entry points whose feature comes in a later step. Each calls `stub()` (`src/lib/stub.js`),
@@ -719,14 +745,10 @@ which only logs `[stub] <feature> - <step>` in development.
 | My Workouts "AI Generate" -> generate sheet (PRO) / paywall "Workout Generator" | `MyWorkoutsScreen.js` header | 03 | 11 and 13 |
 
 ### Next
-- **Next, once Ben says go** (he stopped the session after the KNOWN_BUGS #13-#17 fixes,
-  2026-11-29), on `29-11-2026_native-5`. Under the bug rule (Decisions, 2026-11-29) every bug
-  found is fixed in RN and logged:
-  1. Bugs in screens that are already ported, still open: #18 (top bar and tab bar show the
-     content through them, RN only, cause not found yet), #11 (Sign Out offline) and #12 (tab
-     pager stuck after a tap mid-snap). Ask Ben whether these go before step 04.
-  2. Step 04 (routine detail), fixing #1 (superset `weightUnit` crash) and #3 (superset rest
-     from "START WORKOUT") while porting it.
+- **Next, once Ben says go: step 04 (routine detail)** on `29-11-2026_native-5`, fixing #1
+  (superset `weightUnit` crash) and #3 (superset rest from "START WORKOUT") while porting it
+  (bug rule, Decisions 2026-11-29). Ben stopped the session after #11, #12 and #18
+  (2026-11-29); no ported screen has an open bug now. `29-11-2026_native-5` is not pushed yet.
 - Pushing (Ben, 2026-11-29): native branches may be pushed when Ben asks (`cp`). He accepts
   the Vercel preview builds a push starts for them (no `vercel.json` disables them). Still
   never merge into `main` unless he asks. `28-11-2026_native-4` was pushed on 2026-11-29.
