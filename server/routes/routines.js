@@ -464,36 +464,53 @@ router.post('/:id/items', async (req, res) => {
 // PUT /api/routines/:id/items/:itemId
 // ─────────────────────────────────────────────────────────────
 
+// A field present in the body is written as sent, null included (null clears a nullable
+// column). A field absent from the body is left unchanged. Before, every value column used
+// COALESCE, so a null was ignored and RIR, weight and notes could never be cleared.
+// Values are checked by the database as before (e.g. the rir 0-20 CHECK, the superset FK);
+// null is accepted only for nullable columns.
+const ITEM_FIELDS = [
+  // [body key, SQL cast, nullable]
+  ['sets',              'integer', false],
+  ['reps',              'integer', false],
+  ['rir',               'integer', true],
+  ['weight_kg',         'numeric', true],
+  ['rest_secs',         'integer', false],
+  ['notes',             'text',    true],
+  ['superset_group_id', 'integer', true],
+  ['grip',              'varchar', true],
+];
+
 router.put('/:id/items/:itemId', async (req, res) => {
   const { id, itemId } = req.params;
-  const { sets, reps, rir, weight_kg, rest_secs, notes, superset_group_id, grip } = req.body;
+  const body = req.body ?? {};
 
-  const updateSuperset = Object.prototype.hasOwnProperty.call(req.body, 'superset_group_id');
-  const updateGrip     = Object.prototype.hasOwnProperty.call(req.body, 'grip');
+  const params = [itemId, id, req.user.id];
+  const assignments = [];
+  for (const [key, cast, nullable] of ITEM_FIELDS) {
+    if (!Object.prototype.hasOwnProperty.call(body, key)) continue;
+    const value = body[key];
+    if (value === null && !nullable) {
+      return res.status(400).json({ success: false, error: `${key} cannot be null` });
+    }
+    params.push(value);
+    assignments.push(`${key} = $${params.length}::${cast}`);
+  }
+  // Nothing to change: a no-op assignment still checks ownership and returns the item.
+  if (assignments.length === 0) assignments.push('sets = i.sets');
 
   try {
     const { rows: [item] } = await pool.query(
       `UPDATE user_workout_items AS i
-          SET sets              = COALESCE($3, i.sets),
-              reps              = COALESCE($4, i.reps),
-              rir               = COALESCE($5, i.rir),
-              weight_kg         = COALESCE($6, i.weight_kg),
-              rest_secs         = COALESCE($7, i.rest_secs),
-              notes             = COALESCE($8, i.notes),
-              superset_group_id = CASE WHEN $9  THEN $10::integer  ELSE i.superset_group_id END,
-              grip              = CASE WHEN $12 THEN $13::varchar   ELSE i.grip             END
+          SET ${assignments.join(',\n              ')}
          FROM user_workouts w
         WHERE i.id = $1
           AND i.workout_id = w.id
           AND w.id = $2
-          AND w.user_id = $11
+          AND w.user_id = $3
         RETURNING i.id, i.exercise_id, i.position, i.sets, i.reps, i.rir,
                   i.weight_kg, i.rest_secs, i.notes, i.superset_group_id, i.grip`,
-      [itemId, id, sets ?? null, reps ?? null, rir ?? null, weight_kg ?? null,
-       rest_secs ?? null, notes ?? null,
-       updateSuperset, superset_group_id ?? null,
-       req.user.id,
-       updateGrip, grip ?? null],
+      params,
     );
 
     if (!item) {
