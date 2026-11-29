@@ -4,9 +4,10 @@
 // phone rules). Welcome -> birthday (under-14 advisory gate) -> goal -> experience ->
 // equipment -> profile -> generate. The step logic is copied as is; only the view changed.
 //
-// Finishing works exactly as on the web: markOnboardingComplete() flips the route guard at
-// once (app/onboarding.js sends the user on), and the wait that follows runs on after this
-// screen is gone, then asks for My Workouts (with { newPlan: true }) or Home.
+// Finishing (fixed in RN only, KNOWN_BUGS #13): the wait runs on the "generating" step, then
+// the screen asks for My Workouts (with { newPlan: true }) or Home past the AppStart rule, and
+// only then flips the route guard with markOnboardingComplete() (app/onboarding.js sends the
+// user on). The web flips the guard first, so it shows Home and never the banner.
 // ─────────────────────────────────────────────────────────────
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -269,7 +270,9 @@ export default function OnboardingScreen() {
         noSessionExpiry: true,
       });
       if (res.ok) {
-        patchUser({ avatar_color: avatarColor, weight_unit: weightUnit });
+        // Fixed in RN only (KNOWN_BUGS #15): the gender is patched too, so the top bar's
+        // avatar and red dot are right at once. The web patches only the first two.
+        patchUser({ avatar_color: avatarColor, weight_unit: weightUnit, gender });
       }
     } catch { /* non-critical, continue regardless */ }
     setSavingProfile(false);
@@ -285,10 +288,18 @@ export default function OnboardingScreen() {
         body: JSON.stringify({ ...answers, generate_plan: generatePlan }),
       });
       if (!res.ok) throw new Error();
-      markOnboardingComplete();
+      // Fixed in RN only (KNOWN_BUGS #13): the wait runs first, on the "Building your
+      // program..." screen, and the request for the tab goes out before the route guard
+      // flips, marked to skip AppStart. So "Build it" lands straight on My Workouts with the
+      // "Before your first workout" banner. The web flips the guard first, shows Home, and
+      // the banner never appears.
       await new Promise(r => setTimeout(r, generatePlan ? 1600 : 500));
-      // navigate(generatePlan ? '/workouts' : '/', { replace: true, state: ... })
-      requestTab(generatePlan ? 'workouts' : 'home', generatePlan ? { newPlan: true } : null);
+      requestTab(
+        generatePlan ? 'workouts' : 'home',
+        generatePlan ? { newPlan: true } : null,
+        { skipAppStart: true },
+      );
+      markOnboardingComplete();
     } catch {
       setError('Something went wrong. Please try again.');
       setStep('generate');

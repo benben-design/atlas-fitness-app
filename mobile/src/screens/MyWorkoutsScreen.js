@@ -4,18 +4,18 @@
 // module (max-width 600px). Saved routines, the "..." menu, the delete confirm sheet, the
 // create modal, starter templates and the toast.
 //
-// Layering, ported as is (KNOWN_BUGS #16): on the web the toast, the confirm sheet, the create
-// modal and the menu backdrop are position: fixed inside the tab pane, and the pane's
-// `will-change: translate` makes it their containing block. So they sit below the top bar and
-// the tab bar (the tab bar hides the bottom of the sheet and the modal), and they are placed
-// against the top of the pane's scrolled content: with the page scrolled they move up with
-// it. Here they live in `paneLayer`, an absolute box at the top of the scroll content with
-// the pane's height.
+// Layering, fixed in RN only (KNOWN_BUGS #16): the toast, the confirm sheet, the create modal,
+// the card menu and its backdrop are drawn through <TabOverlay> above the whole tab screen, so
+// they cover the top bar and the tab bar and stay fixed to the screen however far the page is
+// scrolled; the toast sits 12 dp above the tab bar. On the web they are position: fixed inside
+// the tab pane (its `will-change: translate` makes it their containing block), so they sit
+// under both bars and move up with the scrolled content.
 //
-// Network errors, ported as is (KNOWN_BUGS #17): the web's authFetch throws when the server
-// cannot be reached and these handlers have no catch, so Create stays on "Creating...",
-// Start stays on "···", the template buttons stay disabled and no toast appears. The catches
-// below only swallow the rejection (no unhandled-promise warning) and keep those states.
+// Network errors, fixed in RN only (KNOWN_BUGS #17): when the server cannot be reached every
+// action resets its button and says so (a toast, or the modal's error line for Create, where
+// the keyboard would hide a toast), with the same texts as the server's own failures. On the
+// web authFetch throws and these handlers have no catch, so Create stays on "Creating...",
+// Start on "···", the template buttons stay disabled and no toast appears.
 // ─────────────────────────────────────────────────────────────
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -23,10 +23,11 @@ import Animated, {
   useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BlurTargetView, BlurView } from 'expo-blur';
+import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
 import { CheckCircle, MoreHorizontal, Play, Plus, Zap } from 'lucide-react-native';
 import ConfirmSheet from '../components/ConfirmSheet';
+import { TabOverlay } from '../components/TabOverlay';
 import Toast from '../components/Toast';
 import { fetchRoutine, fetchTemplates } from '../api/routines';
 import { useRoutines } from '../hooks/useRoutines';
@@ -88,11 +89,7 @@ function WorkoutCard({ routine, onOpen, onStart, onMenu }) {
 
   async function handleStart() {
     setStarting(true);
-    try {
-      await onStart(routine.id);
-    } catch {
-      return;   // the web's rejection escapes here: the button stays on "···" (KNOWN_BUGS #17)
-    }
+    await onStart(routine.id);   // never throws: a network error is a toast (KNOWN_BUGS #17)
     setStarting(false);
   }
 
@@ -246,12 +243,7 @@ function CreateModal({ blurTarget, onClose, onCreate }) {
   async function handleSubmit() {
     if (!name.trim()) { setErr('Give your workout a name'); return; }
     setBusy(true);
-    let result;
-    try {
-      result = await onCreate(name.trim());
-    } catch {
-      return;   // the web's rejection escapes: "Creating…" stays (KNOWN_BUGS #17)
-    }
+    const result = await onCreate(name.trim());   // never throws (KNOWN_BUGS #17)
     setBusy(false);
     if (result.error) { setErr(result.error); return; }
     onClose();
@@ -356,24 +348,23 @@ function NewPlanBanner({ onDismiss }) {
 
 export default function MyWorkoutsScreen() {
   const insets = useSafeAreaInsets();
-  const { locationState } = useTabs();
+  const { locationState, blurTarget } = useTabs();
   const { routines, loading, error, create, remove, duplicate, fromTemplate } = useRoutines();
 
   const [showCreate,         setShowCreate]         = useState(false);
   const [templates,          setTemplates]          = useState([]);
   const [tplLoading,         setTplLoading]         = useState(false);
   const [toast,              showToast]             = useToast();
-  // Read once at mount, like the web's useState(!!location.state?.newPlan): the tab pages are
-  // mounted before onboarding asks for this tab, so it shows only when the page mounts fresh
-  // on a request that carried the flag (KNOWN_BUGS #13).
+  // Read once at mount, like the web's useState(!!location.state?.newPlan). The end of
+  // onboarding mounts the tab screen on this tab with the flag (fixed in RN only, KNOWN_BUGS
+  // #13), so it shows right after "Build it".
   const [showBanner,         setShowBanner]         = useState(() => !!locationState?.newPlan);
   const [logAsDoneLoadingId, setLogAsDoneLoadingId] = useState(null);
   const [deleteTarget,       setDeleteTarget]       = useState(null);   // { id, name }
   const [menu,               setMenu]               = useState(null);   // { routine, top, right }
   const [paneHeight,         setPaneHeight]         = useState(0);
 
-  const contentRef = useRef(null);
-  const blurTarget = useRef(null);
+  const paneRef = useRef(null);
 
   // Load templates once
   useEffect(() => {
@@ -384,9 +375,13 @@ export default function MyWorkoutsScreen() {
   }, []);
 
   async function handleCreate(name) {
-    const { data, error: err } = await create(name);
-    if (data) openRoutine(data.id);
-    return { error: err };
+    try {
+      const { data, error: err } = await create(name);
+      if (data) openRoutine(data.id);
+      return { error: err };
+    } catch {
+      return { error: 'Failed to create workout' };   // network error (KNOWN_BUGS #17)
+    }
   }
 
   async function handleDuplicate(id) {
@@ -395,7 +390,7 @@ export default function MyWorkoutsScreen() {
       if (err) showToast('Could not duplicate');
       else showToast(`"${data.name}" created`);
     } catch {
-      // network error: no toast on the web (KNOWN_BUGS #17)
+      showToast('Could not duplicate');   // network error (KNOWN_BUGS #17)
     }
   }
 
@@ -413,14 +408,18 @@ export default function MyWorkoutsScreen() {
       if (err) showToast('Could not delete');
       else showToast(`"${target.name}" deleted`);
     } catch {
-      // network error: no toast on the web (KNOWN_BUGS #17)
+      showToast('Could not delete');   // network error (KNOWN_BUGS #17)
     }
   }
 
-  // Throws on a network error; WorkoutCard keeps "···" then, as the web does.
   async function handleStart(id) {
-    const r = await fetchRoutine(id);
-    const j = await r.json();
+    let j;
+    try {
+      const r = await fetchRoutine(id);
+      j = await r.json();
+    } catch {
+      j = { success: false };   // network error (KNOWN_BUGS #17)
+    }
     if (!j.success) { showToast('Could not start workout'); return; }
     stub('My Workouts "Start" -> active workout', 'step 05');
   }
@@ -433,7 +432,7 @@ export default function MyWorkoutsScreen() {
       if (!j.success) { showToast('Could not load workout'); return; }
       stub('My Workouts menu "Log as done" -> Log-as-Done sheet', 'step 06');
     } catch {
-      // network error: the web shows nothing (KNOWN_BUGS #17)
+      showToast('Could not load workout');   // network error (KNOWN_BUGS #17)
     } finally {
       setLogAsDoneLoadingId(null);
     }
@@ -445,7 +444,7 @@ export default function MyWorkoutsScreen() {
     try {
       result = await fromTemplate(tplId);
     } catch {
-      return;   // the web's rejection escapes: the "Use" buttons stay disabled (KNOWN_BUGS #17)
+      result = { error: true };   // network error (KNOWN_BUGS #17)
     }
     setTplLoading(false);
     if (result.error) { showToast('Could not create from template'); return; }
@@ -453,25 +452,25 @@ export default function MyWorkoutsScreen() {
   }
 
   // The web's menu is absolute under its "..." button inside the card; here it is drawn in the
-  // pane layer at the button's position in the scroll content.
+  // overlay (the pane's box on screen) at the button's position. Its backdrop blocks scrolling,
+  // so the position stays right while it is open.
   function openMenu(routine, button) {
-    if (!button || !contentRef.current) return;
-    button.measureLayout(contentRef.current, (x, y, w, h) => {
-      contentRef.current.measure((_x, _y, contentWidth) => {
-        setMenu({ routine, top: y + h + 6, right: contentWidth - (x + w) });
+    if (!button || !paneRef.current) return;
+    paneRef.current.measureInWindow((px, py, pw) => {
+      button.measureInWindow((x, y, w, h) => {
+        setMenu({ routine, top: y - py + h + 6, right: px + pw - (x + w) });
       });
     });
   }
 
   return (
     <ScrollView
+      ref={paneRef}
       style={styles.pane}
       onLayout={e => setPaneHeight(e.nativeEvent.layout.height)}
       keyboardShouldPersistTaps="handled"
     >
       <View
-        ref={contentRef}
-        collapsable={false}
         style={{
           minHeight: paneHeight,
           paddingTop: layout.navbarHeight + insets.top + spacing.lg,
@@ -479,131 +478,119 @@ export default function MyWorkoutsScreen() {
           paddingBottom: layout.tabBarHeight + insets.bottom + spacing.lg,
         }}
       >
-        <BlurTargetView ref={blurTarget} collapsable={false}>
-          {/* ── Header ── */}
-          <View style={styles.pageHeader}>
-            <Text style={styles.title}>My Workouts</Text>
-            <View style={styles.titleBar} />
-            <Text style={styles.subtitle}>Your saved routines</Text>
-            <View style={styles.headerBtns}>
-              <Pressable style={styles.headerNewBtn} onPress={() => setShowCreate(true)}>
-                <Plus size={13} strokeWidth={2.5} color={colors.textMuted} />
-                <Text style={styles.headerNewText}>New</Text>
-              </Pressable>
-              <Pressable
-                style={styles.headerAiBtn}
-                onPress={() => stub('My Workouts "AI Generate" -> generate sheet / paywall', 'steps 11 and 13')}
-              >
-                <Zap size={13} strokeWidth={2.5} color={colors.accent} />
-                <Text style={styles.headerAiText}>AI Generate</Text>
-              </Pressable>
-            </View>
+        {/* ── Header ── */}
+        <View style={styles.pageHeader}>
+          <Text style={styles.title}>My Workouts</Text>
+          <View style={styles.titleBar} />
+          <Text style={styles.subtitle}>Your saved routines</Text>
+          <View style={styles.headerBtns}>
+            <Pressable style={styles.headerNewBtn} onPress={() => setShowCreate(true)}>
+              <Plus size={13} strokeWidth={2.5} color={colors.textMuted} />
+              <Text style={styles.headerNewText}>New</Text>
+            </Pressable>
+            <Pressable
+              style={styles.headerAiBtn}
+              onPress={() => stub('My Workouts "AI Generate" -> generate sheet / paywall', 'steps 11 and 13')}
+            >
+              <Zap size={13} strokeWidth={2.5} color={colors.accent} />
+              <Text style={styles.headerAiText}>AI Generate</Text>
+            </Pressable>
           </View>
+        </View>
 
-          {/* ── New plan banner ── */}
-          {showBanner && <NewPlanBanner onDismiss={() => setShowBanner(false)} />}
+        {/* ── New plan banner ── */}
+        {showBanner && <NewPlanBanner onDismiss={() => setShowBanner(false)} />}
 
-          {/* ── States ── */}
-          {loading && <Skeleton />}
+        {/* ── States ── */}
+        {loading && <Skeleton />}
 
-          {error && !loading ? <Text style={styles.errorMsg}>{error}</Text> : null}
+        {error && !loading ? <Text style={styles.errorMsg}>{error}</Text> : null}
 
-          {/* ── Workout list ── */}
-          {!loading && !error && routines.length > 0 && (
-            <View>
-              {routines.map(r => (
-                <WorkoutCard
-                  key={r.id}
-                  routine={r}
-                  onOpen={openRoutine}
-                  onStart={handleStart}
-                  onMenu={openMenu}
-                />
+        {/* ── Workout list ── */}
+        {!loading && !error && routines.length > 0 && (
+          <View>
+            {routines.map(r => (
+              <WorkoutCard
+                key={r.id}
+                routine={r}
+                onOpen={openRoutine}
+                onStart={handleStart}
+                onMenu={openMenu}
+              />
+            ))}
+          </View>
+        )}
+
+        {/* ── New workout button, below the list ── */}
+        {!loading && !error && (
+          <Pressable
+            style={styles.newBtn}
+            onPress={() => setShowCreate(true)}
+          >
+            <Plus size={15} strokeWidth={2.5} color={colors.accent} />
+            <Text style={styles.newBtnText}>New Workout</Text>
+          </Pressable>
+        )}
+
+        {/* ── Empty state ── */}
+        {!loading && !error && routines.length === 0 && (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>No workouts yet</Text>
+            <Text style={styles.emptyHint}>Create your first routine or start with a template</Text>
+          </View>
+        )}
+
+        {/* ── Starter templates ── */}
+        {!loading && templates.length > 0 && (
+          <View style={styles.templatesSection}>
+            <Text style={styles.sectionTitle}>
+              {routines.length === 0 ? 'Start with a template' : 'Templates'}
+            </Text>
+            <View style={styles.templateGrid}>
+              {templates.map(t => (
+                <TemplateCard key={t.id} template={t} onUse={handleTemplate} loading={tplLoading} />
               ))}
             </View>
-          )}
-
-          {/* ── New workout button, below the list ── */}
-          {!loading && !error && (
-            <Pressable
-              style={styles.newBtn}
-              onPress={() => setShowCreate(true)}
-            >
-              <Plus size={15} strokeWidth={2.5} color={colors.accent} />
-              <Text style={styles.newBtnText}>New Workout</Text>
-            </Pressable>
-          )}
-
-          {/* ── Empty state ── */}
-          {!loading && !error && routines.length === 0 && (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyTitle}>No workouts yet</Text>
-              <Text style={styles.emptyHint}>Create your first routine or start with a template</Text>
-            </View>
-          )}
-
-          {/* ── Starter templates ── */}
-          {!loading && templates.length > 0 && (
-            <View style={styles.templatesSection}>
-              <Text style={styles.sectionTitle}>
-                {routines.length === 0 ? 'Start with a template' : 'Templates'}
-              </Text>
-              <View style={styles.templateGrid}>
-                {templates.map(t => (
-                  <TemplateCard key={t.id} template={t} onUse={handleTemplate} loading={tplLoading} />
-                ))}
-              </View>
-            </View>
-          )}
-        </BlurTargetView>
-
-        {/* ── The open menu (z 10 / 11 on the web, under the sheet, modal and toast). Its
-            backdrop covers the pane's height from the top of the content, as the web's does. ── */}
-        {menu && paneHeight > 0 && (
-          <Pressable
-            style={[styles.paneLayer, { height: paneHeight }]}
-            onPress={() => setMenu(null)}
-            accessible={false}
-          />
-        )}
-        {menu && (
-          <CardMenu
-            top={menu.top}
-            right={menu.right}
-            routine={menu.routine}
-            logAsDoneLoading={logAsDoneLoadingId === menu.routine.id}
-            onLogAsDone={() => { handleLogAsDone(menu.routine.id); setMenu(null); }}
-            onDuplicate={() => { handleDuplicate(menu.routine.id); setMenu(null); }}
-            onDelete={() => { handleDelete(menu.routine.id); setMenu(null); }}
-          />
-        )}
-
-        {/* ── Pane layer: the web's position: fixed children of the tab pane ── */}
-        {paneHeight > 0 && (
-          <View style={[styles.paneLayer, { height: paneHeight }]} pointerEvents="box-none">
-            {deleteTarget && (
-              <ConfirmSheet
-                title={deleteTarget.name}
-                message="Delete this workout? This cannot be undone."
-                onConfirm={confirmDelete}
-                onCancel={() => setDeleteTarget(null)}
-              />
-            )}
-
-            {showCreate && (
-              <View style={[styles.modalBox, { height: paneHeight }]}>
-                <CreateModal
-                  blurTarget={blurTarget}
-                  onClose={() => setShowCreate(false)}
-                  onCreate={handleCreate}
-                />
-              </View>
-            )}
-
-            {toast ? <Toast message={toast} bottom={layout.tabBarHeight + insets.bottom + 12} /> : null}
           </View>
         )}
 
+        {/* ── Layers above the whole tab screen (KNOWN_BUGS #16), in the web's z order: the
+            menu backdrop and menu (10 / 11) under the confirm sheet, the modal and the toast ── */}
+        <TabOverlay tabKey="workouts">
+          {menu && (
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenu(null)} accessible={false} />
+          )}
+          {menu && (
+            <CardMenu
+              top={menu.top}
+              right={menu.right}
+              routine={menu.routine}
+              logAsDoneLoading={logAsDoneLoadingId === menu.routine.id}
+              onLogAsDone={() => { handleLogAsDone(menu.routine.id); setMenu(null); }}
+              onDuplicate={() => { handleDuplicate(menu.routine.id); setMenu(null); }}
+              onDelete={() => { handleDelete(menu.routine.id); setMenu(null); }}
+            />
+          )}
+
+          {deleteTarget && (
+            <ConfirmSheet
+              title={deleteTarget.name}
+              message="Delete this workout? This cannot be undone."
+              onConfirm={confirmDelete}
+              onCancel={() => setDeleteTarget(null)}
+            />
+          )}
+
+          {showCreate && (
+            <CreateModal
+              blurTarget={blurTarget}
+              onClose={() => setShowCreate(false)}
+              onCreate={handleCreate}
+            />
+          )}
+
+          {toast ? <Toast message={toast} bottom={layout.tabBarHeight + insets.bottom + 12} /> : null}
+        </TabOverlay>
       </View>
     </ScrollView>
   );
@@ -617,12 +604,6 @@ const styles = StyleSheet.create({
   pane: {
     flex: 1,
     backgroundColor: colors.bg,
-  },
-  paneLayer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
   },
 
   // ── Header ──
@@ -1031,12 +1012,6 @@ const styles = StyleSheet.create({
   },
 
   // ── Create modal ──
-  modalBox: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-  },
   modalBackdrop: {
     backgroundColor: colors.modalBackdrop,
   },

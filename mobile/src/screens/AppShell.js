@@ -8,11 +8,13 @@
 // ─────────────────────────────────────────────────────────────
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
+import { BlurTargetView } from 'expo-blur';
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useSharedValue } from 'react-native-reanimated';
 import { BarChart2, Clock, Dumbbell, Home, MessageSquare } from 'lucide-react-native';
 import ExitDialog from '../components/ExitDialog';
 import { TabBar, TopBar } from '../components/Navbar';
+import { TabOverlayHost } from '../components/TabOverlay';
 import TabPager from '../components/TabPager';
 import { TabsContext } from '../hooks/useTabs';
 import MyWorkoutsScreen from './MyWorkoutsScreen';
@@ -38,13 +40,18 @@ const HOME = 1;
 // sent to another tab (the onboarding guard sends /workouts); later visits open the requested
 // tab. The flag is module-level, like the web's, so it resets only when the JS app reloads.
 // Render only reads it (a navigation render can be discarded and redone); the mount effect
-// sets it and clears the pending request.
+// sets it and clears the pending request. A request sent with skipAppStart (the end of
+// onboarding, fixed in RN only: KNOWN_BUGS #13) opens its tab even on the first visit.
 let appSessionStarted = false;
 
 const tabIndex = key => TABS.findIndex(t => t.key === key);
 
+const honoursRequest = (request, sessionStarted) =>
+  Boolean(request) && (sessionStarted || request.skipAppStart);
+
 function initialRoute() {
-  const request = appSessionStarted ? peekPendingTabRequest() : null;
+  const pending = peekPendingTabRequest();
+  const request = honoursRequest(pending, appSessionStarted) ? pending : null;
   const i = request ? tabIndex(request.key) : -1;
   return i === -1
     ? { index: HOME, state: null, requestId: null }
@@ -62,6 +69,8 @@ export default function AppShell() {
   const [locationState, setLocationState] = useState(initial.state);
   const [exitOpen, setExitOpen]       = useState(false);
   const swipeEnabled = useSharedValue(true);
+  // The pages, the top bar and the tab bar, for a blurred backdrop drawn in the overlay host
+  const blurTarget = useRef(null);
 
   const selectTab = useCallback(i => {
     setActiveIndex(i);
@@ -106,8 +115,8 @@ export default function AppShell() {
     appSessionStarted = true;
     const parked = takePendingTabRequest();
     // A request that arrived after the first render (not the one it opened on) still applies,
-    // unless this is the first visit, where AppStart opens Home regardless.
-    if (sessionStarted && parked && parked.id !== initial.requestId) apply(parked);
+    // unless this is the first visit, where AppStart opens Home (bar skipAppStart).
+    if (honoursRequest(parked, sessionStarted) && parked.id !== initial.requestId) apply(parked);
     return subscribeTabRequests(apply);
   }, [initial]);
 
@@ -136,6 +145,7 @@ export default function AppShell() {
       if (i !== -1) selectTab(i);
     },
     setSwipeEnabled: enabled => { swipeEnabled.value = enabled; },
+    blurTarget,
   }), [activeIndex, locationState, selectTab, swipeEnabled]);
 
   if (outside) return <View style={styles.screen} />;
@@ -143,15 +153,20 @@ export default function AppShell() {
   return (
     <TabsContext.Provider value={tabs}>
       <View style={styles.screen}>
-        <TabPager
-          pages={PAGES}
-          activeIndex={activeIndex}
-          focused={focused}
-          swipeEnabled={swipeEnabled}
-          onIndexChange={selectTab}
-        />
-        <TopBar onLogoPress={() => selectTab(HOME)} />
-        <TabBar tabs={TABS} activeIndex={activeIndex} onTabPress={selectTab} />
+        <BlurTargetView ref={blurTarget} collapsable={false} style={styles.screen}>
+          <TabPager
+            pages={PAGES}
+            activeIndex={activeIndex}
+            focused={focused}
+            swipeEnabled={swipeEnabled}
+            onIndexChange={selectTab}
+          />
+          <TopBar onLogoPress={() => selectTab(HOME)} />
+          <TabBar tabs={TABS} activeIndex={activeIndex} onTabPress={selectTab} />
+        </BlurTargetView>
+
+        {/* Page layers above both bars (src/components/TabOverlay.js) */}
+        <TabOverlayHost activeKey={TABS[activeIndex].key} />
 
         {exitOpen && (
           <ExitDialog

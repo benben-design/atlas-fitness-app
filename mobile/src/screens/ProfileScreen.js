@@ -145,6 +145,9 @@ export default function ProfileScreen() {
   const [heightFt,    setHeightFt]    = useState('');
   const [heightIn,    setHeightIn]    = useState('');
   const [heightUnit,  setHeightUnit]  = useState('cm');
+  // The gender the server returned. Only a gender that was loaded can be cleared: after a
+  // failed load the empty pills mean "unknown", not "no gender" (KNOWN_BUGS #14).
+  const loadedGender = useRef(null);
 
   // ── Load ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -153,6 +156,7 @@ export default function ProfileScreen() {
       .then(data => {
         if (!data.success) return;
         const p = data.data;
+        loadedGender.current = p.gender ?? null;
         if (p.avatar_color)        setAvatarColor(p.avatar_color);
         if (p.gender)              setGender(p.gender);
         if (p.date_of_birth)       setDob(p.date_of_birth.slice(0, 10));
@@ -205,9 +209,13 @@ export default function ProfileScreen() {
     setSaving(true);
     setError(null);
     try {
+      // Fixed in RN only (KNOWN_BUGS #14): a cleared gender is sent as null (the server
+      // accepts it), so it stays cleared. The web never sends it and keeps the old value.
+      const clearGender = !gender && loadedGender.current != null;
       const body = { avatar_color: avatarColor, weight_unit: weightUnit };
-      if (gender) body.gender        = gender;
-      if (dob)    body.date_of_birth = dob;
+      if (gender)      body.gender        = gender;
+      if (clearGender) body.gender        = null;
+      if (dob)         body.date_of_birth = dob;
 
       const heightCm = heightUnit === 'ft'
         ? ftInToCm(heightFt, heightIn)
@@ -224,7 +232,11 @@ export default function ProfileScreen() {
       });
       const data = await res.json();
       if (data.success) {
-        patchUser({ avatar_color: avatarColor, weight_unit: weightUnit, gender: gender ?? user?.gender });
+        patchUser({
+          avatar_color: avatarColor,
+          weight_unit:  weightUnit,
+          gender:       clearGender ? null : (gender ?? user?.gender),
+        });
         exitProfile();
       } else {
         setError(data.error ?? 'Failed to save');

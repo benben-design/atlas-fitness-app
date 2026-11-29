@@ -7,7 +7,8 @@
 //  - `state` is the web's location.state (for example { newPlan: true }); the tab screen
 //    exposes it to the pages until the user changes tab.
 //  - A request made while the tab screen is not mounted (onboarding, sign in) waits for its
-//    next mount, which then applies the web's AppStart rule (see AppShell.js).
+//    next mount, which then applies the web's AppStart rule (see AppShell.js), unless it is
+//    sent with { skipAppStart: true } (the end of onboarding, KNOWN_BUGS #13).
 // Works from any screen, and from a timer whose screen has already unmounted, as the web's
 // navigate does.
 // ─────────────────────────────────────────────────────────────
@@ -16,8 +17,8 @@ const listeners = new Set();
 let pending = null;
 let nextId  = 1;
 
-export function requestTab(key, state = null) {
-  const request = { id: nextId++, key, state };
+export function requestTab(key, state = null, { skipAppStart = false } = {}) {
+  const request = { id: nextId++, key, state, skipAppStart };
   if (listeners.size > 0) {
     pending = null;
     listeners.forEach(listener => listener(request));

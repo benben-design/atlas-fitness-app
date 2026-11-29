@@ -43,6 +43,9 @@ Set up on 2026-10-17. This copy is isolated so the React Native work can never t
 - Ben, 2026-11-26, for the rest of Phase 3: no direct database writes, even when the SQL
   mirrors an API call (a stuck test user is reported to Ben); no Neon or Vercel tools in
   this copy unless Ben asks for it in that session.
+- Bugs (Ben, 2026-11-29): every bug found along the way is fixed in the RN app and logged,
+  visible or not; `client/` stays untouched as the behavior reference. Each fix is marked
+  "RN only" in `KNOWN_BUGS.md` (Decisions has the details).
 - These rules are also in `.claude/rules/rn-migration.md`, so every session loads them
   automatically. That file overrides conflicting instructions in the other rule files.
 
@@ -658,6 +661,52 @@ Status 2026-10-17, after Ben's decision Q12:
     | Sheet test bench: 400 ms guard against the opening tap | Pass |
     | Sheet test bench: 107 dp slow drag snaps back; 213 dp slow drag closes; 53 dp flick in 60 ms closes; backdrop tap; Android back closes only the sheet; list scrolls inside, header stays; keyboard lifts the sheet (input 80 dp above it, the sheet's bottom padding) | Pass |
 
+- KNOWN_BUGS #13-#17 fixed in RN only (2026-11-29, branch `28-11-2026_native-4`), under Ben's
+  new bug rule (Decisions). **Done; checked on Ben's phone 2026-11-29.** What each fix does is
+  in `KNOWN_BUGS.md`, "Fixed in RN only".
+  - Built:
+    - `src/components/TabOverlay.js` (new): `<TabOverlay tabKey>` in a page hands its layers
+      to `<TabOverlayHost>`, drawn in `AppShell` after the top bar and tab bar, through a tiny
+      store (only the host re-renders). A page's layers are hidden while another tab shows
+      and dropped when it unmounts. `AppShell` now wraps the pager and both bars in the
+      `BlurTargetView` (`useTabs().blurTarget`), so a blurred backdrop covers the bars too.
+    - `MyWorkoutsScreen.js`: menu, menu backdrop, confirm sheet, create modal and toast moved
+      into `<TabOverlay tabKey="workouts">`; the menu is placed from `measureInWindow`; the
+      pane layer and the page's own `BlurTargetView` are gone. Every action catches network
+      errors and shows the server-failure text (#17).
+    - `OnboardingScreen.js` (`finalize`, `saveProfile`), `tabRequest.js` (`skipAppStart`),
+      `AppShell.js` (`honoursRequest`), `app/onboarding.js` (keeps a pending request),
+      `ProfileScreen.js` (`loadedGender`, sends `gender: null`).
+  - Server: none. `PUT /api/profile` already accepts `gender: null` (`gender !== undefined`,
+    then null or an allowed value).
+  - Dev bundle compiled through Metro (14.2 MB, no errors) before the phone round.
+  - Phone results (Ben's SM-S947B, wireless debugging, throwaway user registered through the
+    API, deleted through `DELETE /api/auth/account` at the end; "no server" = the
+    `adb reverse` for 3001 removed, then restored):
+
+    | Check | Result |
+    |---|---|
+    | #13 "Build it": "Building your program..." stays on screen, then My Workouts with the banner, no Home in between | Pass |
+    | #15 Female chosen in onboarding: top bar shows the female avatar and no red dot at once | Pass |
+    | #16 Page scrolled, "..." menu opens under its button; tapping the top bar avatar only closes the menu | Pass |
+    | #16 Delete sheet while scrolled: at the bottom over the tab bar, "Cancel" fully visible, top bar dimmed | Pass |
+    | #16 Duplicate toast while scrolled: 12 dp above the tab bar | Pass |
+    | #16 Create modal: blur and dim cover the top bar; modal above the keyboard | Pass |
+    | #17 No server: Create -> button back to "Create", "Failed to create workout" in the modal | Pass |
+    | #17 No server: Start -> "Could not start workout", button back to "Start" | Pass |
+    | #17 No server: Duplicate / Log as done / Delete -> "Could not duplicate" / "Could not load workout" / "Could not delete" | Pass |
+    | #17 No server: template "Use" -> "Could not create from template"; a second "Use" works again (new toast) | Pass |
+    | #17 No JS warnings or unhandled rejections in the log | Pass |
+    | #14 Profile: tap Female again, Save -> server `gender: null`, red dot in the top bar, Profile reopens with "No gender set" | Pass |
+
+  - Found while checking: KNOWN_BUGS #18 (top bar and tab bar show the content through them,
+    RN only). A/B on the phone: not the new `BlurTargetView`, not the bar's `boxShadow`.
+  - Unchanged and still at parity: returning from Profile to My Workouts shows the banner
+    again (the tab keeps its location state, as the web's history entry does); the create
+    modal keeps the web's bottom padding (safe area + 32) with the keyboard open.
+  - Phone settings: the saved "originals" file held 600000 / 0 (left over from an earlier
+    session); restored to Ben's real values 30000 / 0.
+
 ### Open stubs
 
 Entry points whose feature comes in a later step. Each calls `stub()` (`src/lib/stub.js`),
@@ -670,12 +719,21 @@ which only logs `[stub] <feature> - <step>` in development.
 | My Workouts "AI Generate" -> generate sheet (PRO) / paywall "Workout Generator" | `MyWorkoutsScreen.js` header | 03 | 11 and 13 |
 
 ### Next
-- **Next: before step 04, Ben's new rule for bugs** (2026-11-28): bugs a user can see are fixed
-  in the web and the fix is ported, instead of copied. Ben asked for a list of KNOWN_BUGS #14-#17
-  with an effort estimate before step 04, and decides where the web fixes are made. Then step 04
-  (routine detail), on `28-11-2026_native-4`. Nothing is pushed: a push may start Vercel
-  preview builds (no `vercel.json` disables them); Ben is checking the Preview env and the
-  Ignored Build Step separately and decides on pushing after that.
+- **Next, once Ben says go** (he stopped the session after the KNOWN_BUGS #13-#17 fixes,
+  2026-11-29), on `28-11-2026_native-4`. Under the bug rule (Decisions, 2026-11-29) every bug
+  found is fixed in RN and logged:
+  1. Bugs in screens that are already ported, still open: #18 (top bar and tab bar show the
+     content through them, RN only, cause not found yet), #11 (Sign Out offline) and #12 (tab
+     pager stuck after a tap mid-snap). Ask Ben whether these go before step 04.
+  2. Step 04 (routine detail), fixing #1 (superset `weightUnit` crash) and #3 (superset rest
+     from "START WORKOUT") while porting it.
+  Nothing is pushed: a push may start Vercel preview builds (no `vercel.json` disables them);
+  Ben is checking the Preview env and the Ignored Build Step separately and decides on pushing
+  after that.
+- `client/android/gradle/wrapper/gradle-wrapper.properties` showed up modified on 2026-11-29
+  at 09:33 (Gradle 8.14.3-all -> 9.7.1-bin, plus a timestamp line), before this session
+  touched anything; most likely Android Studio opened the Capacitor project. Left as is and
+  not committed: `client/` is the untouched web reference. Ben decides whether to revert it.
 - Emulator notes (2026-11-28): `atlas_s26` (Android 16, x86_64) needs an x86_64 debug APK
   (`./gradlew.bat assembleDebug -PreactNativeArchitectures=x86_64`, about 9 minutes; the
   arm64 APK in `android/app/build/outputs` was replaced by it). `adb reverse` rules drop when
@@ -741,6 +799,16 @@ which only logs `[stub] <feature> - <step>` in development.
   order.
 
 ### Decisions
+- **Bug rule, Ben 2026-11-29** (replaces the 2026-11-28 rule, under which visible bugs were to
+  be fixed in the web and ported): Atlas native will become the main app, so bugs are **fixed
+  in the RN app only**. The web client (`client/`) stays untouched as the behavior reference.
+  The same day Ben widened it: "if we find bugs along the way, we must fix them and log them,
+  to make the app better", so this covers every bug found, visible or not (until then
+  invisible bugs were to be ported as is). Every fix is marked in the "Fixed" column of
+  `KNOWN_BUGS.md` ("RN only", with the date) and described in its "Fixed in RN only" table, so
+  the final web vs native comparison knows which differences are deliberate. Everything else
+  stays at parity with the web; product changes still wait until after the port. First
+  applied to #13-#17 (2026-11-29).
 - DB copy via `createdb -T` (a block-level template copy, verified identical) rather than
   `pg_dump`.
 - The server's DB target is verified from the database side, because `/api/health` does not name
@@ -804,3 +872,22 @@ which only logs `[stub] <feature> - <step>` in development.
   (coach streaming) exist only in this copy. Both are additive and backward compatible.
   `e2063a4` alone already gives the web and the Capacitor app a streaming coach. The RN app
   needs both on production before Phase 5.
+
+---
+
+## Final comparison
+
+Measured **at the end of the migration only** (nothing is measured before then), on Ben's phone
+(Samsung SM-S947B), with the web app (the Capacitor build or the browser, Ben's choice) and the
+RN release build side by side, against the same server and the same test account. Differences
+listed in `KNOWN_BUGS.md` as "RN only" are deliberate and are not counted against parity.
+
+| Criterion | How to measure | Web | Native |
+|---|---|---|---|
+| Cold start to interactive | Force-stop, launch, time until the first tap on a tab responds (median of 5) | | |
+| 3D model FPS | Home with the model loaded: rotate for 10 s, frame rate and dropped frames (GPU profiling bars or a frame counter) | | |
+| Scroll and sheet smoothness | My Workouts and History long lists, open / drag / close the sheets: dropped frames and visible stutter | | |
+| Coach streaming | Same prompt: time to the first token and whether the reply arrives token by token | | |
+| Install size | Size on the phone after install (Settings > Apps > Storage) | | |
+| Memory use | `adb shell dumpsys meminfo` total PSS after a fixed round (Home, a workout, Coach) | | |
+| Ben's day-to-day feel | Ben uses each for a few days of real training and notes what feels better or worse | | |

@@ -38,8 +38,12 @@ asks for one when it is wanted.
 - Never print, copy or commit secrets, `.env` values, the keystore or `keystore.properties`.
 - Server changes must be additive and backward compatible, and cookie auth must keep working.
   Each server change goes in its own small commit.
-- Existing bugs go into `mobile/KNOWN_BUGS.md`. Do not fix them unless they block the current
-  step.
+- Existing bugs go into `mobile/KNOWN_BUGS.md`. Rule since 2026-11-29 (Ben; Atlas native will
+  become the main app): **every bug found along the way is fixed in the RN app and logged**,
+  visible or not, never in `client/`, which stays untouched as the behavior reference. Mark
+  each fix in the "Fixed" column of `KNOWN_BUGS.md` ("RN only") so the final web vs native
+  comparison knows which differences are deliberate. Everything else stays at parity
+  with the web; no product changes during the port.
 - Android MCP / adb: never tap, type or launch anything in the installed production Atlas app
   (`com.benbarshai.atlas`). Use only the development app (`com.benbarshai.atlas.dev`). Ben uses
   this phone personally: before every screenshot or tap, check that Atlas Dev is the foreground
