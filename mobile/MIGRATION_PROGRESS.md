@@ -745,10 +745,12 @@ which only logs `[stub] <feature> - <step>` in development.
 | My Workouts "AI Generate" -> generate sheet (PRO) / paywall "Workout Generator" | `MyWorkoutsScreen.js` header | 03 | 11 and 13 |
 
 ### Next
-- **Next, once Ben says go: step 04 (routine detail)** on `29-11-2026_native-5`, fixing #1
-  (superset `weightUnit` crash) and #3 (superset rest from "START WORKOUT") while porting it
-  (bug rule, Decisions 2026-11-29). Ben stopped the session after #11, #12 and #18
-  (2026-11-29); no ported screen has an open bug now. `29-11-2026_native-5` is not pushed yet.
+- **Next: finish step 04 (routine detail, exercise picker, config sheets)** on
+  `30-11-2026_native-6`. The code is built and was committed as in progress on
+  `29-11-2026_native-5` (`83b5b69`, pushed 2026-11-30), with #1, #3 and #21-#28 fixed in RN
+  only and #19, #20 fixed on the server (`dfed8c5`, `14b1002`). Still open: a full
+  verification round against 4.9 and 4.10 of the plan (Metro compile, code parity review,
+  phone round), then the step 04 entry under Status and the checklist ticks.
 - Pushing (Ben, 2026-11-29): native branches may be pushed when Ben asks (`cp`). He accepts
   the Vercel preview builds a push starts for them (no `vercel.json` disables them). Still
   never merge into `main` unless he asks. `28-11-2026_native-4` was pushed on 2026-11-29.
