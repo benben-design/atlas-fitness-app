@@ -206,7 +206,8 @@ function RenameInput({ name, workoutId, onSave }) {
       accessibilityRole="button"
       accessibilityHint="Rename"
     >
-      <Text style={styles.workoutTitle} accessibilityRole="header">{name}</Text>
+      {/* One line, truncated with an ellipsis (Ben, 2026-11-30; the web's h1 wraps) */}
+      <Text style={styles.workoutTitle} numberOfLines={1} ellipsizeMode="tail" accessibilityRole="header">{name}</Text>
       {/* ✎ is drawn only on hover on the web: it keeps its space, invisible */}
       <Text style={styles.editHint}>{'✎'}</Text>
       {/* ::after: a 48 x 3 lime bar, a flex item after the title, 10 px lower */}
@@ -1046,12 +1047,13 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     gap: 10,
   },
-  // <h1>: Bebas 30, heading bold, line-height 0.95, 0.03em
+  // <h1>: Bebas 30, line-height 0.95, 0.03em. No fontWeight: Bebas Neue has one weight, and a
+  // bold request makes Android synthesize it and measure the text too narrow, so the last word
+  // wrapped into a clipped second line ("QA 04 X" showed "QA 04"; KNOWN_BUGS #38, RN only)
   workoutTitle: {
     ...textReset,
     flexShrink: 1,
     fontFamily: fonts.display,
-    fontWeight: '700',
     fontSize: 30,
     lineHeight: 28.5,
     letterSpacing: em(0.03, 30),

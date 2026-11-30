@@ -106,7 +106,7 @@ so `useWorkout` ports unchanged apart from async reads.
 - [x] Error boundary: logo, "Something went wrong", "Reload App" button that restarts the JS app (verified on the device 2026-11-07)
 - [x] Guards: signed out -> sign in; signed in but not onboarded -> onboarding; onboarded user opening onboarding -> My Workouts; signed-in user opening sign in or sign up -> Home. 2026-11-07: signed out -> sign in, not onboarded -> onboarding and signed in -> Home verified on the device. 2026-11-28 (emulator): `atlas-dev://onboarding` as an onboarded user lands on My Workouts after the tabs were visited, and on Home on a fresh start (the web's AppStart rule, see the step 01 Done entry)
 - [x] A fresh app start always lands on Home (`/`), even if the last screen was another tab (verified on the device 2026-11-07)
-- [x] Five tabs in this order: Workouts, Home, History, Progress, Coach (verified on the device 2026-11-07)
+- [x] Five tabs in this order: Workouts, Home, History, Progress, Coach (verified on the device 2026-11-07). **Changed on purpose 2026-11-30 (Ben):** the RN order is Workouts, History, Home, Progress, Coach, so Home sits in the middle; the web keeps its order (MIGRATION_PROGRESS.md, Decisions). Not a parity bug
 - [ ] All five tabs stay mounted, so each keeps its state (including the 3D scene) when switching
 - [x] Horizontal swipe between tabs: direction lock after 5px; switches past 30% of the width or on a fast flick (0.3 px/ms); rubber band at the first and last tab; ease-out snap of 120-320 ms (verified on the device 2026-11-07: switching, both rubber-band ends, no swipe from the top or bottom bar; thresholds and timing from the code)
 - [ ] Swipe is ignored on the 3D canvas and inside the full-screen exercise picker
@@ -209,7 +209,7 @@ so `useWorkout` ports unchanged apart from async reads.
 - [ ] *(bug)* "START WORKOUT" from this page drops the superset rest times (60 s used) and the session cannot be resumed after "Save & Continue Later" (KNOWN_BUGS #3, #4)
 
 ### 4.10 Exercise picker and config sheets (`ExercisePicker.jsx`, `ExerciseConfigSheet.jsx`, `SupersetConfigSheet.jsx`)
-- [ ] Full screen; hides the top bar and tab bar; search field focused on open; clear button
+- [ ] Full screen; hides the top bar and tab bar; search field focused on open (**changed on purpose 2026-11-30, Ben:** the RN picker opens with the keyboard down, the search is focused only when tapped, and dragging the list closes the keyboard; MIGRATION_PROGRESS.md, Decisions. Not a parity bug); clear button
 - [ ] Muscle chips: "All" plus groups in fixed order (chest, back, shoulders, biceps, triceps, quads, hamstrings, glutes, calves, abs, forearms, traps), only those present
 - [ ] Normal mode: info -> details; "+" -> config sheet -> adds the item (row shows "-"); "-" removes it
 - [ ] Config sheet: "Add exercise", name, grip pills, Sets 1-10, Reps 1-50 / RIR 1-4, Duration 15-300, Weight, Rest 15-300, "Add to Workout"

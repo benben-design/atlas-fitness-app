@@ -181,8 +181,9 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
       .then(json => { if (!alive) return; if (json.success) setAllExercises(json.data); else setLoadError(true); })
       .catch(() => { if (alive) setLoadError(true); })
       .finally(() => { if (alive) setLoading(false); });
-    const t = setTimeout(() => searchRef.current?.focus(), 100);
-    return () => { alive = false; clearTimeout(t); };
+    // No focus on open (Ben, 2026-11-30; the web focuses the search): the keyboard comes up
+    // only when the search field is tapped, so the list is fully visible from the start.
+    return () => { alive = false; };
   }, []);
 
   // A tap on anything but the search closes the keyboard, as in Chrome (a tap moves focus off
@@ -467,6 +468,8 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
         extraData={[added, adding, removing, ssSelected, supersetMode]}
         ListEmptyComponent={listEmpty}
         keyboardShouldPersistTaps="handled"
+        // Dragging the list closes the keyboard (Ben, 2026-11-30; Chrome keeps it open)
+        keyboardDismissMode="on-drag"
         overScrollMode="never"
         initialNumToRender={14}
       />

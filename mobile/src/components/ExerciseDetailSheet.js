@@ -8,7 +8,10 @@
 //  - portaled above everything on the web: a Sheet (Modal) here
 //  - overlay rgba(0, 0, 0, 0.6) with blur(4px), fading in over 200 ms
 //  - slides up over 320 ms cubic-bezier(0.16, 1, 0.3, 1); drag from the handle and header
-//    (useDragDismiss, threshold 150); between 54% and 88% of the screen height
+//    (useDragDismiss, threshold 150); at most 88% of the screen height
+//  - hugs its content: the web's min-height 54vh is dropped on purpose (Ben, 2026-11-30;
+//    MIGRATION_PROGRESS.md, Decisions), and the loading area has a fixed height close to
+//    typical content (badges + three description lines) so the sheet does not jump on load
 // Used by the routine detail and the exercise picker (step 04) and the Home panel (step 10).
 // ─────────────────────────────────────────────────────────────
 import { useEffect, useState } from 'react';
@@ -54,7 +57,7 @@ export default function ExerciseDetailSheet({ exercise, onClose, blurTarget }) {
       enterDuration={320}
       backdropFadeDuration={200}
       blurTarget={blurTarget}
-      style={[styles.sheet, { minHeight: height * 0.54, maxHeight: height * 0.88 }]}
+      style={[styles.sheet, { maxHeight: height * 0.88 }]}
     >
       {/* ── Drag zone: handle + header ── */}
       <SheetDragZone style={styles.dragZone}>
@@ -196,8 +199,11 @@ const styles = StyleSheet.create({
     lineHeight: lh(14),
     color: colors.textMuted,
   },
+  // Fixed height ~ typical content: a badge row (17.6 + 8) + the 12 gap + three 22.4 lines of
+  // description, so the sheet barely moves when the loaded content replaces the spinner
   loadingWrap: {
+    height: 105,
     alignItems: 'center',
-    paddingVertical: 32,
+    justifyContent: 'center',
   },
 });

@@ -758,6 +758,23 @@ Status 2026-10-17, after Ben's decision Q12:
     the keyboard up), and one review point that only the phone can settle: with a weight field
     focused, do the config sheets (superset sheet 70% high, exercise sheet min 67%) keep their
     header and ✕ on screen above the keyboard?
+  - Phone round (2026-11-30, in progress; Claude taps, Ben reviews): prep (unit back to kg)
+    and A1-A4 pass. A3 found KNOWN_BUGS #38 (title lost its last word: synthetic bold on
+    Bebas Neue), fixed in RN only and checked on the phone; the title is now one line with an
+    ellipsis (Ben). Other Bebas styles that also set fontWeight, left unchanged until the
+    clipping shows there (the My Workouts card name was seen whole): ConfirmSheet `title`,
+    ErrorBoundary `title` (600), ExerciseConfigSheet `sheetTitle`, ExerciseDetailSheet `title`,
+    ExercisePicker `title` and `detailName`, ExitDialog `title`, MyWorkoutsScreen `title`,
+    `cardName`, `sectionTitle`, `templateName` and `modalTitle`, OnboardingScreen `heading`
+    and `gateTitle`, ProfileScreen `pageTitle` and `deleteTitle` (all 700 unless noted).
+    B (Ben) and C-D (Claude over adb, 2026-11-30) pass. Open question C1 failed and became
+    KNOWN_BUGS #39 (fixed in `Sheet.js`); C1 and C2 pass after it. Two Decisions came out of
+    the round (picker keyboard, exercise detail sheet height). D ran in a fresh picker session
+    (the app was relaunched), so item 18 was checked with an exercise added in that session
+    and item 23 shows "Your superset was saved automatically." (web logic: `added` is per
+    picker session). Not caught over adb, for a manual look: the picker's brief "Adding…",
+    and the detail sheet's loading spinner (the cached load is too fast to show it).
+    Next: sections E-K.
 ### Open stubs
 
 Entry points whose feature comes in a later step. Each calls `stub()` (`src/lib/stub.js`),
@@ -846,6 +863,31 @@ which only logs `[stub] <feature> - <step>` in development.
   order.
 
 ### Decisions
+- **Tab order, Ben 2026-11-30 (intentional divergence from the web):** Home moves to the
+  middle. RN order: Workouts, History, Home, Progress, Coach (Home and History swap). The web
+  keeps Workouts, Home, History, Progress, Coach and is not changed from this copy (Ben may
+  change it himself in the original `Fitness-app` folder). The order lives only in `TABS`
+  (`src/screens/AppShell.js`): the bottom bar, the swipe order and the Home / Workouts indexes
+  (now derived from the keys) all follow it. A fresh start still opens on Home, and Android
+  back from another tab still goes to Home. Parity checks must not flag this difference.
+- **Exercise picker keyboard, Ben 2026-11-30 (intentional divergence from the web):** the
+  picker opens with the keyboard down; the search field is focused, and the keyboard shown,
+  only when Ben taps it. The web focuses the search on open (a 100 ms timer, ported 1:1 and
+  removed from `src/components/ExercisePicker.js`). Dragging the list also closes the keyboard
+  and blurs the search (`keyboardDismissMode="on-drag"`, Ben the same day; Chrome keeps it
+  open). Everything else about the search (clear button, chips and taps closing the keyboard)
+  is unchanged. Checked over adb 2026-11-30: no focus and no keyboard on open; a tap focuses
+  and typing filters; with the keyboard up one tap on ✕, Done or "+ Create Superset" acts at
+  once. Parity checks must not flag this.
+- **Exercise detail sheet height, Ben 2026-11-30 (intentional divergence from the web):** the
+  sheet hugs its content (no `minHeight`; `maxHeight` stays 88% and a long description
+  scrolls). The web's `min-height: 54vh` left ~170 dp of blank space under a short
+  description; it is not a reserved media slot (no GIF / animation exists in the web, the
+  `exercises` table or the API). While a partial item loads (the (i) on a routine row), the
+  loading area has a fixed height close to typical content, so the sheet does not open small
+  and jump up when the description arrives. `src/components/ExerciseDetailSheet.js`. The
+  question comes back with the technique-media feature (Post-migration backlog). Parity
+  checks must not flag this.
 - **Bug rule, Ben 2026-11-29** (replaces the 2026-11-28 rule, under which visible bugs were to
   be fixed in the web and ported): Atlas native will become the main app, so bugs are **fixed
   in the RN app only**. The web client (`client/`) stays untouched as the behavior reference.
@@ -924,6 +966,13 @@ which only logs `[stub] <feature> - <step>` in development.
   already gives the web and the Capacitor app a streaming coach; `dfed8c5` alone makes the
   web editor's RIR / weight / notes clears stick; `14b1002` closes the hole for every
   client. The RN app needs all four on production before it ships (Phase 5).
+
+### Post-migration backlog
+Product work Ben has parked until the migration is merged. Not part of any port step.
+- **Exercise technique GIF / animation in ExerciseDetailSheet** (Ben, 2026-11-30) - new
+  feature: needs a media field in `exercises`, storage for the files, and the API to return
+  it. When it lands, revisit the sheet height (it hugs its content since 2026-11-30, see
+  Decisions).
 
 ---
 

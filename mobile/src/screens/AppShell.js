@@ -28,16 +28,17 @@ import { peekPendingTabRequest, subscribeTabRequests, takePendingTabRequest } fr
 import { exitApp } from '../../modules/atlas-app';
 import { colors, easings } from '../theme';
 
-// Order matches the bottom bar
+// The one place the tab order lives: the bottom bar, the swipe order and every index below
+// follow it. Home sits in the middle (Ben, 2026-11-30): a deliberate divergence from the web,
+// which keeps Workouts, Home, History, Progress, Coach (MIGRATION_PROGRESS.md, Decisions).
 const TABS = [
   { key: 'workouts', label: 'Workouts', Icon: Dumbbell,      Page: MyWorkoutsScreen },
-  { key: 'home',     label: 'Home',     Icon: Home,          Page: placeholderTab('Home') },
   { key: 'history',  label: 'History',  Icon: Clock,         Page: placeholderTab('History') },
+  { key: 'home',     label: 'Home',     Icon: Home,          Page: placeholderTab('Home') },
   { key: 'progress', label: 'Progress', Icon: BarChart2,     Page: placeholderTab('Progress') },
   { key: 'coach',    label: 'Coach',    Icon: MessageSquare, Page: placeholderTab('Coach') },
 ];
 const PAGES = TABS.map(t => t.Page);
-const HOME = 1;
 
 // ── AppStart (client/src/App.jsx) ────────────────────────────
 // The web's first visit to the tab layout in a page load always opens Home, even when it was
@@ -49,6 +50,8 @@ const HOME = 1;
 let appSessionStarted = false;
 
 const tabIndex = key => TABS.findIndex(t => t.key === key);
+const HOME     = tabIndex('home');
+const WORKOUTS = tabIndex('workouts');   // shown and highlighted under the routine detail
 
 const honoursRequest = (request, sessionStarted) =>
   Boolean(request) && (sessionStarted || request.skipAppStart);
@@ -118,7 +121,7 @@ export default function AppShell() {
 
   // ── Routine detail pane ─────────────────────────────────
   // While it is open the Workouts tab is the one shown and highlighted (the web's activeIndex
-  // is 0 on /workouts/:id); a close returns to activeIndex, the tab it was opened from.
+  // is Workouts on /workouts/:id); a close returns to activeIndex, the tab it was opened from.
   const [detail, setDetail] = useState(getRoutineDetail);
   const [barsHidden, setBarsHidden] = useState(false);   // the exercise picker (body.picker-open)
   useLayoutEffect(() => {
@@ -210,7 +213,7 @@ export default function AppShell() {
     blurTarget,
   }), [activeIndex, locationState, selectTab, swipeEnabled]);
 
-  const shownIndex = detail ? 0 : activeIndex;
+  const shownIndex = detail ? WORKOUTS : activeIndex;
 
   if (outside) return <View style={styles.screen} />;
 
@@ -225,7 +228,7 @@ export default function AppShell() {
             swipeEnabled={swipeEnabled}
             onIndexChange={selectTab}
           />
-          <DetailPane detail={detail} onBack={() => selectTab(0)} />
+          <DetailPane detail={detail} onBack={() => selectTab(WORKOUTS)} />
           {!barsHidden ? <TopBar onLogoPress={() => selectTab(HOME)} /> : null}
           {!barsHidden ? <TabBar tabs={TABS} activeIndex={shownIndex} onTabPress={selectTab} /> : null}
         </BlurTargetView>

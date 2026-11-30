@@ -21,7 +21,11 @@
 //  - the drag zone and the backdrop ignore touches for 400 ms after mount (the web blocks the
 //    ghost events of the tap that opened the sheet)
 // Native additions: Android back closes the top sheet (Modal onRequestClose), and the sheet
-// rises above the keyboard (react-native-keyboard-controller).
+// rises above the keyboard (react-native-keyboard-controller). While it is up the sheet is
+// also capped to the room between the status bar and the keyboard (its minHeight / height
+// shrink to fit), so the header and ✕ stay on screen and the body's ScrollView shrinks and
+// keeps the focused field in view (KNOWN_BUGS #39). With the keyboard down the cap is the
+// whole window below the status bar, so the layout is what the sheet's own style gives.
 // ─────────────────────────────────────────────────────────────
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -29,7 +33,8 @@ import Animated, {
   Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withTiming,
 } from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { KeyboardAvoidingView, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { scheduleOnRN } from 'react-native-worklets';
 import { colors, easings } from '../theme';
@@ -43,6 +48,17 @@ const dismissEasing    = Easing.bezier(0.4, 0, 1, 1);
 const snapEasing       = Easing.bezier(0.25, 1, 0.5, 1);
 
 const DragContext = createContext(null);
+
+// A sheet's own height value in dp: a number as is, a percentage of the dock (the whole
+// window, which is what Yoga resolves it against while the keyboard is down), else null.
+function toPx(value, windowHeight) {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string' && value.endsWith('%')) {
+    const pct = parseFloat(value);
+    if (Number.isFinite(pct)) return (windowHeight * pct) / 100;
+  }
+  return null;
+}
 
 export default function Sheet({
   onClose,
@@ -158,6 +174,33 @@ export default function Sheet({
   const sheetStyle    = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
 
+  // ── Keyboard fit (#39) ──────────────────────────────────
+  // The padding below lifts the sheet by the keyboard's height; a sheet taller than the room
+  // left above it (ExerciseConfigSheet's 67% minHeight, SupersetConfigSheet's 70% height)
+  // then lost its header off the top. The keyboard height animates with the padding, frame
+  // by frame (0 when closed, minus the keyboard height when open).
+  const insets = useSafeAreaInsets();
+  const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
+  const own    = StyleSheet.flatten(style) ?? {};
+  const room   = windowHeight - insets.top;
+  const ownMin = toPx(own.minHeight, windowHeight) ?? 0;
+  const ownMax = toPx(own.maxHeight, windowHeight) ?? room;
+  const ownH   = toPx(own.height,    windowHeight);
+  // Until the room is smaller than a value, the sheet's own value is passed through as it
+  // was written (a percentage stays a percentage), so the closed layout is the same to the px
+  const rawMin = own.minHeight ?? 0;
+  const rawMax = own.maxHeight ?? room;
+  const rawH   = own.height;
+  const fitStyle = useAnimatedStyle(() => {
+    const avail = room + keyboardHeight.value;
+    const fit = {
+      minHeight: avail < ownMin ? avail : rawMin,
+      maxHeight: avail < ownMax ? avail : rawMax,
+    };
+    if (ownH !== null) fit.height = avail < ownH ? avail : rawH;
+    return fit;
+  });
+
   return (
     <Modal
       transparent
@@ -187,7 +230,7 @@ export default function Sheet({
         </Animated.View>
 
         <KeyboardAvoidingView behavior="padding" style={styles.dock} pointerEvents="box-none">
-          <Animated.View style={[styles.sheet, style, sheetStyle]} onLayout={onSheetLayout}>
+          <Animated.View style={[styles.sheet, style, fitStyle, sheetStyle]} onLayout={onSheetLayout}>
             <DragContext.Provider value={pan}>
               {children}
             </DragContext.Provider>
