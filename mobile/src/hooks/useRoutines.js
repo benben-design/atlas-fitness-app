@@ -36,6 +36,19 @@ export function useRoutines() {
 
   useEffect(() => { load(); }, [load]);
 
+  // Silent reload, RN only: no skeleton, and a failure keeps the list on screen. My Workouts
+  // calls it when the routine detail closes (the web never reloads, so a routine's name and
+  // exercise count stay stale until the page remounts; see KNOWN_BUGS.md).
+  const refresh = useCallback(async () => {
+    try {
+      const res  = await fetchRoutines();
+      const json = await res.json();
+      if (json.success) setRoutines(json.data);
+    } catch {
+      // keep what is shown
+    }
+  }, []);
+
   // ── create ────────────────────────────────────────────────
 
   async function create(name, description) {
@@ -89,6 +102,7 @@ export function useRoutines() {
     loading,
     error,
     reload:       load,
+    refresh,
     create,
     remove,
     duplicate,

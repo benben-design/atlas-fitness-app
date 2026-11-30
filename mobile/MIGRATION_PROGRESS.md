@@ -889,10 +889,15 @@ which only logs `[stub] <feature> - <step>` in development.
   an offline user to sign-in. Recommendation: keep the session and show an offline state.
 - Production streaming: after the streaming fix is deployed (Ben's call), check the coach on
   production too. Vercel functions may buffer a response independently of this fix.
-- Porting the server commits (Ben's call): `b0fa581` (Bearer next to cookies) and `e2063a4`
-  (coach streaming) exist only in this copy. Both are additive and backward compatible.
-  `e2063a4` alone already gives the web and the Capacitor app a streaming coach. The RN app
-  needs both on production before Phase 5.
+- Porting the server commits (Ben's call): `b0fa581` (Bearer next to cookies), `e2063a4`
+  (coach streaming), `dfed8c5` (routine item PUT: a field present in the body is written
+  as sent, null clears; absent fields unchanged; KNOWN_BUGS #19) and `14b1002` (routines
+  ownership: a superset group on item update must belong to the same routine, and adding an
+  item no longer touches another user's routine; security, KNOWN_BUGS #20) exist only in
+  this copy. All four are additive and backward compatible with the web. `e2063a4` alone
+  already gives the web and the Capacitor app a streaming coach; `dfed8c5` alone makes the
+  web editor's RIR / weight / notes clears stick; `14b1002` closes the hole for every
+  client. The RN app needs all four on production before it ships (Phase 5).
 
 ---
 

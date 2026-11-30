@@ -30,6 +30,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { BlurView } from 'expo-blur';
 import { scheduleOnRN } from 'react-native-worklets';
 import { colors, easings } from '../theme';
 
@@ -52,6 +53,10 @@ export default function Sheet({
   enterEasing = easings.slow,
   backdropFadeDuration = 180,
   backdropColor = 'rgba(0, 0, 0, 0.6)',
+  // Optional backdrop-filter: blur(), drawn from a BlurTargetView (useTabs().blurTarget) and
+  // faded with the backdrop, as the filter fades with the overlay's opacity on the web.
+  blurTarget,
+  blurIntensity = 16,
   style,
   children,
 }) {
@@ -164,6 +169,15 @@ export default function Sheet({
     >
       <GestureHandlerRootView style={styles.fill}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: backdropColor }, backdropStyle]}>
+          {blurTarget ? (
+            <BlurView
+              blurTarget={blurTarget}
+              blurMethod="dimezisBlurViewSdk31Plus"
+              intensity={blurIntensity}
+              tint="dark"
+              style={StyleSheet.absoluteFill}
+            />
+          ) : null}
           <Pressable
             style={styles.fill}
             disabled={!armed}

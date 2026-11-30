@@ -222,7 +222,7 @@ export default function ProfileScreen() {
         : parseFloat(heightVal) || null;
       if (heightCm && heightCm >= 50 && heightCm <= 300) body.height_cm = heightCm;
 
-      const weightKg = weightVal ? toKg(weightVal, weightUnit) : null;
+      const weightKg = weightVal ? toKg(weightVal, weightUnit, 1) : null;   // DECIMAL(5,1): the web's 0.1 kg (KNOWN_BUGS #28)
       if (weightKg != null && weightKg >= 0 && weightKg <= 600) body.body_weight_kg = weightKg;
 
       const res  = await apiFetch('/api/profile', {

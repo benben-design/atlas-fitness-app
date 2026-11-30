@@ -64,4 +64,33 @@ export const colors = {
   accentLine:        'rgba(232, 255, 71, 0.3)',   // "AI Generate" border
   bannerBg:          'rgba(232, 255, 71, 0.06)',  // "Before your first workout" banner
   bannerBorder:      'rgba(232, 255, 71, 0.28)',
+
+  // Routine detail, exercise picker, config and detail sheets (step 04)
+  textMutedPlaceholder: 'rgba(136, 136, 170, 0.6)',  // "bodyweight" placeholder (muted at opacity 0.6)
+  accentHover:       'rgba(232, 255, 71, 0.06)',  // picker "+" pressed is 0.18; this is the faint lime fill
+  accentPress:       'rgba(232, 255, 71, 0.12)',  // round icon buttons :active
+  accentPressStrong: 'rgba(232, 255, 71, 0.18)',  // picker add / info :active
+  accentDone:        'rgba(232, 255, 71, 0.08)',  // picker "Done" with changes
+  dangerPress:       'rgba(255, 71, 71, 0.12)',   // remove (X) :active
+  dangerTint:        'rgba(255, 71, 71, 0.08)',   // picker "-" background
+  dangerHalf:        'rgba(255, 71, 71, 0.5)',    // picker "-" border
+  dangerPressStrong: 'rgba(255, 71, 71, 0.28)',   // picker "-" :active
+  dangerToggleBg:    'rgba(255, 71, 71, 0.06)',   // "Cancel Superset" background
+  rowLine:           'rgba(42, 42, 61, 0.6)',     // picker row separator
+  sheetShadow:       '0 -16px 64px rgba(0, 0, 0, 0.55)',
+  dragShadow:        '0 8px 32px rgba(0, 0, 0, 0.45)',
+  ssFloatShadow:     '0 4px 24px rgba(255, 159, 67, 0.45)',
+  supersetLine:      'rgba(255, 159, 67, 0.3)',   // superset block border
+  supersetLineDrag:  'rgba(255, 159, 67, 0.7)',   // superset block border while dragged
+  supersetHeaderBg:  'rgba(255, 159, 67, 0.06)',
+  supersetHeaderLine:'rgba(255, 159, 67, 0.15)',
+  supersetLabelDim:  'rgba(255, 159, 67, 0.65)',  // SETS / REST labels
+  supersetSoftLine:  'rgba(255, 159, 67, 0.2)',   // stepper border, member separator line
+  supersetPress:     'rgba(255, 159, 67, 0.16)',  // stepper button :active
+  supersetMemberLine:'rgba(255, 159, 67, 0.1)',   // line between members
+  supersetBadgeLine: 'rgba(255, 159, 67, 0.25)',  // member number badge border
+  supersetChecked:   'rgba(255, 159, 67, 0.08)',  // picker row checked in superset mode
+  beginnerTint:      'rgba(46, 204, 113, 0.15)',  // difficulty badges (ExerciseDetailSheet)
+  intermediateTint:  'rgba(232, 255, 71, 0.15)',
+  advancedTint:      'rgba(231, 76, 60, 0.15)',
 };

@@ -5,12 +5,14 @@
 // back handling and the exit dialog. A fresh start always opens on Home; other screens ask
 // for a given tab with requestTab() (src/lib/tabRequest.js), the web's navigate to a tab route.
 // Profile and the active workout unmount this content while open (src/lib/tabLayout.js).
+// The routine detail is a pane in here, between the pages and the bars, as the web draws
+// #detail-pane inside AppLayout (src/lib/routineDetail.js).
 // ─────────────────────────────────────────────────────────────
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurTargetView } from 'expo-blur';
 import { useFocusEffect, useIsFocused } from 'expo-router';
-import { useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { BarChart2, Clock, Dumbbell, Home, MessageSquare } from 'lucide-react-native';
 import ExitDialog from '../components/ExitDialog';
 import { TabBar, TopBar } from '../components/Navbar';
@@ -18,11 +20,13 @@ import { TabOverlayHost } from '../components/TabOverlay';
 import TabPager from '../components/TabPager';
 import { TabsContext } from '../hooks/useTabs';
 import MyWorkoutsScreen from './MyWorkoutsScreen';
+import WorkoutDetailScreen from './WorkoutDetailScreen';
 import { placeholderTab } from './Placeholder';
+import { closeRoutineDetail, getRoutineDetail, subscribeRoutineDetail } from '../lib/routineDetail';
 import { isOutsideTabLayoutOpen, subscribeOutsideTabLayout } from '../lib/tabLayout';
 import { peekPendingTabRequest, subscribeTabRequests, takePendingTabRequest } from '../lib/tabRequest';
 import { exitApp } from '../../modules/atlas-app';
-import { colors } from '../theme';
+import { colors, easings } from '../theme';
 
 // Order matches the bottom bar
 const TABS = [
@@ -58,6 +62,46 @@ function initialRoute() {
     : { index: i, state: request.state, requestId: request.id };
 }
 
+// ── Detail pane (App.module.css .detailPane) ──────────────────
+// Slides in from the right over 380 ms cubic-bezier(0.4, 0, 0.2, 1) and back out the same
+// way; the page stays mounted for 320 ms after a close, as the web's detailMounted timer
+// (so it is dropped just before the slide ends, as on the web). Mounted open (after a
+// remount, e.g. back from Profile) it shows at once with no slide, like the web's pane that
+// renders with its open class.
+const PANE_MS = 380;
+const PANE_UNMOUNT_MS = 320;
+
+function DetailPane({ detail, onBack }) {
+  const { width } = useWindowDimensions();
+  const [lingering, setLingering] = useState(detail);
+  const x = useSharedValue(detail ? 0 : width);
+
+  useEffect(() => {
+    if (detail) {
+      setLingering(detail);
+      x.value = withTiming(0, { duration: PANE_MS, easing: easings.slide });
+      return undefined;
+    }
+    x.value = withTiming(width, { duration: PANE_MS, easing: easings.slide });
+    const t = setTimeout(() => setLingering(null), PANE_UNMOUNT_MS);
+    return () => clearTimeout(t);
+  }, [detail, width, x]);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const shown = detail ?? lingering;
+
+  return (
+    <Animated.View
+      style={[StyleSheet.absoluteFill, styles.pane, style]}
+      pointerEvents={detail ? 'auto' : 'none'}
+      accessibilityElementsHidden={!detail}
+      importantForAccessibility={detail ? 'auto' : 'no-hide-descendants'}
+    >
+      {shown ? <WorkoutDetailScreen key={`${shown.id}-${shown.seq}`} id={shown.id} onBack={onBack} /> : null}
+    </Animated.View>
+  );
+}
+
 export default function AppShell() {
   const focused = useIsFocused();
 
@@ -72,9 +116,24 @@ export default function AppShell() {
   // The pages, the top bar and the tab bar, for a blurred backdrop drawn in the overlay host
   const blurTarget = useRef(null);
 
+  // ── Routine detail pane ─────────────────────────────────
+  // While it is open the Workouts tab is the one shown and highlighted (the web's activeIndex
+  // is 0 on /workouts/:id); a close returns to activeIndex, the tab it was opened from.
+  const [detail, setDetail] = useState(getRoutineDetail);
+  const [barsHidden, setBarsHidden] = useState(false);   // the exercise picker (body.picker-open)
+  useLayoutEffect(() => {
+    const sync = () => setDetail(getRoutineDetail());
+    const unsubscribe = subscribeRoutineDetail(sync);
+    sync();
+    return unsubscribe;
+  }, []);
+  useEffect(() => { if (!detail) setBarsHidden(false); }, [detail]);
+
+  // A tab change (tap, logo, back to Home) also leaves the detail, as any tab route does.
   const selectTab = useCallback(i => {
     setActiveIndex(i);
     setLocationState(null);
+    closeRoutineDetail();
   }, []);
 
   // ── Outside-layout screens (Profile, active workout) ───────
@@ -94,6 +153,7 @@ export default function AppShell() {
       if (open) {
         setExitOpen(false);
         swipeEnabled.value = true;   // a page that turned the swipe off is gone with it
+        setBarsHidden(false);        // so is the picker
       }
     };
     const unsubscribe = subscribeOutsideTabLayout(sync);
@@ -122,13 +182,14 @@ export default function AppShell() {
 
   // ── Android back (only while this screen is in front) ──────
   // Exit dialog open -> close it. Another tab -> Home. Home -> ask before leaving.
-  const stateRef = useRef({ activeIndex, exitOpen });
-  stateRef.current = { activeIndex, exitOpen };
+  const stateRef = useRef({ activeIndex, exitOpen, detail });
+  stateRef.current = { activeIndex, exitOpen, detail };
 
   useFocusEffect(useCallback(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      const { activeIndex: current, exitOpen: dialogOpen } = stateRef.current;
+      const { activeIndex: current, exitOpen: dialogOpen, detail: detailOpen } = stateRef.current;
       if (dialogOpen)        setExitOpen(false);
+      else if (detailOpen)   closeRoutineDetail();   // navigate(-1): back to the tab it came from
       else if (current !== HOME) selectTab(HOME);
       else                   setExitOpen(true);
       return true;
@@ -145,8 +206,11 @@ export default function AppShell() {
       if (i !== -1) selectTab(i);
     },
     setSwipeEnabled: enabled => { swipeEnabled.value = enabled; },
+    setBarsHidden,
     blurTarget,
   }), [activeIndex, locationState, selectTab, swipeEnabled]);
+
+  const shownIndex = detail ? 0 : activeIndex;
 
   if (outside) return <View style={styles.screen} />;
 
@@ -156,17 +220,18 @@ export default function AppShell() {
         <BlurTargetView ref={blurTarget} collapsable={false} style={styles.screen}>
           <TabPager
             pages={PAGES}
-            activeIndex={activeIndex}
-            focused={focused}
+            activeIndex={shownIndex}
+            focused={focused && !detail}
             swipeEnabled={swipeEnabled}
             onIndexChange={selectTab}
           />
-          <TopBar onLogoPress={() => selectTab(HOME)} />
-          <TabBar tabs={TABS} activeIndex={activeIndex} onTabPress={selectTab} />
+          <DetailPane detail={detail} onBack={() => selectTab(0)} />
+          {!barsHidden ? <TopBar onLogoPress={() => selectTab(HOME)} /> : null}
+          {!barsHidden ? <TabBar tabs={TABS} activeIndex={shownIndex} onTabPress={selectTab} /> : null}
         </BlurTargetView>
 
         {/* Page layers above both bars (src/components/TabOverlay.js) */}
-        <TabOverlayHost activeKey={TABS[activeIndex].key} />
+        <TabOverlayHost activeKey={detail ? 'routine-detail' : TABS[activeIndex].key} />
 
         {exitOpen && (
           <ExitDialog
@@ -182,6 +247,9 @@ export default function AppShell() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    backgroundColor: colors.bg,
+  },
+  pane: {
     backgroundColor: colors.bg,
   },
 });

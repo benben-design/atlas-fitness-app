@@ -30,7 +30,8 @@ import { colors } from '../src/theme';
 SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ duration: 200, fade: true });
 
-// The web has no route transitions; the routine detail slides in from the right.
+// The web has no route transitions. The routine detail is a pane in the tab screen (it slides
+// in there); app/workouts/[id].js is only its deep link.
 const SCREEN_OPTIONS = {
   headerShown: false,
   animation: 'none',
@@ -80,10 +81,11 @@ function RootNavigator() {
     <Stack screenOptions={SCREEN_OPTIONS}>
       <Stack.Protected guard={signedIn && onboarded}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="workouts/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="workouts/[id]" />
         <Stack.Screen name="workout-active" />
         <Stack.Screen name="profile" />
         {__DEV__ && <Stack.Screen name="dev-sheet" />}
+        {__DEV__ && <Stack.Screen name="dev-reorder" />}
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn}>

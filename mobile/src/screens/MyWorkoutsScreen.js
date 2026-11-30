@@ -20,11 +20,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, {
-  useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
+  useAnimatedStyle, useSharedValue, withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
-import { router } from 'expo-router';
 import { CheckCircle, MoreHorizontal, Play, Plus, Zap } from 'lucide-react-native';
 import ConfirmSheet from '../components/ConfirmSheet';
 import { TabOverlay } from '../components/TabOverlay';
@@ -32,32 +31,21 @@ import Toast from '../components/Toast';
 import { fetchRoutine, fetchTemplates } from '../api/routines';
 import { useRoutines } from '../hooks/useRoutines';
 import { useTabs } from '../hooks/useTabs';
+import { useShimmer } from '../hooks/useShimmer';
 import { useToast } from '../hooks/useToast';
+import { onRoutineDetailClosed, openRoutineDetail } from '../lib/routineDetail';
 import { stub } from '../lib/stub';
 import {
   colors, easings, em, fonts, layout, lh, radii, shadows, spacing, textReset,
 } from '../theme';
 
-const openRoutine = id => router.push(`/workouts/${id}`);
+// The routine detail is a pane in the tab screen (src/lib/routineDetail.js)
+const openRoutine = id => openRoutineDetail(id);
 
 // ─────────────────────────────────────────────────────────────
 // Skeleton: 3 cards, lines pulse 0.3 <-> 0.7 over 1.4 s (ease each way); the short line
 // starts 0.2 s later and is fully opaque until then (no fill-mode on the web's animation)
 // ─────────────────────────────────────────────────────────────
-
-function useShimmer(delay) {
-  const opacity = useSharedValue(delay ? 1 : 0.3);
-  useEffect(() => {
-    const loop = withRepeat(withSequence(
-      withTiming(0.7, { duration: 700, easing: easings.ease }),
-      withTiming(0.3, { duration: 700, easing: easings.ease }),
-    ), -1);
-    opacity.value = delay
-      ? withDelay(delay, withSequence(withTiming(0.3, { duration: 0 }), loop))
-      : loop;
-  }, [delay, opacity]);
-  return useAnimatedStyle(() => ({ opacity: opacity.value }));
-}
 
 function Skeleton() {
   const line  = useShimmer(0);
@@ -349,7 +337,11 @@ function NewPlanBanner({ onDismiss }) {
 export default function MyWorkoutsScreen() {
   const insets = useSafeAreaInsets();
   const { locationState, blurTarget } = useTabs();
-  const { routines, loading, error, create, remove, duplicate, fromTemplate } = useRoutines();
+  const { routines, loading, error, create, remove, duplicate, fromTemplate, refresh } = useRoutines();
+
+  // Fixed in RN only: reload the list silently when the routine detail closes, so a rename and
+  // the new exercise count show at once (the web keeps the stale card until a remount).
+  useEffect(() => onRoutineDetailClosed(refresh), [refresh]);
 
   const [showCreate,         setShowCreate]         = useState(false);
   const [templates,          setTemplates]          = useState([]);

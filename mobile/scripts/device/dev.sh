@@ -93,3 +93,51 @@ awake_off() {
   rm -f "$f"
   echo "restored: timeout=$(adb_ shell settings get system screen_off_timeout | tr -d '\r') stay_on=$(adb_ shell settings get global stay_on_while_plugged_in | tr -d '\r')"
 }
+
+# The on-screen text fields of Atlas Dev, one per line: "<text>|left top right bottom".
+# (MSYS_NO_PATHCONV keeps Git Bash from rewriting the /sdcard path.)
+fields() {
+  fg || return 1
+  MSYS_NO_PATHCONV=1 adb_ shell uiautomator dump /sdcard/atlas-ui.xml >/dev/null
+  MSYS_NO_PATHCONV=1 adb_ exec-out cat /sdcard/atlas-ui.xml | tr '>' '\n' | grep 'EditText' \
+    | sed -E "s/.*text=[\"']([^\"']*)[\"'].*bounds=\"\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]\".*/\1|\2 \3 \4 \5/"
+}
+
+# 0 when the on-screen keyboard is showing.
+kb_shown() { adb_ shell dumpsys input_method | grep -q "mInputShown=true"; }
+
+# Closes the keyboard (Back), only when it is showing: Back with no keyboard would navigate.
+kb_hide() { kb_shown && { key 4; sleep 0.6; }; return 0; }
+
+# Replaces the text of the Nth field (1-based, in fields order) with $2. The keyboard is
+# closed first, so the field is looked up where it really is and never under the keyboard
+# (a tap there hits the keyboard itself). Long values are typed in chunks.
+setfield() {
+  fg || return 1
+  kb_hide
+  local b; b=$(fields | sed -n "${1}p" | cut -d'|' -f2) || return 1
+  [ -n "$b" ] || { echo "no field $1"; return 1; }
+  set -- "$1" "$2" $b
+  tap $(( ($3 + $5) / 2 )) $(( ($4 + $6) / 2 )) || return 1
+  sleep 0.6
+  fg || return 1
+  adb_ shell input keycombination 113 29   # Ctrl+A: select the whole value
+  adb_ shell input keyevent 67
+  local v=$2; while [ -n "$v" ]; do text "${v:0:40}"; v=${v:40}; done
+}
+
+# Center "x y" of the first on-screen element whose text (or description) contains $1.
+findtext() {
+  fg || return 1
+  MSYS_NO_PATHCONV=1 adb_ shell uiautomator dump /sdcard/atlas-ui.xml >/dev/null
+  MSYS_NO_PATHCONV=1 adb_ exec-out cat /sdcard/atlas-ui.xml | tr '>' '\n' \
+    | grep -i -- "$1" | head -1 \
+    | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' \
+    | awk 'NF==4 { printf "%d %d\n", ($1+$3)/2, ($2+$4)/2 }'
+}
+
+# Taps the element found by findtext; fails when it is not on screen.
+taptext() {
+  local p; p=$(findtext "$1"); [ -n "$p" ] || { echo "not on screen: $1"; return 1; }
+  tap $p
+}
