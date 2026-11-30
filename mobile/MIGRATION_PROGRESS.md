@@ -733,6 +733,31 @@ Status 2026-10-17, after Ben's decision Q12:
   - Not reproducible on the phone: losing the network between a successful DELETE and the
     sign-out. The code path is the same `signOut`, which no longer waits for the network.
 
+- Step 04 - routine detail, exercise picker, config sheets (2026-11-29 to 2026-11-30, branches
+  `29-11-2026_native-5` and `30-11-2026_native-6`). **Code done and reviewed; the full phone
+  round is still open.**
+  - Built (`83b5b69`): `src/screens/WorkoutDetailScreen.js` (the detail is a pane in the tab
+    screen, `AppShell.js`; `app/workouts/[id].js` is only its deep link), `src/lib/routineDetail.js`
+    (the pane's route store), `src/components/ExercisePicker.js`, `ExerciseConfigSheet.js`,
+    `SupersetConfigSheet.js`, `ExerciseDetailSheet.js`, `ConfigInputs.js`, `Spinner.js`,
+    `src/api/exercises.js`, `src/hooks/useExercises.js`, `useShimmer.js`, `src/data/grips.js`.
+    Reorder uses `react-native-reorderable-list` 0.18.3 (long press 500 ms, fails past 8 px; a
+    superset block is one list cell). `src/dev/ReorderBench.js` (`atlas-dev://dev-reorder`, dev
+    only) is the R5 bench for it.
+  - Server (own commits): `dfed8c5` (item PUT writes present fields as sent, null clears;
+    KNOWN_BUGS #19) and `14b1002` (routines ownership checks; #20, security).
+  - Bugs fixed in RN only on 2026-11-29: #1, #3 (payload), #21-#28.
+  - Parity review (2026-11-30, two read-only review agents, then each claim checked in the
+    code): every item of plan 4.9 and 4.10 matches the web, and every documented RN-only fix is
+    in place. Found and fixed in RN only: #29-#37 (RIR NaN, the #23 sync side effects, a failed
+    superset reported as saved, the unchecked grouping answer, the #27 reload racing writes in
+    flight, partial SETS failures, commas in weights, a rename lost when leaving with the
+    keyboard up, an uncleared timer). Dev bundle compiled through Metro (14.7 MB, no errors).
+  - Open, for the phone round: every 4.9 and 4.10 item on the device (drag feel and
+    auto-scroll above all), the #29-#37 fixes, #36 (tap "← MY WORKOUTS" while renaming with
+    the keyboard up), and one review point that only the phone can settle: with a weight field
+    focused, do the config sheets (superset sheet 70% high, exercise sheet min 67%) keep their
+    header and ✕ on screen above the keyboard?
 ### Open stubs
 
 Entry points whose feature comes in a later step. Each calls `stub()` (`src/lib/stub.js`),
@@ -743,14 +768,13 @@ which only logs `[stub] <feature> - <step>` in development.
 | My Workouts "Start" -> active workout (after the routine loads) | `MyWorkoutsScreen.js` `handleStart` | 03 | 05 |
 | My Workouts menu "Log as done" -> Log-as-Done sheet (after the routine loads) | `MyWorkoutsScreen.js` `handleLogAsDone` | 03 | 06 |
 | My Workouts "AI Generate" -> generate sheet (PRO) / paywall "Workout Generator" | `MyWorkoutsScreen.js` header | 03 | 11 and 13 |
+| Routine detail "START WORKOUT" -> active workout (payload carries `superset_groups`, #3) | `WorkoutDetailScreen.js` `handleStart` | 04 | 05 |
 
 ### Next
-- **Next: finish step 04 (routine detail, exercise picker, config sheets)** on
-  `30-11-2026_native-6`. The code is built and was committed as in progress on
-  `29-11-2026_native-5` (`83b5b69`, pushed 2026-11-30), with #1, #3 and #21-#28 fixed in RN
-  only and #19, #20 fixed on the server (`dfed8c5`, `14b1002`). Still open: a full
-  verification round against 4.9 and 4.10 of the plan (Metro compile, code parity review,
-  phone round), then the step 04 entry under Status and the checklist ticks.
+- **Next: the step 04 phone round** on `30-11-2026_native-6` (needs Ben's phone; it was not
+  connected on 2026-11-30). Check the open items in the step 04 entry under Status, then tick
+  4.9 and 4.10 in the plan, mark step 04 done here and commit. Then step 05 (active workout),
+  once Ben says go.
 - Pushing (Ben, 2026-11-29): native branches may be pushed when Ben asks (`cp`). He accepts
   the Vercel preview builds a push starts for them (no `vercel.json` disables them). Still
   never merge into `main` unless he asks. `28-11-2026_native-4` was pushed on 2026-11-29.

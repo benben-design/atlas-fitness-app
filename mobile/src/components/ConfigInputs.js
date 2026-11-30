@@ -123,7 +123,8 @@ export function WeightInput({ value, onChange, unit, height = 44, onFocus, onBlu
           focused && styles.weightInputFocused,
         ]}
         value={value}
-        onChangeText={onChange}
+        // A numeric keyboard may offer "," as the decimal mark: read it as "." (#35, RN only)
+        onChangeText={t => onChange(t.replace(/,/g, '.'))}
         placeholder="BODYWEIGHT"
         placeholderTextColor={colors.textMutedPlaceholder}
         keyboardType="numeric"

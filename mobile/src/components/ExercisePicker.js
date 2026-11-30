@@ -28,10 +28,15 @@ import ExerciseDetailSheet from './ExerciseDetailSheet';
 import Spinner from './Spinner';
 import SupersetConfigSheet from './SupersetConfigSheet';
 import { fetchExerciseLibrary } from '../api/exercises';
-import { addItem, deleteItem } from '../api/routines';
+import * as routinesApi from '../api/routines';
 import { useAuth } from '../hooks/useAuth';
 import { useTabs } from '../hooks/useTabs';
+import { tracked } from '../lib/routineDetail';
 import { colors, easings, em, fonts, layout, lh, radii, spacing, textReset } from '../theme';
+
+// Tracked, so My Workouts reloads once more when the last write lands (KNOWN_BUGS #33)
+const addItem    = tracked(routinesApi.addItem);
+const deleteItem = tracked(routinesApi.deleteItem);
 
 const MUSCLE_ORDER = [
   'chest', 'back', 'shoulders', 'biceps', 'triceps',
@@ -265,9 +270,12 @@ export default function ExercisePicker({ workoutId, onAdd, onRemove, onAddSupers
   async function handleSupersetConfirm(configs, rest_secs, rounds) {
     if (ssAdding) return;
     setSsAdding(true);
-    await onAddSuperset?.([...ssSelected], configs, rest_secs, rounds, ssConfigExs);
+    const saved = await onAddSuperset?.([...ssSelected], configs, rest_secs, rounds, ssConfigExs);
     setSsAdding(false);
     setSsConfigExs(null);
+    // A failed superset keeps the mode and the selection, so it can be tried again, and is
+    // never reported as saved by the leave dialog (#31, RN only)
+    if (!saved) return;
     setSsSelected(new Set());
     setSupersetMode(false);
     setSupersetAdded(true);

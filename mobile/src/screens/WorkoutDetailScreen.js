@@ -44,18 +44,30 @@ import ExercisePicker from '../components/ExercisePicker';
 import PressableScale from '../components/PressableScale';
 import Toast from '../components/Toast';
 import { RepModeToggle } from '../components/ConfigInputs';
-import {
-  addItem, createSupersetGroup, deleteItem, deleteSupersetGroup, fetchRoutine, reorderItems,
-  updateItem, updateRoutine, updateSupersetGroup,
-} from '../api/routines';
+import * as routinesApi from '../api/routines';
 import { GRIP_LABELS } from '../data/grips';
 import { useAuth } from '../hooks/useAuth';
 import { useShimmer } from '../hooks/useShimmer';
 import { useTabs } from '../hooks/useTabs';
 import { useToast } from '../hooks/useToast';
 import { displayWeight, toKg } from '../lib/units';
+import { tracked } from '../lib/routineDetail';
 import { stub } from '../lib/stub';
 import { colors, easings, em, fonts, layout, lh, radii, spacing, textReset } from '../theme';
+
+// Every write is tracked, so My Workouts reloads once more when the last one lands (#33)
+const { fetchRoutine } = routinesApi;
+const addItem             = tracked(routinesApi.addItem);
+const createSupersetGroup = tracked(routinesApi.createSupersetGroup);
+const deleteItem          = tracked(routinesApi.deleteItem);
+const deleteSupersetGroup = tracked(routinesApi.deleteSupersetGroup);
+const reorderItems        = tracked(routinesApi.reorderItems);
+const updateItem          = tracked(routinesApi.updateItem);
+const updateRoutine       = tracked(routinesApi.updateRoutine);
+const updateSupersetGroup = tracked(routinesApi.updateSupersetGroup);
+
+// A numeric keyboard may offer "," as the decimal mark: read it as "." (#35, RN only)
+const decimalText = t => t.replace(/,/g, '.');
 
 const TOAST_MS      = 2200;
 const LONG_PRESS_MS = 500;
@@ -155,6 +167,18 @@ function RenameInput({ name, workoutId, onSave }) {
     setEditing(false);
     committing.current = false;
   }
+
+  // Leaving the page while the field is open (the back button or a tab, with the keyboard up)
+  // unmounts it before any blur, so the typed name is saved here (#36, RN only).
+  const latest = useRef(null);
+  latest.current = { editing, value, name };
+  useEffect(() => () => {
+    const { editing: open, value: typed, name: saved } = latest.current;
+    if (!open || committing.current) return;
+    committing.current = true;   // a blur that still arrives must not send it twice
+    const trimmed = typed.trim();
+    if (trimmed && trimmed !== saved) updateRoutine(workoutId, { name: trimmed }).catch(() => {});
+  }, [workoutId]);
 
   if (editing) {
     return (
@@ -371,15 +395,21 @@ function ItemRow({ item, onUpdate, onDelete, onDetails, inSuperset = false, last
   const [saving,   setSaving]   = useState(false);
   const [saved,    setSaved]    = useState(false);
 
-  // Sets and Rest follow outside changes (the superset SETS stepper, Dissolve). RN only.
-  const firstRun = useRef(true);
+  // Sets and Rest follow outside changes (#23, RN only). Those only reach a superset member
+  // (the block's SETS stepper), and its hidden fields then hold the right value after
+  // Dissolve. A regular row's own Save also changes item.sets, but keeps what was typed, as
+  // on the web, and a remount (after a reorder) keeps the typed values (#30).
+  const prevSets = useRef(item.sets);
+  const prevRest = useRef(item.rest_secs);
   useEffect(() => {
-    if (firstRun.current) { firstRun.current = false; return; }
-    setSets(String(item.sets));
+    if (prevSets.current === item.sets) return;
+    prevSets.current = item.sets;
+    if (inSuperset) setSets(String(item.sets));
   }, [item.sets]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (firstRun.current) return;
-    setRest(String(item.rest_secs));
+    if (prevRest.current === item.rest_secs) return;
+    prevRest.current = item.rest_secs;
+    if (inSuperset) setRest(String(item.rest_secs));
   }, [item.rest_secs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const savedTimer = useRef(null);
@@ -445,13 +475,14 @@ function ItemRow({ item, onUpdate, onDelete, onDetails, inSuperset = false, last
       <EditorField key="reps" label={<RepModeToggle mode={repMode} onChange={setRepMode} size={10} />}>
         {repMode === 'reps'
           ? <EditorInput value={reps} onChangeText={setReps} numeric />
-          : <EditorInput value={String(rir)} onChangeText={t => setRir(Number(t))} numeric />}
+          // A lone "." or "-" is NaN: 0, as the web's number input gives '' (#29, RN only)
+          : <EditorInput value={String(rir)} onChangeText={t => { const n = Number(t); setRir(Number.isFinite(n) ? n : 0); }} numeric />}
       </EditorField>,
     );
   }
   cells.push(
     <EditorField key="weight" label={`WEIGHT (${weightUnit.toUpperCase()})`}>
-      <EditorInput value={weight} onChangeText={setWeight} numeric placeholder={DASH} />
+      <EditorInput value={weight} onChangeText={t => setWeight(decimalText(t))} numeric placeholder={DASH} />
     </EditorField>,
   );
   if (!inSuperset) {
@@ -575,10 +606,12 @@ function SaveButton({ saving, saved, onPress }) {
 function useKeyboardSpace(listRef, scrollY) {
   const [space, setSpace] = useState(0);
   useEffect(() => {
+    let timer = null;
     const show = Keyboard.addListener('keyboardDidShow', e => {
       const top = e.endCoordinates.screenY;
       setSpace(e.endCoordinates.height);
-      setTimeout(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
         const input = TextInput.State.currentlyFocusedInput?.();
         input?.measureInWindow?.((_x, y, _w, h) => {
           const overlap = y + h + 16 - top;
@@ -587,7 +620,7 @@ function useKeyboardSpace(listRef, scrollY) {
       }, 50);
     });
     const hide = onKeyboardHidden(() => setSpace(0));
-    return () => { show.remove(); hide.forEach(sub => sub.remove()); };
+    return () => { clearTimeout(timer); show.remove(); hide.forEach(sub => sub.remove()); };   // #37
   }, [listRef, scrollY]);
   return space;
 }
@@ -715,16 +748,20 @@ export default function WorkoutDetailScreen({ id, onBack }) {
 
   // ── Superset created from the picker ──────────────────────
 
+  // Resolves to true when the superset was saved with at least two members (#31, RN only;
+  // the web reports every attempt as saved). Otherwise "Could not save changes", and any
+  // member that was added stays on the routine as a regular exercise.
   async function handleAddSuperset(exerciseIds, configs = {}, rest_secs = 60, rounds = 3, exercises = []) {
     // 1. Create the group with the chosen rest time
     let group;
     try {
       const groupRes  = await createSupersetGroup(id, rest_secs);
       const groupJson = await groupRes.json();
-      if (!groupJson.success) return;
+      if (!groupJson.success) { showToast('Could not save changes'); return false; }
       group = groupJson.data;
     } catch {
-      return;
+      showToast('Could not save changes');
+      return false;
     }
 
     // 2. Add each exercise as an item (with its config), then assign it to the group.
@@ -747,18 +784,35 @@ export default function WorkoutDetailScreen({ id, onBack }) {
         break;   // network gone: keep what was added (RN only)
       }
       if (!itemJson.success) continue;
+      // The grouping answer is checked (#32, RN only; the web ignores it)
+      let grouped = false;
+      let offline = false;
       try {
-        await updateItem(id, itemJson.data.id, { superset_group_id: group.id });
+        const res  = await updateItem(id, itemJson.data.id, { superset_group_id: group.id });
+        const json = await res.json();
+        grouped = !!json.success;
       } catch {
-        newItems.push({ ...itemJson.data, grips });   // added, but not grouped
-        break;
+        offline = true;
       }
-      newItems.push({ ...itemJson.data, grips, superset_group_id: group.id });
+      newItems.push(grouped
+        ? { ...itemJson.data, grips, superset_group_id: group.id }
+        : { ...itemJson.data, grips });   // added, but not grouped
+      if (offline) break;
+    }
+
+    const members = newItems.filter(i => i.superset_group_id === group.id);
+    if (members.length < 2) {
+      // Not a superset: drop the group (best effort; its members revert to regular items)
+      try { await deleteSupersetGroup(id, group.id); } catch { /* left empty or with one member */ }
+      setItems(prev => [...prev, ...newItems.map(i => ({ ...i, superset_group_id: null }))]);
+      showToast('Could not save changes');
+      return false;
     }
 
     setSupersetGroups(prev => [...prev, group]);
     setItems(prev => [...prev, ...newItems]);
-    showToast(`Superset added ${DASH} ${newItems.length} exercises`);
+    showToast(`Superset added ${DASH} ${members.length} exercises`);
+    return true;
   }
 
   // ── Dissolve superset (members become regular exercises) ──
@@ -792,16 +846,16 @@ export default function WorkoutDetailScreen({ id, onBack }) {
   // ── Sets for every member of a superset ───────────────────
 
   async function handleUpdateSupersetSets(groupId, sets) {
+    // Each member shows its own answer: the ones the server saved take the new rounds, and any
+    // failure shows "Could not save changes" (#24, #34; RN only)
     const groupItems = items.filter(i => i.superset_group_id === groupId);
-    let ok = false;
-    try {
-      const results = await Promise.all(groupItems.map(item => updateItem(id, item.id, { sets }).then(r => r.json())));
-      ok = results.every(j => j.success);
-    } catch {
-      ok = false;
-    }
-    if (!ok) { showToast('Could not save changes'); return; }   // RN only
-    setItems(prev => prev.map(i => (i.superset_group_id === groupId ? { ...i, sets } : i)));
+    const results = await Promise.all(groupItems.map(item =>
+      updateItem(id, item.id, { sets })
+        .then(r => r.json())
+        .then(j => !!j.success, () => false)));
+    const savedIds = new Set(groupItems.filter((_, idx) => results[idx]).map(i => i.id));
+    if (savedIds.size > 0) setItems(prev => prev.map(i => (savedIds.has(i.id) ? { ...i, sets } : i)));
+    if (savedIds.size < groupItems.length) showToast('Could not save changes');
   }
 
   // ── Start workout (step 05) ───────────────────────────────
