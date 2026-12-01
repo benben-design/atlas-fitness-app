@@ -794,8 +794,9 @@ Status 2026-10-17, after Ben's decision Q12:
     found on the Coach tab, cause not seen (the adb link was already dropping: the 8081
     reverse had vanished). Recheck it first next round; not logged as a bug until it
     reproduces. Next: J 53a, 53b, 54, then K. Prep: `adb reverse tcp:3001 tcp:3001` and
-    tcp:8081; the round plan and the delay proxy are in the 2026-11-30 and 2026-12-01
-    session scratchpads (`phone-round-04.md`, `delay-proxy.mjs`).
+    tcp:8081. The round plan is `mobile/dev/phone-round-04.md` (Hebrew, 42 marked N/A) and
+    the 2 s delay proxy for J 53a / 53b is `mobile/dev/delay-proxy.mjs` (usage in its
+    header). `mobile/dev/` is dev-only: nothing there is imported, so Metro never bundles it.
 ### Open stubs
 
 Entry points whose feature comes in a later step. Each calls `stub()` (`src/lib/stub.js`),
@@ -997,6 +998,11 @@ Product work Ben has parked until the migration is merged. Not part of any port 
   feature: needs a media field in `exercises`, storage for the files, and the API to return
   it. When it lands, revisit the sheet height (it hugs its content since 2026-11-30, see
   Decisions).
+- **Drag lift on routine detail rows** (Ben, 2026-12-01) - for the design pass: the dragged
+  row (or superset block) lifts with a small scale and a shadow instead of fading to 0.4
+  opacity (the web's `isDragging` style, ported 1:1 in `WorkoutDetailScreen.js`
+  `itemRowDragging`). At 0.4 the START button shows through a row dragged near the list top.
+  No change during the port.
 
 ---
 
