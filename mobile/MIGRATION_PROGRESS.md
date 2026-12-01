@@ -773,8 +773,17 @@ Status 2026-10-17, after Ben's decision Q12:
     (the app was relaunched), so item 18 was checked with an exercise added in that session
     and item 23 shows "Your superset was saved automatically." (web logic: `added` is per
     picker session). Not caught over adb, for a manual look: the picker's brief "Adding…",
-    and the detail sheet's loading spinner (the cached load is too fast to show it).
-    Next: sections E-K.
+    and the detail sheet's loading spinner (the cached load is too fast to show it); both
+    are now in J (52a, 53a, and 53b added 2026-12-01: a 2 s delay proxy with the server off,
+    so the picker's "Adding…" and the row's "…" stay up, then fail, and nothing is saved).
+    E-G (Claude over adb, 2026-12-01, `01-12-2026_native-7`) pass. Bench had been edited
+    before E (3×8 · 80.5 KG · 90S, notes "pause"), so 26 was read from that state and 30-31
+    were re-run from it ("Saving…", green "✓ Saved" for 4 frames at 5 fps, then "Save";
+    emptied SETS stays empty, summary falls back to 3). The dragged row is 0.4 opacity, as
+    on the web, so the START button shows through it near the list top (not a bug).
+    Auto-scroll (38) needs a finger-like drag: adb jumps of 100 px did not start it, 15 px
+    steps did. With a field focused, the fields below it are under the keyboard, so a tap
+    there goes to the keyboard (seen in 30 and 39; not an app bug). Next: sections H-K.
 ### Open stubs
 
 Entry points whose feature comes in a later step. Each calls `stub()` (`src/lib/stub.js`),
@@ -788,8 +797,8 @@ which only logs `[stub] <feature> - <step>` in development.
 | Routine detail "START WORKOUT" -> active workout (payload carries `superset_groups`, #3) | `WorkoutDetailScreen.js` `handleStart` | 04 | 05 |
 
 ### Next
-- **Next: the step 04 phone round** on `30-11-2026_native-6` (needs Ben's phone; it was not
-  connected on 2026-11-30). Check the open items in the step 04 entry under Status, then tick
+- **Next: the step 04 phone round, sections E to K** on `01-12-2026_native-7` (B-D passed on
+  `30-11-2026_native-6`, last commit `4627848`). Check the open items in the step 04 entry under Status, then tick
   4.9 and 4.10 in the plan, mark step 04 done here and commit. Then step 05 (active workout),
   once Ben says go.
 - Pushing (Ben, 2026-11-29): native branches may be pushed when Ben asks (`cp`). He accepts
