@@ -33,7 +33,7 @@
 19. סמן "Standing Calf Raise" -> "Select 1 more"; סמן "Lateral Raise" -> "Add 2 as Superset"; סמן "Back Squat" -> "Add 3 as Superset". ביטול וסימון מחדש של אחד עובד.
 20. "Add 3 as Superset" -> גיליון: "Superset" / "3 exercises", ROUNDS 3 (ב-1 "−" מעומעם, אופציונלי: מקסימום 20), REST 60s (15s עד 300s), 3 כרטיסים עם שמות באותיות גדולות, בכל אחד REPS 10 ו-WEIGHT "BODYWEIGHT". שנה REST ל-75s.
 21. **שאלה פתוחה C2:** הקש על WEIGHT בכרטיס השלישי (BACK SQUAT) -> האם הכותרת ("Superset", "3 exercises", ROUNDS / REST) וה-✕ גלויים מעל המקלדת, והשדה עצמו לא מוסתר? צלם מסך.
-22. משקלים: כרטיס 1 "20", כרטיס 2 "7,5" (או 7.5) -> מוצג "7.5" (#35), כרטיס 3 "100" -> "Add Superset" -> ספינר, הגיליון נסגר, "Adding…" לרגע, הבוחר חוזר למצב רגיל; טוסט "Superset added — 3 exercises" (#1).
+22. משקלים: כרטיס 1 "20", כרטיס 2 "7,5" (או 7.5) -> מוצג "7.5" (#35), כרטיס 3 "100" -> "Add Superset" -> ספינר, הגיליון נסגר, הבוחר חוזר למצב רגיל; טוסט "Superset added — 3 exercises" (#1). (תיקון 2026-12-01: ה-"Adding…" של הבוחר נמצא מתחת לגיליון הפתוח כל זמן ההמתנה ונעלם יחד עם סגירתו, כמו בווב; לא רואים אותו לבד. נבדק ב-53b.)
 23. "Done" עכשיו בצבע ליים. "✕" -> "LEAVE PICKER?" / "Your changes are saved" / "You added 4 exercises and a superset — all saved automatically." -> "Keep adding" סוגר את הדיאלוג.
 24. Back של אנדרואיד -> אותו דיאלוג; Back שוב -> הדיאלוג נסגר והבוחר נשאר (#25). שוב ✕ -> הקשה על הרקע מעל הדיאלוג סוגרת אותו. ✕ -> "Leave" -> חזרה לפירוט.
 

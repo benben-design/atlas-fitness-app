@@ -733,9 +733,9 @@ Status 2026-10-17, after Ben's decision Q12:
   - Not reproducible on the phone: losing the network between a successful DELETE and the
     sign-out. The code path is the same `signOut`, which no longer waits for the network.
 
-- Step 04 - routine detail, exercise picker, config sheets (2026-11-29 to 2026-11-30, branches
-  `29-11-2026_native-5` and `30-11-2026_native-6`). **Code done and reviewed; the full phone
-  round is still open.**
+- Step 04 - routine detail, exercise picker, config sheets (2026-11-29 to 2026-12-01, branches
+  `29-11-2026_native-5`, `30-11-2026_native-6` and `01-12-2026_native-7`). **Done; every 4.9
+  and 4.10 item checked on Ben's phone (round A-K, 2026-11-30 to 2026-12-01).**
   - Built (`83b5b69`): `src/screens/WorkoutDetailScreen.js` (the detail is a pane in the tab
     screen, `AppShell.js`; `app/workouts/[id].js` is only its deep link), `src/lib/routineDetail.js`
     (the pane's route store), `src/components/ExercisePicker.js`, `ExerciseConfigSheet.js`,
@@ -790,13 +790,30 @@ Status 2026-10-17, after Ben's decision Q12:
     41. I (lbs, #28) passes: 177.5 LBS, 225 LBS kept after reopening, 102.1 KG back in kg.
     J with 3001 unreachable (adb reverse removed): 45-53 pass, including 52a (item without
     description, sheet hugs its content). The phone disconnected during 53a (2026-12-01,
-    ~15:00). Just before that, with 3001 just pointed at the 2 s delay proxy, the app was
-    found on the Coach tab, cause not seen (the adb link was already dropping: the 8081
-    reverse had vanished). Recheck it first next round; not logged as a bug until it
-    reproduces. Next: J 53a, 53b, 54, then K. Prep: `adb reverse tcp:3001 tcp:3001` and
-    tcp:8081. The round plan is `mobile/dev/phone-round-04.md` (Hebrew, 42 marked N/A) and
-    the 2 s delay proxy for J 53a / 53b is `mobile/dev/delay-proxy.mjs` (usage in its
-    header). `mobile/dev/` is dev-only: nothing there is imported, so Metro never bundles it.
+    ~15:00); the rest ran the same day after reconnecting.
+    The jump to the Coach tab seen just before the disconnect is explained, not an app bug
+    (KNOWN_BUGS Notes): logcat shows a real finger touch at 14:57:53 (no injected motion, no
+    adbd request), while every adb tap logs both; it landed on the Coach tab, which closes
+    the detail as any tab change does. Not reproduced in 4 attempts on the detail: taps at
+    the right and bottom edges and just above the tab bar, horizontal swipes from both
+    edges, a lifted row dragged onto the Coach tab and released there, a sideways drag
+    ended by CANCEL, and the original back-and-open sequence through the delay proxy.
+    53a passes: the spinner holds a fixed area for the 2 s, and the sheet's handle, title
+    and ✕ sit at the same place loading and loaded (no jump at all for Barbell Row). 53b
+    passes: the config sheet's button spinner for 2.25 s, then the sheet closes and the row
+    is "+" again; "Add Superset" spinner for 2.25 s, then "Could not save changes" and the
+    picker keeps superset mode with both checked (#31). The picker's own "Adding…" sits under
+    the open superset sheet for the whole wait and clears as the sheet closes: the same
+    order as the web (`ExercisePicker.jsx:147-150`), so it is never seen on its own; item
+    22's "Adding… for a moment" described it wrongly. 54 passes: "QA 04 C", 7 exercises,
+    same order, block SETS 4 / REST 75s, nothing from J saved. Delay proxy stopped and 3001
+    back to the real server after J.
+    K passes: DISSOLVE leaves three rows with "· 60S REST", and the Back Squat editor shows
+    SETS 4 (the block's) and REST 60 (#23); X on Lateral Raise removes it at once, "6
+    EXERCISES", and the My Workouts card shows "6 exercises" (#27).
+    The round plan is `mobile/dev/phone-round-04.md` (Hebrew, 42 marked N/A) and the 2 s
+    delay proxy for J 53a / 53b is `mobile/dev/delay-proxy.mjs` (usage in its header).
+    `mobile/dev/` is dev-only: nothing there is imported, so Metro never bundles it.
 ### Open stubs
 
 Entry points whose feature comes in a later step. Each calls `stub()` (`src/lib/stub.js`),
@@ -810,10 +827,9 @@ which only logs `[stub] <feature> - <step>` in development.
 | Routine detail "START WORKOUT" -> active workout (payload carries `superset_groups`, #3) | `WorkoutDetailScreen.js` `handleStart` | 04 | 05 |
 
 ### Next
-- **Next: the step 04 phone round, sections E to K** on `01-12-2026_native-7` (B-D passed on
-  `30-11-2026_native-6`, last commit `4627848`). Check the open items in the step 04 entry under Status, then tick
-  4.9 and 4.10 in the plan, mark step 04 done here and commit. Then step 05 (active workout),
-  once Ben says go.
+- **Next, once Ben says go: step 05 (active workout)** on `01-12-2026_native-7`. Step 04 is
+  done (2026-12-01). Step 05 removes the two "START WORKOUT" / "Start" stubs above and checks
+  KNOWN_BUGS #3 (superset rest in the session) and #4 on the device.
 - Pushing (Ben, 2026-11-29): native branches may be pushed when Ben asks (`cp`). He accepts
   the Vercel preview builds a push starts for them (no `vercel.json` disables them). Still
   never merge into `main` unless he asks. `28-11-2026_native-4` was pushed on 2026-11-29.

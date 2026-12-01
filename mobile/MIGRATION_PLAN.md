@@ -196,27 +196,27 @@ so `useWorkout` ports unchanged apart from async reads.
 - [x] Toasts last 2.5 s (follows the code: `useToast`, the web's uncleared 2.5 s timers. Seen on the phone: position 12 dp above the tab bar, wrapping)
 
 ### 4.9 Routine detail (`WorkoutDetailPage.jsx`)
-- [ ] "<- My Workouts"; skeleton; "Workout not found" / "Could not load workout"
-- [ ] Title: tap to rename inline (Enter or leaving the field saves, Escape cancels, max 150)
-- [ ] "N exercises" and "+ add"; "START WORKOUT" when there are items; empty state
-- [ ] Drag to reorder with a long press (500 ms, 8px tolerance); a superset moves as one block and its members cannot be dragged on their own; the new order is saved and reverted with "Could not reorder" on failure
-- [ ] Item row: name; "grip: PRO" when the exercise has grips; summary ("3x10", "3 sets - RIR 2", "3x30s", plus weight and rest); info -> details; X removes immediately
-- [ ] Tap the name to expand the editor: Sets 1-20 (hidden inside a superset), Reps 1-100 or RIR 1-4 toggle, Duration 15-300 in 15s steps, Weight in the user's unit, Rest (hidden inside a superset), Notes (max 200); Save shows "Saved" for 0.8 s; "Could not save changes" toast
-- [ ] Superset block: "Superset" label, "Dissolve" (members become regular items), SETS 1-20 (updates every member), REST 15-600 in 15s steps, numbered members
-- [ ] "+ Add Exercise" -> exercise picker
-- [ ] Superset created from the picker -> "Superset added - N exercises"
-- [ ] *(bug)* Creating a superset with a weight entered throws, and the picker stays on "Adding..." (KNOWN_BUGS #1)
-- [ ] *(bug)* "START WORKOUT" from this page drops the superset rest times (60 s used) and the session cannot be resumed after "Save & Continue Later" (KNOWN_BUGS #3, #4)
+- [x] "<- My Workouts"; skeleton; "Workout not found" / "Could not load workout" (verified on Ben's phone 2026-12-01, step 04 round J53: "Could not load workout" with "← MY WORKOUTS". "Workout not found" needs a deleted or foreign id, reachable only by deep link; same code path)
+- [x] Title: tap to rename inline (Enter or leaving the field saves, Escape cancels, max 150) (verified on the phone 2026-11-30 / 12-01: A3, A4, H41, J52. Escape has no key on the soft keyboard, KNOWN_BUGS Notes)
+- [x] "N exercises" and "+ add"; "START WORKOUT" when there are items; empty state (verified on the phone: A1, A2, E25)
+- [x] Drag to reorder with a long press (500 ms, 8px tolerance); a superset moves as one block and its members cannot be dragged on their own; the new order is saved and reverted with "Could not reorder" on failure (verified on the phone 2026-12-01: G36-G40, auto-scroll at the edge, J50)
+- [x] Item row: name; "grip: PRO" when the exercise has grips; summary ("3x10", "3 sets - RIR 2", "3x30s", plus weight and rest); info -> details; X removes immediately (verified on the phone: E26-E28, K56)
+- [x] Tap the name to expand the editor: Sets 1-20 (hidden inside a superset), Reps 1-100 or RIR 1-4 toggle, Duration 15-300 in 15s steps, Weight in the user's unit, Rest (hidden inside a superset), Notes (max 200); Save shows "Saved" for 0.8 s; "Could not save changes" toast (verified on the phone 2026-12-01: E29-E33, I43-I44 in lbs, J49)
+- [x] Superset block: "Superset" label, "Dissolve" (members become regular items), SETS 1-20 (updates every member), REST 15-600 in 15s steps, numbered members (verified on the phone 2026-12-01: F34, F35, J51, K55)
+- [x] "+ Add Exercise" -> exercise picker (verified on the phone: B5)
+- [x] Superset created from the picker -> "Superset added - N exercises" (verified on the phone: D22)
+- [x] *(bug)* Creating a superset with a weight entered throws, and the picker stays on "Adding..." (KNOWN_BUGS #1) (fixed in RN only; verified on the phone: D22 with 20 / 7.5 / 100 kg)
+- [x] *(bug)* "START WORKOUT" from this page drops the superset rest times (60 s used) and the session cannot be resumed after "Save & Continue Later" (KNOWN_BUGS #3, #4) (#3: the payload carries `superset_groups`, fixed in RN only; the button is a stub until step 05, which checks it in the active workout together with #4)
 
 ### 4.10 Exercise picker and config sheets (`ExercisePicker.jsx`, `ExerciseConfigSheet.jsx`, `SupersetConfigSheet.jsx`)
-- [ ] Full screen; hides the top bar and tab bar; search field focused on open (**changed on purpose 2026-11-30, Ben:** the RN picker opens with the keyboard down, the search is focused only when tapped, and dragging the list closes the keyboard; MIGRATION_PROGRESS.md, Decisions. Not a parity bug); clear button
-- [ ] Muscle chips: "All" plus groups in fixed order (chest, back, shoulders, biceps, triceps, quads, hamstrings, glutes, calves, abs, forearms, traps), only those present
-- [ ] Normal mode: info -> details; "+" -> config sheet -> adds the item (row shows "-"); "-" removes it
-- [ ] Config sheet: "Add exercise", name, grip pills, Sets 1-10, Reps 1-50 / RIR 1-4, Duration 15-300, Weight, Rest 15-300, "Add to Workout"
-- [ ] Superset mode ("+ Create Superset" / "Cancel Superset"): tapping rows checks them (rows already added are disabled); floating button "Select N more" / "Add N as Superset"
-- [ ] Superset config: "Superset / N exercises", Rounds 1-20 (3), Rest 15-300 (60), per exercise Reps 1-50 (10) and Weight, "Add Superset"
-- [ ] Closing with changes -> "Leave picker? Your changes are saved" with "Leave" / "Keep adding"; "Done" closes
-- [ ] "Could not load exercises - please refresh"; "No exercises match your search"
+- [x] Full screen; hides the top bar and tab bar; search field focused on open (**changed on purpose 2026-11-30, Ben:** the RN picker opens with the keyboard down, the search is focused only when tapped, and dragging the list closes the keyboard; MIGRATION_PROGRESS.md, Decisions. Not a parity bug); clear button (verified on the phone 2026-11-30: B5, B7)
+- [x] Muscle chips: "All" plus groups in fixed order (chest, back, shoulders, biceps, triceps, quads, hamstrings, glutes, calves, abs, forearms, traps), only those present (verified on the phone: B6)
+- [x] Normal mode: info -> details; "+" -> config sheet -> adds the item (row shows "-"); "-" removes it (verified on the phone: B8, C12, C17; failures J46, J53b)
+- [x] Config sheet: "Add exercise", name, grip pills, Sets 1-10, Reps 1-50 / RIR 1-4, Duration 15-300, Weight, Rest 15-300, "Add to Workout" (verified on the phone: C10-C16; header and ✕ stay above the keyboard after KNOWN_BUGS #39)
+- [x] Superset mode ("+ Create Superset" / "Cancel Superset"): tapping rows checks them (rows already added are disabled); floating button "Select N more" / "Add N as Superset" (verified on the phone: D18, D19)
+- [x] Superset config: "Superset / N exercises", Rounds 1-20 (3), Rest 15-300 (60), per exercise Reps 1-50 (10) and Weight, "Add Superset" (verified on the phone: D20-D22; failure J47, J53b keeps the selection, #31)
+- [x] Closing with changes -> "Leave picker? Your changes are saved" with "Leave" / "Keep adding"; "Done" closes (verified on the phone: B9, D23, D24)
+- [x] "Could not load exercises - please refresh"; "No exercises match your search" (verified on the phone: B7, J48)
 
 ### 4.11 Generate routine (`GenerateRoutineSheet.jsx`)
 - [ ] "GENERATE WORKOUT / AI builds a routine for you"

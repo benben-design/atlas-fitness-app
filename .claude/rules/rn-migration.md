@@ -11,7 +11,7 @@ from native-1 at `a6664fc`), then `19-10-2026_native-3` (branched from native-2 
 `28-11-2026_native-4` (branched from native-3 at `c0b2285`, pushed 2026-11-29), then
 `29-11-2026_native-5` (branched from native-4 at `4ca9568`, pushed 2026-11-30), then
 `30-11-2026_native-6` (branched from native-5 at `83b5b69`, pushed 2026-12-01), then
-`01-12-2026_native-7` (branched from native-6 at `4627848`).
+`01-12-2026_native-7` (branched from native-6 at `4627848`, pushed 2026-12-01).
 On 2026-11-07 Ben renamed them from `rn-migration`, `rn-migration-2` and `rn-migration-3`; older
 docs and commit messages still use the old names. The current one is the newest in the series.
 Ben says when to open the next one (`<date>_native-8`, and so on).

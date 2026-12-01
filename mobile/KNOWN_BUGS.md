@@ -104,3 +104,11 @@ reproduces it", that was true until the fix on the date in the **Fixed** column.
 - The rename field's Escape handler (`RenameInput`, `onKeyPress`) cannot fire from Android's
   soft keyboard, which has no Escape key; it is kept for a hardware keyboard. The web's Escape
   is a desktop path too.
+- Step 04 phone round, 2026-12-01: the app was once found on the Coach tab with the routine
+  detail closed, with no step that should have done it. **Not a bug, not reproduced.** Logcat
+  shows a real finger touch at 14:57:53 (no "Inject motion", no adbd request; every adb tap
+  logs both), and a tap on the Coach tab closes the detail as any tab change does
+  (`AppShell.js` `selectTab`). Four attempts to trigger it without such a touch did not:
+  taps at the screen edges and just above the tab bar, horizontal swipes on the detail (it is
+  not a swipe tab), a lifted row released over the Coach tab, a drag ended by CANCEL, and the
+  same back-and-open sequence through a 2 s delayed API (MIGRATION_PROGRESS.md, step 04).
