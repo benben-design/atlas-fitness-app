@@ -33,7 +33,7 @@ import Animated, {
   Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withTiming,
 } from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
-import { KeyboardAvoidingView, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import { KeyboardAvoidingView, useKeyboardState, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -43,6 +43,7 @@ const GHOST_GUARD_MS   = 400;
 const VELOCITY_DISMISS = 0.5;   // px/ms
 const DISMISS_MS       = 300;
 const SNAP_MS          = 400;
+const KEYBOARD_GAP     = 10;    // dp of sheet surface kept above the keyboard (#39)
 const BACKDROP_MS      = 300;
 const dismissEasing    = Easing.bezier(0.4, 0, 1, 1);
 const snapEasing       = Easing.bezier(0.25, 1, 0.5, 1);
@@ -180,7 +181,7 @@ export default function Sheet({
   // then lost its header off the top. The keyboard height animates with the padding, frame
   // by frame (0 when closed, minus the keyboard height when open).
   const insets = useSafeAreaInsets();
-  const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
+  const { height: keyboardHeight, progress: keyboardProgress } = useReanimatedKeyboardAnimation();
   const own    = StyleSheet.flatten(style) ?? {};
   const room   = windowHeight - insets.top;
   const ownMin = toPx(own.minHeight, windowHeight) ?? 0;
@@ -200,6 +201,13 @@ export default function Sheet({
     if (ownH !== null) fit.height = avail < ownH ? avail : rawH;
     return fit;
   });
+
+  // A strip of the sheet's own surface between its content and the keyboard, so a focused
+  // field scrolled into view does not sit flush on the keyboard (Android scrolls it exactly
+  // to the viewport's edge). Mounted only while the keyboard is up and grown with its
+  // animation, so the closed layout has no extra child (a sheet `gap` would count it).
+  const keyboardShown = useKeyboardState(s => s.isVisible);
+  const keyboardGapStyle = useAnimatedStyle(() => ({ height: KEYBOARD_GAP * keyboardProgress.value }));
 
   return (
     <Modal
@@ -233,6 +241,7 @@ export default function Sheet({
           <Animated.View style={[styles.sheet, style, fitStyle, sheetStyle]} onLayout={onSheetLayout}>
             <DragContext.Provider value={pan}>
               {children}
+              {keyboardShown ? <Animated.View style={keyboardGapStyle} pointerEvents="none" /> : null}
             </DragContext.Provider>
           </Animated.View>
         </KeyboardAvoidingView>

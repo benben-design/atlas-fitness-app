@@ -952,6 +952,9 @@ which only logs `[stub] <feature> - <step>` in development.
 
 ### Open questions
 - None blocking.
+- For the original repo (`main`, then Neon), Ben 2026-11-30: duplicate exercises in the seed
+  data, KNOWN_BUGS #40 (Standing Calf Raise ids 9 / 70, Wrist Curl ids 11 / 85). Not fixed
+  in this copy; the fix is a migration on `main` that remaps references before deleting.
 - For Phase 2 (behavior change, Ben decides): on launch with stored tokens but no network,
   the web's restore fails and the user is shown as signed out. In a native app that bounces
   an offline user to sign-in. Recommendation: keep the session and show an offline state.
