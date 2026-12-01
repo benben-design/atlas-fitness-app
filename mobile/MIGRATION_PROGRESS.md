@@ -783,7 +783,19 @@ Status 2026-10-17, after Ben's decision Q12:
     on the web, so the START button shows through it near the list top (not a bug).
     Auto-scroll (38) needs a finger-like drag: adb jumps of 100 px did not start it, 15 px
     steps did. With a field focused, the fields below it are under the keyboard, so a tap
-    there goes to the keyboard (seen in 30 and 39; not an app bug). Next: sections H-K.
+    there goes to the keyboard (seen in 30 and 39; not an app bug).
+    H: 41 passes (the card shows "QA 04 B" a moment after leaving, no skeleton). 42 cannot
+    happen on the phone: the keyboard covers the tab bar, and the detail pane is not a swipe
+    tab (same as the web, where `/workouts/:id` is not in the swipe order); #36 is covered by
+    41. I (lbs, #28) passes: 177.5 LBS, 225 LBS kept after reopening, 102.1 KG back in kg.
+    J with 3001 unreachable (adb reverse removed): 45-53 pass, including 52a (item without
+    description, sheet hugs its content). The phone disconnected during 53a (2026-12-01,
+    ~15:00). Just before that, with 3001 just pointed at the 2 s delay proxy, the app was
+    found on the Coach tab, cause not seen (the adb link was already dropping: the 8081
+    reverse had vanished). Recheck it first next round; not logged as a bug until it
+    reproduces. Next: J 53a, 53b, 54, then K. Prep: `adb reverse tcp:3001 tcp:3001` and
+    tcp:8081; the round plan and the delay proxy are in the 2026-11-30 and 2026-12-01
+    session scratchpads (`phone-round-04.md`, `delay-proxy.mjs`).
 ### Open stubs
 
 Entry points whose feature comes in a later step. Each calls `stub()` (`src/lib/stub.js`),
